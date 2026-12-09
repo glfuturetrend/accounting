@@ -228,7 +228,7 @@ const fromRow=x=>Object.assign({},x.data||{},{id:x.id,co:x.co,t:x.t});
 const myRole=c=>ADMIN?'editor':((ACC.find(a=>a.company===c&&a.email===(ME&&ME.email||'').toLowerCase())||{}).role||'viewer');
 async function loadMeta(){
  const {data:ad}=await sb.from('admins').select('email').limit(1);ADMIN=!!(ad&&ad.length);
- const {data:cs,error:ce}=await sb.from('companies').select('name,customer').order('name');if(ce)throw ce;COMP=cs||[];
+ let {data:cs,error:ce}=await sb.from('companies').select('name,customer,appt').order('name');if(ce&&/appt/.test(ce.message||'')){({data:cs,error:ce}=await sb.from('companies').select('name,customer').order('name'))}if(ce)throw ce;COMP=cs||[];
  const {data:ac}=await sb.from('company_access').select('email,company,role').order('company');ACC=ac||[];
  const {data:sp,error:se}=await sb.from('suspended').select('email,reason,since');SUS=se?[]:(sp||[])}
 const myEmail=()=>String(ME&&ME.email||'').toLowerCase();
@@ -283,7 +283,8 @@ const byId=id=>R.find(r=>r.id===id);
 const sets=()=>R.find(r=>r.t==='set'&&r.co===co)||{};
 const BKS=()=>{const s=sets();return {on:s.bk_on==='true',slug:s.bk_slug||'',title:s.bk_title||'',svcs:Array.isArray(s.bk_services)?s.bk_services:[],staff:Array.isArray(s.bk_staff)?s.bk_staff:[],open:s.bk_open||'10:00',close:s.bk_close||'19:00',days:s.bk_days||'1,2,3,4,5,6',step:s.bk_step||'30',note:s.bk_note||''}};
 const BKURL=slug=>location.origin+location.pathname.replace(/[^/]*$/,'')+'book.html?b='+encodeURIComponent(slug);
-const apptOn=()=>BKS().on||L('appt').length>0;
+const apptOK=c=>!!(COMP.find(x=>x.name===(c||co))||{}).appt;
+const apptOn=()=>apptOK()&&(BKS().on||L('appt').length>0);
 const tmin=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})$/);return m?+m[1]*60+ +m[2]:null};
 const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='6'+d;return d};
 const byDT=(a,b)=>String(a.date+' '+a.time).localeCompare(b.date+' '+b.time);
@@ -590,7 +591,7 @@ V.setup=()=>{const s=sets(),y=to.slice(0,4),bk=BKS();
  <label class="f"><span>In-house driver (optional)</span><input name="drv" value="${esc(DRV())}" placeholder="Must match a Delivery by line"></label>
  <label class="f"><span>Job cost per in-house trip (RM)</span><input name="drvc" type="number" step="any" value="${DRV()?esc(DRVC()):''}"></label>
  <div class="f full"><button class="btn p" type="button" data-a="savelists">Save lists</button></div></form></div>
- <div class="card" style="margin-top:14px"><b>Appointments &amp; online booking for ${esc(co)}</b><p class="note" style="margin-top:2px">Turn this on to show the Appointments tab and give customers a booking page. Completed appointments become sales invoices.</p><form id="bkf" class="fg" style="margin-top:8px">
+ ${!apptOK()?(ADMIN?`<div class="card" style="margin-top:14px"><b>Appointments &amp; online booking</b><p class="note" style="margin:4px 0 0">Off for ${esc(co)}. Turn it on for this company in the Admin panel below (Companies table → Appointments). The customer can’t see this feature until you do.</p></div>`:''):`<div class="card" style="margin-top:14px"><b>Appointments &amp; online booking for ${esc(co)}</b><p class="note" style="margin-top:2px">Turn this on to show the Appointments tab and give customers a booking page. Completed appointments become sales invoices.</p><form id="bkf" class="fg" style="margin-top:8px">
  <label class="f full" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="bk_on" style="width:auto;min-height:0" ${bk.on?'checked':''}><span style="margin:0">Turn on appointments and online booking</span></label>
  <label class="f"><span>Name shown to customers</span><input name="bk_title" value="${esc(bk.title)}" placeholder="${esc(co)}"></label>
  <label class="f"><span>Link name (letters, numbers, dashes)</span><input name="bk_slug" value="${esc(bk.slug)}" placeholder="e.g. novara"></label>
@@ -602,7 +603,7 @@ V.setup=()=>{const s=sets(),y=to.slice(0,4),bk=BKS();
  <div class="f full"><span>Open days</span><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px">${DOW.map((n,i)=>`<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" name="bk_d" value="${i}" style="width:auto;min-height:0" ${String(bk.days).split(',').includes(String(i))?'checked':''}>${n}</label>`).join('')}</div></div>
  <label class="f"><span>Time slots every</span><select name="bk_step">${['15','30','60'].map(x=>`<option value="${x}" ${x===String(bk.step)?'selected':''}>${x} minutes</option>`).join('')}</select></label>
  ${bk.on&&bk.slug?`<div class="f full"><span>Customer booking link</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="${esc(BKURL(bk.slug))}" target="_blank" rel="noopener">${esc(BKURL(bk.slug))}</a><button class="btn s" type="button" data-a="bkcopy">Copy</button></div></div>`:''}
- <div class="f full"><button class="btn p" type="button" data-a="savebk">Save booking settings</button></div></form></div>
+ <div class="f full"><button class="btn p" type="button" data-a="savebk">Save booking settings</button></div></form></div>`}
  <h2>Staff</h2>${tbl([{h:'Name',v:r=>r.name,x:r=>go('leave',r.name)},{h:'Position',v:r=>r.pos},{h:'Statutory',v:r=>r.cat},{h:'Basic',n:1,v:r=>r.salary},{h:'NRIC',v:r=>r.nric||''},{h:'Joined',cl:()=>'nw',v:r=>r.join||''},{h:'Confirmed',cl:()=>'nw',v:r=>r.confirm||''},{h:'Resigned',cl:()=>'nw',v:r=>r.resign||'',x:r=>r.resign?`<span class="pill r">${esc(r.resign)}</span>`:''},{h:'Annual / Medical',v:r=>bal(r,y).al+' / '+bal(r,y).ml},{h:'AL balance '+y,n:1,v:r=>bal(r,y).aBal,x:r=>bal(r,y).aBal},{h:'',v:()=>'',x:r=>`<div class="rowa"><button class="btn s" data-a="edit" data-id="${esc(r.id)}">Edit</button><button class="btn s" data-a="del" data-id="${esc(r.id)}">✕</button></div>`}],st)}
  <div class="acts" style="margin-top:8px"><button class="btn p" data-a="new" data-t="staff">+ Staff</button></div>
  <h2>Customers</h2>${tbl([{h:'Name',v:r=>r.name,x:r=>go('ar',r.name)},{h:'Phone',v:r=>r.phone},{h:'Email',v:r=>r.email},{h:'Terms',n:1,v:r=>r.terms,x:r=>esc(r.terms)},{h:'',v:()=>'',x:r=>`<div class="rowa"><button class="btn s" data-a="edit" data-id="${esc(r.id)}">Edit</button><button class="btn s" data-a="del" data-id="${esc(r.id)}">✕</button></div>`}],L('cust'))}
@@ -621,6 +622,7 @@ function adminPanel(){
  ${tbl([{h:'Company',v:r=>r.name,x:r=>`<b>${esc(r.name)}</b>`},{h:'Customer',v:r=>r.customer||''},
   {h:'Who can sign in',v:r=>ACC.filter(a=>a.company===r.name).map(a=>a.email).join(', '),x:r=>ACC.filter(a=>a.company===r.name).map(a=>`<div style="white-space:nowrap">${esc(a.email)} <span class="pill">${esc(a.role)}</span> <button class="lk" data-a="delacc" data-e="${esc(a.email)}" data-c="${esc(r.name)}">remove</button></div>`).join('')||'<span class="mute">nobody yet</span>'},
   {h:'Add log-in',v:()=>'',x:r=>`<div class="rowa" style="flex-wrap:wrap;justify-content:flex-start"><input id="ae${r.i}" type="email" placeholder="customer@email.com" style="width:210px" aria-label="Email"><select id="ar${r.i}" style="width:110px" aria-label="Access"><option value="editor">Editor</option><option value="viewer">Viewer</option></select><button class="btn s" data-a="addacc" data-i="${r.i}">Add</button></div>`},
+  {h:'Appointments',v:r=>r.appt?'On':'Off',x:r=>`<div class="rowa" style="justify-content:flex-start;gap:6px">${r.appt?'<span class="pill g">On</span>':'<span class="pill">Off</span>'}<button class="btn s" data-a="apptsw" data-i="${r.i}">${r.appt?'Turn off':'Turn on'}</button></div>`},
   {h:'',v:()=>'',x:r=>`<div class="rowa"><button class="btn s" data-a="delco" data-i="${r.i}">Delete</button></div>`}],rows,{empty:'No companies yet.'})}`+accTbl}
 async function refreshMeta(){try{await loadMeta()}catch(e){toast(e.message)}render()}
 
@@ -769,7 +771,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='adone'&&r)await apptInvoice(r);
  else if(a==='aday'){Q.apptDay=b.dataset.d;render()}
  else if(a==='bkcopy'){const u=BKURL(BKS().slug);try{await navigator.clipboard.writeText(u);toast('Booking link copied')}catch(e){toast(u)}}
- else if(a==='savebk'){const f=$('#bkf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});
+ else if(a==='savebk'){if(!apptOK())return toast('Appointments are not enabled for this company');const f=$('#bkf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});
   const slug=f.elements.bk_slug.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);const on=f.elements.bk_on.checked;
   if(on&&!slug)return toast('Give the booking page a link name, e.g. novara');
   if(slug&&R.some(x=>x.t==='set'&&x.co!==co&&x.bk_slug===slug))return toast('That link name is used by another company');
@@ -786,6 +788,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='susok'){const em=b.dataset.e,rs=($('#mf').elements.sr.value||'').trim();const {error}=await sb.from('suspended').upsert({email:em,reason:rs});closeM();if(error)return toast(/relation|does not exist|schema cache/i.test(error.message)?'Run the suspension SQL in Supabase first':'Could not suspend: '+error.message);toast(em+' suspended');await refreshMeta()}
  else if(a==='unsus'){const em=b.dataset.e;const {error}=await sb.from('suspended').delete().eq('email',em);if(error)return toast('Could not reactivate: '+error.message);toast(em+' reactivated');await refreshMeta()}
  else if(a==='addco'){const n=$('#nco').value.trim().toUpperCase().replace(/\s+/g,' '),cu=$('#ncu').value.trim();if(!n)return toast('Enter the company name');const {error}=await sb.from('companies').insert({name:n,customer:cu});if(error)return toast(/duplicate/i.test(error.message)?'That company already exists':'Could not add: '+error.message);co=n;ls.set('acc.co',co);toast('Company added');await refreshMeta()}
+ else if(a==='apptsw'){const c=COMP[+b.dataset.i];if(!c)return;const {error}=await sb.from('companies').update({appt:!c.appt}).eq('name',c.name);if(error)return toast(/appt/.test(error.message)?'Run the appointments switch SQL in Supabase first':'Could not change: '+error.message);c.appt=!c.appt;toast('Appointments '+(c.appt?'turned on':'turned off')+' for '+c.name);render()}
  else if(a==='delco'){const c=COMP[+b.dataset.i];if(c)confirmBox(`Delete ${c.name} and ALL its records? This cannot be undone.`,async()=>{const {error}=await sb.from('companies').delete().eq('name',c.name);if(error)return toast('Could not delete: '+error.message);R=R.filter(x=>x.co!==c.name);toast('Company deleted');await refreshMeta()})}
  else if(a==='addacc'){const i=b.dataset.i,c=COMP[+i],em=($('#ae'+i).value||'').trim().toLowerCase();if(!c||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Enter a valid email');const {error}=await sb.from('company_access').upsert({email:em,company:c.name,role:$('#ar'+i).value});if(error)return toast('Could not add: '+error.message);toast(em+' can now sign in to '+c.name);await refreshMeta()}
  else if(a==='delacc'){const em=b.dataset.e,c=b.dataset.c;confirmBox(`Remove ${em}'s access to ${c}?`,async()=>{const {error}=await sb.from('company_access').delete().eq('email',em).eq('company',c);if(error)return toast('Could not remove: '+error.message);await refreshMeta()})}
