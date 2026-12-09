@@ -179,9 +179,12 @@ body.nopdf [data-a=pdf],body.nopdf [data-a=fpdf],body.nopdf [data-a=listpdf],bod
 <script>
 {
 const COS0=['818 PROTRADING SDN BHD','FACADE RESOURCES SDN BHD','NOVARA BEAUTY','FACADE INSTITUTION','ISOPANELLI','FACADE ACADEMY','ARCHITECTURAL PANEL','SALANG CENTER','GL FUTURE TREND ENTERPRISE'];
-const SPS=['Jasmine','Percy','Zac','Soh Tiong Guan','Management'];
-const SHIP=['Latiff','Lalamove by Us','Customer Own Collection','Outsources','K3 Driver','OTHER'];
-const CATS=['Aluminium Composite Panel','Aluminium Solid Panel','Silicone','Fabrication works','Cavity Barrier/ FS','Other'];
+const FAC='FACADE RESOURCES SDN BHD';
+const FACDEF={sps:['Jasmine','Percy','Zac','Soh Tiong Guan','Management'],ships:['Latiff','Lalamove by Us','Customer Own Collection','Outsources','K3 Driver','OTHER'],cats:['Aluminium Composite Panel','Aluminium Solid Panel','Silicone','Fabrication works','Cavity Barrier/ FS','Other'],drv:'Latiff',drvc:200};
+const lines=v=>[...new Set(String(v||'').split(/\n|,/).map(x=>x.trim()).filter(Boolean))];
+const cset=k=>{const s=sets();if(s[k]!=null)return k==='drvc'?num(s[k]):(k==='drv'?String(s[k]).trim():lines(s[k]));return co===FAC?FACDEF[k]:(k==='drvc'?0:k==='drv'?'':[])};
+const SPS=()=>['',...cset('sps')],SHIP=()=>['',...cset('ships')],CATS=()=>['',...cset('cats')];
+const DRV=()=>cset('drv'),DRVC=()=>cset('drvc');
 const ECATS=['Rent','Utilities','Lalamove / delivery','Fuel & toll','Office & stationery','Repair & maintenance','Professional fees','Marketing','Bank charges','Insurance','Hostel','SST paid to Customs','Other'];
 const PMETH=['Bank transfer','Cash','Cheque','Card'];
 const LTYPES=['Annual','Medical','Unpaid','Emergency','Other'];
@@ -283,14 +286,14 @@ function pc(p,asAt){const sub=r2(itemsSub(p.items)),tax=r2(sub*num(p.tax)/100),t
 function sc(s,asAt){const sub=r2(itemsSub(s.items)),tax=r2(sub*num(s.tax)/100),tot=r2(sub+tax);
  const paid=sum((s.pays||[]).filter(x=>!asAt||x.d<=asAt),x=>x.a);
  const purs=s.no?L('pur').filter(p=>p.sale===s.no):[];const cost=sum(purs,p=>pc(p).tot);
- const tr=s.ship==='Latiff'?200:num(s.trans);const gp=sub-cost-tr;const m=sub?gp/sub:0;
+ const dv=DRV(),tr=dv&&s.ship===dv?DRVC():num(s.trans);const gp=sub-cost-tr;const m=sub?gp/sub:0;
  return {sub,tax,tot,paid,bal:r2(tot-paid),purs,cost,tr,gp,m,due:addD(s.date,num(s.terms))}}
 function comm(s,c){
  if(!c.purs.length)return {v:0,t:'Link purchase to calculate'};
  if(c.gp<=0)return {v:0,t:'None — no profit'};
  if(c.bal>0.01&&diff(s.date,today())>180)return {v:0,t:'None — unpaid > 180 days'};
  const band=c.m<0.1?'margin < 10%':'margin ≥ 10%';
- if(s.sp==='Percy'){const cb=sum((s.items||[]).filter(i=>i.cat==='Cavity Barrier/ FS'),i=>num(i.qty)*num(i.price));const v=r2(cb*0.015+(c.sub-cb)*(c.m<0.1?0.001:0.0025));return {v,t:RM(v)+' · '+band}}
+ if(co===FAC&&s.sp==='Percy'){const cb=sum((s.items||[]).filter(i=>i.cat==='Cavity Barrier/ FS'),i=>num(i.qty)*num(i.price));const v=r2(cb*0.015+(c.sub-cb)*(c.m<0.1?0.001:0.0025));return {v,t:RM(v)+' · '+band}}
  return {v:0,t:'Boss decides · '+band};
 }
 function cp(p){const st=staffBy(p.staff)||{};const cat=p.cat||st.cat||'Local';
@@ -311,7 +314,7 @@ function bal(st,year){const t=TIERS[st.tier||'A'],i=tierIdx(st,year),has=k=>st[k
  const status=st.resign&&st.resign<=td?'Resigned '+st.resign:!st.confirm?'No confirm date':st.confirm>td?'Probation until '+st.confirm:'Confirmed';
  return {al,ml,cf,tA,tM,months,earned,mlE,status,confirmed,aBal:r2(earned+cf-tA),mBal:r2(mlE-tM),unpaid:sum(lv.filter(l=>l.type==='Unpaid'),l=>l.days)}}
 function leaveDays(staff,f,t){if(!f||!t||t<f)return 0;const ph=new Set(String(sets().ph||'').split(/[\s,]+/).filter(Boolean));let n=0,d=f,g=0;
- while(d<=t&&g++<400){const w=pd(d).getDay();if(!ph.has(d)&&w!==0){if(w===6){if(/latiff/i.test(staff))n+=0.5}else n++}d=addD(d,1)}return n}
+ while(d<=t&&g++<400){const w=pd(d).getDay();if(!ph.has(d)&&w!==0){if(w===6){if(co===FAC&&/latiff/i.test(staff))n+=0.5}else n++}d=addD(d,1)}return n}
 function climit(c){const l=CTYPES[c.type]||{};
  if(l.n)return {lim:l.n*Math.max(1,num(c.nights)),used:0,label:'RM '+l.n+' per night'};
  if(l.y){const y=String(c.date||'').slice(0,4);const used=sum(L('claim').filter(x=>x.id!==c.id&&x.staff===c.staff&&x.type===c.type&&x.status==='Approved'&&String(x.date).startsWith(y)),x=>x.amt);return {lim:l.y,used,label:'RM '+l.y+' per year'}}
@@ -322,21 +325,21 @@ function plCalc(f,t){
  S.forEach(s=>(s.items||[]).forEach(i=>{const k=i.cat||'Other';rev[k]=(rev[k]||0)+num(i.qty)*num(i.price)}));
  const revT=sum(Object.values(rev),x=>x);
  const cogs=sum(L('pur').filter(p=>p.date>=f&&p.date<=t),p=>pc(p).tot);
- const trans=sum(S.filter(s=>s.ship!=='Latiff'),s=>s.trans);
+ const dv=DRV(),trans=sum(S.filter(s=>!dv||s.ship!==dv),s=>s.trans);
  const E=L('exp').filter(e=>e.date>=f&&e.date<=t&&e.cat!=='SST paid to Customs'),ex={};
  E.forEach(e=>{const k=e.cat||'Other';ex[k]=(ex[k]||0)+num(e.amt)});const exT=sum(E,e=>e.amt);
  const PY=L('pay').filter(p=>p.month>=f.slice(0,7)&&p.month<=t.slice(0,7)).map(cp);
  const sal=sum(PY,p=>p.gross+p.ot),stat=sum(PY,p=>p.epfR+p.socR+p.eisR);
  const cl=sum(L('claim').filter(c=>c.status==='Approved'&&c.date>=f&&c.date<=t),c=>c.amt);
  const gp=revT-cogs,net=gp-trans-exT-sal-stat-cl;
- return {rev,revT,cogs,gp,trans,ex,exT,sal,stat,cl,net,latiff:S.filter(s=>s.ship==='Latiff').length,n:S.length}}
+ return {rev,revT,cogs,gp,trans,ex,exT,sal,stat,cl,net,latiff:DRV()?S.filter(s=>s.ship===DRV()).length:0,n:S.length}}
 function opening(){const s=sets();const has=s.cashOpen!==undefined||s.bankOpen!==undefined;const ch=has?num(s.cashOpen):0,bk=has?num(s.bankOpen):num(s.capital);return {ch,bk,cap:ch+bk}}
 const isCash=m=>m==='Cash';
 function bsCalc(a){const op=opening(),cap=op.cap;
  const S=L('sale').filter(s=>s.date<=a),P=L('pur').filter(p=>p.date<=a);
  const salesTot=sum(S,s=>sc(s).tot),rec=sum(S,s=>sc(s,a).paid),purTot=sum(P,p=>pc(p).tot),sp=sum(P,p=>pc(p,a).paid);
  const sstOut=sum(S,s=>sc(s).tax),EX=L('exp').filter(e=>e.date<=a),exAll=sum(EX,e=>e.amt),sstPaid=sum(EX.filter(e=>e.cat==='SST paid to Customs'),e=>e.amt);
- const tr=sum(S.filter(s=>s.ship!=='Latiff'),s=>s.trans);
+ const tr=sum(S.filter(s=>!DRV()||s.ship!==DRV()),s=>s.trans);
  const PY=L('pay').filter(p=>p.month<=a.slice(0,7)).map(cp),payCost=sum(PY,p=>p.cost),payCl=sum(PY,p=>p.claims);
  const clExp=sum(L('claim').filter(c=>c.status==='Approved'&&c.date<=a),c=>c.amt);
  const cash=cap+rec-sp-exAll-payCost-payCl-tr,ar=salesTot-rec,
@@ -352,7 +355,7 @@ function ssmTag(d){const n=diff(today(),d);return n<0?`<span class="pill r">SSM 
 function alerts(){const out=[],a=today();const ss=sets().ctype==='SDN BHD'?'':sets().ssm;if(ss){const n=diff(a,ss);if(n<0)out.push(['r',`SSM registration expired on ${ss} — renew now`,'setup','']);else if(n<=60)out.push(['w',`SSM registration expires on ${ss} (${n} days)`,'setup',''])}
  aging('ar',a).forEach(r=>{if(r.b[4]>0)out.push(['r',`${r.name} has ${RM(r.b[4])} overdue more than 90 days`,'ar',r.name])});
  L('sale').forEach(s=>{const c=sc(s);if(c.bal>0.01&&diff(s.date,a)>150&&diff(s.date,a)<=180)out.push(['w',`${s.no} (${s.cust}) unpaid ${diff(s.date,a)} days — commission lost after 180`,'sales',s.no]);
-  if(['Lalamove by Us','Outsources','K3 Driver'].includes(s.ship)&&!num(s.trans))out.push(['w',`${s.no}: delivery by ${s.ship} has no transport cost keyed in`,'sales',s.no]);
+  if(s.ship&&s.ship!==DRV()&&!/own collection|^other$|self.?collect/i.test(s.ship)&&!num(s.trans))out.push(['w',`${s.no}: delivery by ${s.ship} has no transport cost keyed in`,'sales',s.no]);
   if(c.purs.length&&c.sub&&c.m<0.05)out.push(['w',`${s.no}: margin only ${pct(c.m)}`,'sales',s.no]);
   if(!c.purs.length&&inP(s.date))out.push(['w',`${s.no}: no purchase linked yet, so profit can’t be measured`,'purchase','']);});
  aging('ap',a).forEach(r=>{if(r.b[3]+r.b[4]>0)out.push(['r',`We owe ${r.name} ${RM(r.b[3]+r.b[4])} overdue more than 60 days`,'ap',r.name])});
@@ -364,7 +367,7 @@ function alerts(){const out=[],a=today();const ss=sets().ctype==='SDN BHD'?'':se
 const STAFF_OPTS=()=>L('staff').map(s=>s.name);
 const SALE_OPTS=()=>['',...L('sale').slice().sort((a,b)=>String(b.date).localeCompare(a.date)).map(s=>s.no)];
 const DEF={
- sale:{title:'Sales invoice',f:[['no','Invoice no. (blank = auto)'],['date','Date','date'],['cust','Customer','text','dl-cust'],['terms','Credit terms (days)','number'],['sp','Salesperson','select',SPS],['ship','Delivery by','select',SHIP],['trans','External transport cost (RM)','number'],['tax','SST %','number'],['items','Items','items'],['note','Notes','textarea'],['link','Google Drive link','text']],d:()=>({date:today(),terms:30,tax:0,sp:'Percy',ship:'Latiff',items:[{qty:1}]})},
+ sale:{title:'Sales invoice',f:[['no','Invoice no. (blank = auto)'],['date','Date','date'],['cust','Customer','text','dl-cust'],['terms','Credit terms (days)','number'],['sp','Salesperson','select',SPS],['ship','Delivery by','select',SHIP],['trans','External transport cost (RM)','number'],['tax','SST %','number'],['items','Items','items'],['note','Notes','textarea'],['link','Google Drive link','text']],d:()=>({date:today(),terms:30,tax:0,sp:cset('sps')[0]||'',ship:cset('ships')[0]||'',items:[{qty:1}]})},
  pur:{title:'Purchase invoice',f:[['no','Supplier invoice no.'],['date','Date','date'],['sup','Supplier','text','dl-sup'],['terms','Credit terms (days)','number'],['sale','Linked to sales invoice (job)','select',SALE_OPTS],['tax','SST %','number'],['items','Items','items'],['note','Notes','textarea'],['link','Google Drive link','text']],d:()=>({date:today(),terms:30,tax:0,items:[{qty:1}]})},
  exp:{title:'Expense',f:[['no','Voucher no. (blank = auto)'],['date','Date','date'],['cat','Category','select',ECATS],['payee','Paid to'],['desc','Description'],['amt','Amount (RM)','number'],['method','Paid by','select',PMETH],['link','Receipt link','text']],d:()=>({date:today(),cat:'Other',method:'Bank transfer'})},
  pay:{title:'Payroll',f:[['month','Month','month'],['staff','Staff','select',STAFF_OPTS],['basic','Basic salary (RM)','number'],['allow','Allowance (RM)','number'],['ot','Overtime pay (RM) — no EPF/SOCSO/EIS/PCB','number'],['unpaid','Unpaid leave days','number'],['pcb','PCB / MTD (RM)','number'],['claims','Claims reimbursed (RM)','number'],['note','Notes','textarea']],d:()=>({month:to.slice(0,7)})},
@@ -374,7 +377,7 @@ const DEF={
  cust:{title:'Customer',f:[['name','Name'],['phone','Phone'],['email','Email'],['terms','Credit terms (days)','number'],['addr','Address','textarea']],d:()=>({terms:30})},
  sup:{title:'Supplier',f:[['name','Name'],['phone','Phone'],['email','Email'],['terms','Credit terms (days)','number'],['addr','Address','textarea']],d:()=>({terms:30})},
 };
-function itemRow(i){i=i||{};return `<tr><td><input name="i_desc" value="${esc(i.desc)}" placeholder="Description" aria-label="Description"></td><td><select name="i_cat" aria-label="Category">${CATS.map(c=>`<option ${c===i.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></td><td><input name="i_qty" type="number" step="any" value="${esc(i.qty)}" placeholder="Qty" aria-label="Qty"></td><td><input name="i_unit" list="dl-unit" value="${esc(i.unit)}" placeholder="Unit" aria-label="Unit"></td><td><input name="i_price" type="number" step="any" value="${esc(i.price)}" placeholder="Unit price" aria-label="Unit price"></td><td class="num" data-amt>${fm(num(i.qty)*num(i.price))}</td><td><button type="button" class="btn s" data-a="delrow" aria-label="Remove line">✕</button></td></tr>`}
+function itemRow(i){i=i||{};return `<tr><td><input name="i_desc" value="${esc(i.desc)}" placeholder="Description" aria-label="Description"></td><td><select name="i_cat" aria-label="Category">${(()=>{const l=CATS();return (i.cat&&!l.includes(i.cat)?[i.cat,...l]:l)})().map(c=>`<option value="${esc(c)}" ${c===(i.cat||'')?'selected':''}>${esc(c||'— none —')}</option>`).join('')}</select></td><td><input name="i_qty" type="number" step="any" value="${esc(i.qty)}" placeholder="Qty" aria-label="Qty"></td><td><input name="i_unit" list="dl-unit" value="${esc(i.unit)}" placeholder="Unit" aria-label="Unit"></td><td><input name="i_price" type="number" step="any" value="${esc(i.price)}" placeholder="Unit price" aria-label="Unit price"></td><td class="num" data-amt>${fm(num(i.qty)*num(i.price))}</td><td><button type="button" class="btn s" data-a="delrow" aria-label="Remove line">✕</button></td></tr>`}
 function fieldHtml(fd,v){const [k,lab,kind='text',o]=fd;const val=v[k]??'';
  if(kind==='items')return `<div class="f full"><span>${lab}</span><div class="scroll"><table class="items"><thead><tr><th style="width:34%">Description</th><th>Category</th><th style="width:9%">Qty</th><th style="width:9%">Unit</th><th style="width:13%">Unit price</th><th class="num">Amount</th><th></th></tr></thead><tbody id="itb">${(val&&val.length?val:[{}]).map(itemRow).join('')}</tbody></table></div><button type="button" class="btn s" data-a="addrow" style="margin-top:6px">+ Add line</button></div>`;
  if(kind==='select'){const opts=typeof o==='function'?o():o;const list=opts.includes(val)||val===''?opts:[val,...opts];return `<label class="f"><span>${lab}</span><select name="${k}">${list.map(x=>`<option value="${esc(x)}" ${x===val?'selected':''}>${esc(x||'— none —')}</option>`).join('')}</select></label>`}
@@ -389,7 +392,7 @@ function vals(){const fm_=$('#mf'),d=DEF[F.t],v=clean(F.rec);
   else{const el=fm_.elements[k];if(el)v[k]=kind==='number'?num(el.value):el.value.trim()}});return v}
 function fx(init,changed){const v=vals(),box=$('#fx'),f=$('#mf');
  if(F.t==='sale'||F.t==='pur'){f.querySelectorAll('#itb tr').forEach(tr=>{tr.querySelector('[data-amt]').textContent=fm(num(tr.querySelector('[name=i_qty]').value)*num(tr.querySelector('[name=i_price]').value))});
-  if(F.t==='sale'){const c=sc(v);const cm=comm(v,c);box.innerHTML=`Subtotal <b>${RM(c.sub)}</b> · SST ${RM(c.tax)} · Total <b>${RM(c.tot)}</b><br>Linked purchase cost ${RM(c.cost)} · transport ${RM(c.tr)}${v.ship==='Latiff'?' (Latiff RM 200 rule)':''} · profit <b class="${c.gp<0?'r':''}">${RM(c.gp)}</b> (${pct(c.m)}) · commission: ${esc(cm.t)}`}
+  if(F.t==='sale'){const c=sc(v);const cm=comm(v,c);box.innerHTML=`Subtotal <b>${RM(c.sub)}</b> · SST ${RM(c.tax)} · Total <b>${RM(c.tot)}</b><br>Linked purchase cost ${RM(c.cost)} · transport ${RM(c.tr)}${DRV()&&v.ship===DRV()?' ('+esc(DRV())+' '+RM(DRVC())+' per trip)':''} · profit <b class="${c.gp<0?'r':''}">${RM(c.gp)}</b> (${pct(c.m)}) · commission: ${esc(cm.t)}`}
   else{const c=pc(v);box.innerHTML=`Subtotal <b>${RM(c.sub)}</b> · SST ${RM(c.tax)} · Total <b>${RM(c.tot)}</b>${v.sale?` · cost goes to job <b>${esc(v.sale)}</b>`:''}`}}
  if(F.t==='leave'){if(changed&&['from','to','staff'].includes(changed)){f.elements.days.value=leaveDays(v.staff,v.from,v.to);v.days=num(f.elements.days.value)}
   const st=staffBy(v.staff);if(st){const b=bal(st,String(v.from).slice(0,4));box.innerHTML=`${esc(v.staff)} — annual leave balance <b>${b.aBal}</b> (earned ${b.earned} + carried ${b.cf}; ${esc(b.status)}) · medical balance <b>${b.mBal}</b> of ${b.ml}${v.type==='Annual'&&v.days>b.aBal?' · <b class="r">exceeds annual balance</b>':''}${v.type==='Medical'&&v.days>b.mBal?' · <b class="r">exceeds medical balance</b>':''}`}else box.textContent='Add staff in Staff & Setup first.'}
@@ -480,7 +483,7 @@ V.claims=()=>{const rows=filt(L('claim').filter(c=>inP(c.date))).sort((a,b)=>Str
 function plRows(p){const r=[['Revenue','','h']];Object.entries(p.rev).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>r.push(['  '+k,v]));r.push(['Total revenue',p.revT,'t'],['Cost of goods (purchase invoices)',-p.cogs],['Gross profit',p.gp,'t'],['Operating expenses','','h'],['  External transport / delivery',-p.trans]);
  Object.entries(p.ex).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>r.push(['  '+k,-v]));r.push(['  Salaries, allowances & OT',-p.sal],['  Employer EPF, SOCSO & EIS',-p.stat],['  Staff claims',-p.cl],['Total expenses',-(p.trans+p.exT+p.sal+p.stat+p.cl),'t'],['Net profit',p.net,'t']);return r}
 const stmt=rows=>`<div class="tw" style="max-width:760px"><table>${rows.map(([l,v,s])=>`<tr class="${s==='h'?'hh':s==='t'?'tot':''}"><td style="${String(l).startsWith('  ')?'padding-left:22px':''}">${esc(String(l).trim())}</td><td class="num ${num(v)<0&&s==='t'?'r':''}">${v===''?'':fm(num(v))}</td></tr>`).join('')}</table></div>`;
-V.pl=()=>{const p=plCalc(from,to);return head('Profit & loss',`<button class="btn" data-a="plpdf">PDF</button>`,false)+`<p class="mute" style="margin-top:-8px">${from} to ${to} · net margin ${pct(p.revT?p.net/p.revT:0)}</p>`+stmt(plRows(p))+`<p class="note">Latiff made ${p.latiff} deliveries this period (job costing charges RM 200 each; his pay is already in salaries, so it is not counted twice here). SST collected is a liability, not revenue — see Balance Sheet.</p>`};
+V.pl=()=>{const p=plCalc(from,to);return head('Profit & loss',`<button class="btn" data-a="plpdf">PDF</button>`,false)+`<p class="mute" style="margin-top:-8px">${from} to ${to} · net margin ${pct(p.revT?p.net/p.revT:0)}</p>`+stmt(plRows(p))+`<p class="note">${DRV()?`${esc(DRV())} made ${p.latiff} deliveries this period (job costing charges ${RM(DRVC())} each; the driver’s pay is already in salaries, so it is not counted twice here). `:''}SST collected is a liability, not revenue — see Balance Sheet.</p>`};
 function bsRows(b){return [['Assets','','h'],['  Cash in hand',b.cashHand],['  Bank',b.bank],['  Trade receivables',b.ar],['Total assets',b.assets,'t'],['Liabilities','','h'],['  Trade payables',b.ap],['  SST payable',b.sst],['  Staff claims payable',b.clPay],['Total liabilities',b.liab,'t'],['Equity','','h'],['  Owner’s capital',b.cap],['  Retained profit',b.re],['Total equity',b.eq,'t'],['Liabilities + equity',b.liab+b.eq,'t']]}
 V.bs=()=>{const b=bsCalc(to);const ok=Math.abs(b.assets-b.liab-b.eq)<0.01;return head('Balance sheet',`<button class="btn" data-a="bspdf">PDF</button>`,false)+`<p class="mute" style="margin-top:-8px">As at ${to} · <span class="${ok?'g':'r'}">${ok?'Balanced ✓':'Not balanced'}</span></p>`+stmt(bsRows(b))+`<p class="note">Cash in hand = opening cash + payments received in cash − suppliers and expenses paid in cash. Everything else (bank transfer, cheque, card, payroll, external transport) goes through Bank. Set opening cash and bank balances in Staff & Setup. Pay SST to Customs as an expense with category “SST paid to Customs” to clear the liability.</p>`};
 function agingView(kind){const a=to,rows=aging(kind,a),title=kind==='ar'?'Customer aging':'Supplier aging',q=(Q[view]||'').toLowerCase();
@@ -535,6 +538,13 @@ V.setup=()=>{const s=sets(),y=to.slice(0,4);
  <label class="f full"><span>Address</span><textarea name="addr" rows="2">${esc(s.addr)}</textarea></label>
  <label class="f full"><span>Public holidays (YYYY-MM-DD, comma separated)</span><textarea name="ph" rows="2">${esc(s.ph)}</textarea></label>
  <div class="f full"><button class="btn p" type="button" data-a="saveset">Save company details</button></div></form></div>
+ <div class="card" style="margin-top:14px"><b>Sales &amp; purchase lists for ${esc(co)}</b><p class="note" style="margin-top:2px">These lists belong to this company only. One per line. They fill the Salesperson, Delivery by and item Category dropdowns.</p><form id="listf" class="fg" style="margin-top:8px">
+ <label class="f"><span>Salespeople</span><textarea name="sps" rows="5" placeholder="e.g. Ali&#10;Mei Ling">${esc(cset('sps').join('\n'))}</textarea></label>
+ <label class="f"><span>Delivery by</span><textarea name="ships" rows="5" placeholder="e.g. Own lorry&#10;Lalamove&#10;Customer collect">${esc(cset('ships').join('\n'))}</textarea></label>
+ <label class="f full"><span>Item categories</span><textarea name="cats" rows="5" placeholder="e.g. Hardware&#10;Services">${esc(cset('cats').join('\n'))}</textarea></label>
+ <label class="f"><span>In-house driver (optional)</span><input name="drv" value="${esc(DRV())}" placeholder="Must match a Delivery by line"></label>
+ <label class="f"><span>Job cost per in-house trip (RM)</span><input name="drvc" type="number" step="any" value="${DRV()?esc(DRVC()):''}"></label>
+ <div class="f full"><button class="btn p" type="button" data-a="savelists">Save lists</button></div></form></div>
  <h2>Staff</h2>${tbl([{h:'Name',v:r=>r.name,x:r=>go('leave',r.name)},{h:'Position',v:r=>r.pos},{h:'Statutory',v:r=>r.cat},{h:'Basic',n:1,v:r=>r.salary},{h:'NRIC',v:r=>r.nric||''},{h:'Joined',cl:()=>'nw',v:r=>r.join||''},{h:'Confirmed',cl:()=>'nw',v:r=>r.confirm||''},{h:'Resigned',cl:()=>'nw',v:r=>r.resign||'',x:r=>r.resign?`<span class="pill r">${esc(r.resign)}</span>`:''},{h:'Annual / Medical',v:r=>bal(r,y).al+' / '+bal(r,y).ml},{h:'AL balance '+y,n:1,v:r=>bal(r,y).aBal,x:r=>bal(r,y).aBal},{h:'',v:()=>'',x:r=>`<div class="rowa"><button class="btn s" data-a="edit" data-id="${r.id}">Edit</button><button class="btn s" data-a="del" data-id="${r.id}">✕</button></div>`}],st)}
  <div class="acts" style="margin-top:8px"><button class="btn p" data-a="new" data-t="staff">+ Staff</button></div>
  <h2>Customers</h2>${tbl([{h:'Name',v:r=>r.name,x:r=>go('ar',r.name)},{h:'Phone',v:r=>r.phone},{h:'Email',v:r=>r.email},{h:'Terms',n:1,v:r=>r.terms,x:r=>esc(r.terms)},{h:'',v:()=>'',x:r=>`<div class="rowa"><button class="btn s" data-a="edit" data-id="${r.id}">Edit</button><button class="btn s" data-a="del" data-id="${r.id}">✕</button></div>`}],L('cust'))}
@@ -661,9 +671,9 @@ async function demo(){if(L('sale').some(s=>s.demo))return toast('Sample transact
   ['INV-'+y.slice(2)+'-9002',d(40),'Kenwin Construction','Jasmine','Lalamove by Us',[['Aluminium solid panel 3mm','Aluminium Solid Panel',40,'sheet',210]],0,180],
   ['INV-'+y.slice(2)+'-9003',d(12),'Mega Build Sdn Bhd','Zac','Customer Own Collection',[['Silicone sealant grey','Silicone',200,'tube',14.5]],0],
   ['INV-'+y.slice(2)+'-9004',d(5),'Sri Jaya Facade','Percy','Latiff',[['Fabrication of ACP cladding','Fabrication works',1,'lot',18500]],8]];
- const ids=[];for(const s of S){const pays=s[0].endsWith('9001')?[{d:d(60),a:5000,r:'DEMO-TT'}]:s[0].endsWith('9003')?[{d:d(2),a:2900,r:'DEMO-CHQ'}]:[];ids.push(await put({t:'sale',co,demo:1,no:s[0],date:s[1],cust:s[2],sp:s[3],ship:s[4],items:s[5].map(i=>({desc:i[0],cat:i[1],qty:i[2],unit:i[3],price:i[4]})),tax:s[6],trans:s[7]||0,terms:30,pays}))}
+ const ids=[];for(const s of S){const pays=s[0].endsWith('9001')?[{d:d(60),a:5000,r:'DEMO-TT'}]:s[0].endsWith('9003')?[{d:d(2),a:2900,r:'DEMO-CHQ'}]:[];ids.push(await put({t:'sale',co,demo:1,no:s[0],date:s[1],cust:s[2],sp:co===FAC?s[3]:'',ship:co===FAC?s[4]:'',items:s[5].map(i=>({desc:i[0],cat:co===FAC?i[1]:'',qty:i[2],unit:i[3],price:i[4]})),tax:s[6],trans:s[7]||0,terms:30,pays}))}
  const P=[['ALC-7781',d(98),'Alcopla Supply',S[0][0],[['ACP 4mm sheets','Aluminium Composite Panel',120,'sheet',71]],[{d:d(50),a:8520,r:'DEMO'}]],['FS-220',d(97),'Firestop Trading',S[0][0],[['Cavity barrier 100mm','Cavity Barrier/ FS',60,'m',30]],[]],['SP-118',d(42),'Alcopla Supply',S[1][0],[['Solid panel 3mm','Aluminium Solid Panel',40,'sheet',176]],[]],['SL-09',d(14),'Sealtek',S[2][0],[['Silicone grey','Silicone',200,'tube',11]],[{d:d(10),a:2200,r:'DEMO'}]]];
- for(const p of P)await put({t:'pur',co,demo:1,no:p[0],date:p[1],sup:p[2],sale:p[3],items:p[4].map(i=>({desc:i[0],cat:i[1],qty:i[2],unit:i[3],price:i[4]})),tax:0,terms:30,pays:p[5]});
+ for(const p of P)await put({t:'pur',co,demo:1,no:p[0],date:p[1],sup:p[2],sale:p[3],items:p[4].map(i=>({desc:i[0],cat:co===FAC?i[1]:'',qty:i[2],unit:i[3],price:i[4]})),tax:0,terms:30,pays:p[5]});
  let k=0;for(const e of [[d(30),'Rent','Landlord','Warehouse rent',4500],[d(20),'Utilities','TNB','Electricity',780],[d(8),'Fuel & toll','Shell','Lorry diesel',420]])await put({t:'exp',co,demo:1,no:'PV-SAMPLE-'+(++k),date:e[0],cat:e[1],payee:e[2],desc:e[3],amt:e[4],method:'Bank transfer'});
  toast('Sample transactions added (marked as sample)')}
 document.addEventListener('change',async e=>{const t=e.target;if(t.classList&&t.classList.contains('entin')){const st=byId(t.dataset.id);if(!st)return;let v=Math.max(0,num(t.value));if(t.dataset.k==='cf')v=Math.min(5,v);try{await put(Object.assign({},st,{[t.dataset.k]:v}));toast(st.name+' updated')}catch(x){}return}});
@@ -692,6 +702,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='gen')genPayroll();
  else if(a==='demo')demo();
  else if(a==='democlr')confirmBox('Remove all sample transactions for this company?',async()=>{for(const x of R.filter(x=>x.co===co&&x.demo))await del(x.id);toast('Sample transactions removed')});
+ else if(a==='savelists'){const f=$('#listf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['sps','ships','cats'].forEach(k=>v[k]=lines(f.elements[k].value).join('\n'));v.drv=f.elements.drv.value.trim();v.drvc=v.drv?num(f.elements.drvc.value):0;if(v.drv&&!lines(v.ships).includes(v.drv))return toast('Add '+v.drv+' to the Delivery by list first');await put(v);toast('Lists saved for '+co);render()}
  else if(a==='saveset'){const f=$('#setf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['ctype','ssm','reg','sstno','phone','email','addr','ph'].forEach(k=>v[k]=f.elements[k].value.trim());if(v.ctype==='SDN BHD')v.ssm='';v.bankOpen=num(f.elements.bankOpen.value);v.cashOpen=num(f.elements.cashOpen.value);v.capital=v.bankOpen+v.cashOpen;await put(v);toast('Company details saved');const em=String(v.email||'').trim().toLowerCase();if(ADMIN&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)&&!ACC.some(x=>x.email===em&&x.company===co)){const {error}=await sb.from('company_access').upsert({email:em,company:co,role:'editor'});if(!error){toast(em+' can now sign in to '+co);await refreshMeta()}}}
  else if(a==='signout'){await sb.auth.signOut();R=[];COMP=[];ACC=[];showAuth();setAM('in')}
  else if(a==='sus'){const em=b.dataset.e;if(em===myEmail())return toast('You cannot suspend your own admin account');F={t:'confirm',fn:null};$('#mf').innerHTML=`<h3>Suspend ${esc(em)}?</h3><p class="mute">They will be blocked from all their companies until you reactivate them. Their records are kept.</p><label class="f"><span>Reason (optional, only you see it)</span><input name="sr" placeholder="e.g. Invoice Dec 2026 unpaid"></label><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="susok" data-e="${esc(em)}">Suspend</button></div>`;$('#modal').hidden=false}
