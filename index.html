@@ -247,7 +247,7 @@ function setAM(m){AM=m;const f=$('#af');$('#atitle').textContent={in:'Sign in',u
  $('#agot').textContent={in:'Sign in',up:'Create account',reset:'Send reset link',newpw:'Save new password'}[m];$('#aforgot').hidden=m!=='in';
  $('#alinks').innerHTML=m==='in'?'New here? <button type="button" class="lk" data-am="up">Create an account</button>':'<button type="button" class="lk" data-am="in">← Back to sign in</button>';
  $('#aem').hidden=m==='newpw';$('#apw').hidden=m==='reset';f.elements.pw.autocomplete=m==='in'?'current-password':'new-password';
- msg({in:'Welcome back. Sign in to your company’s books.',up:'Use the email address GL Future Trend registered for your company.',reset:'We’ll email you a link to choose a new password.',newpw:'Enter a new password of at least 8 characters.'}[m])}
+ msg({in:'Welcome back. Sign in to your company’s books.',up:'Set up your login in under a minute. Once you’ve registered, we’ll link your account to your company.',reset:'We’ll email you a link to choose a new password.',newpw:'Enter a new password of at least 8 characters.'}[m])}
 function msg(t,err){const e=$('#amsg');e.textContent=t;e.classList.toggle('err',!!err)}
 function showAuth(){inApp=false;$('#auth').hidden=false;$('#top').hidden=true;$('#app').hidden=true;if(chan){sb.removeChannel(chan);chan=null}}
 async function enter(user){ME=user;if(inApp)return;inApp=true;$('#auth').hidden=true;$('#top').hidden=false;$('#app').hidden=false;
