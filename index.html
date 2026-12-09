@@ -145,7 +145,7 @@ a.wabtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;b
 .afoot b{font-weight:600;color:#5b6168}
 @media(max-width:860px){.authw{grid-template-columns:1fr}.abrand{padding:24px 22px;gap:18px}.abrand ul,.acontact{display:none}.abrand h2{font-size:24px;margin:0}.abrand img{width:170px}}
 #who{color:#a9aeb6;font-size:13px}#who .btn{min-height:34px;background:#22252a;border-color:#3a3e45;color:#fff}
-body.nopdf [data-a=pdf],body.nopdf [data-a=fpdf],body.nopdf [data-a=listpdf],body.nopdf [data-a=stmt],body.nopdf [data-a=plpdf],body.nopdf [data-a=bspdf],body.nopdf [data-a=dashpdf],body.nopdf [data-a=taxpdf],body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=recv],body.ro [data-a=approve],body.ro [data-a=gen],body.ro [data-a=demo],body.ro [data-a=democlr],body.ro [data-a=aconf],body.ro [data-a=adone],body.ro [data-a=acan],body.ro [data-a=anos],body.ro [data-a=savebk],body.ro [data-a=saveset],body.ro .gencard{display:none!important}
+body.nopdf [data-a=pdf],body.nopdf [data-a=fpdf],body.nopdf [data-a=listpdf],body.nopdf [data-a=stmt],body.nopdf [data-a=plpdf],body.nopdf [data-a=bspdf],body.nopdf [data-a=loanstmt],body.nopdf [data-a=dashpdf],body.nopdf [data-a=taxpdf],body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=recv],body.ro [data-a=approve],body.ro [data-a=gen],body.ro [data-a=demo],body.ro [data-a=democlr],body.ro [data-a=aconf],body.ro [data-a=adone],body.ro [data-a=acan],body.ro [data-a=anos],body.ro [data-a=savebk],body.ro [data-a=saveset],body.ro .gencard{display:none!important}
 </style>
 <div class="authw" id="auth" hidden>
  <aside class="abrand">
@@ -172,7 +172,7 @@ body.nopdf [data-a=pdf],body.nopdf [data-a=fpdf],body.nopdf [data-a=listpdf],bod
 </div>
 <div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true"><form id="mf" autocomplete="off"></form></div></div>
 <div id="toast" hidden></div>
-<datalist id="dl-cust"></datalist><datalist id="dl-sup"></datalist><datalist id="dl-unit"><option>pcs</option><option>sheet</option><option>sqft</option><option>m</option><option>roll</option><option>box</option><option>lot</option><option>tube</option></datalist>
+<datalist id="dl-lender">${[...new Set(L('loan').map(l=>l.lender).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="dl-cust"></datalist><datalist id="dl-sup"></datalist><datalist id="dl-unit"><option>pcs</option><option>sheet</option><option>sqft</option><option>m</option><option>roll</option><option>box</option><option>lot</option><option>tube</option></datalist>
 
 <script>if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location=window.self.location}catch(e){}}</script><script src="config.js"></script>
 <script src="supabase.js"></script>
@@ -187,13 +187,14 @@ const SPS=()=>['',...cset('sps')],SHIP=()=>['',...cset('ships')],CATS=()=>['',..
 const DRV=()=>cset('drv'),DRVC=()=>cset('drvc');
 const ECATS=['Rent','Utilities','Lalamove / delivery','Fuel & toll','Office & stationery','Repair & maintenance','Professional fees','Marketing','Bank charges','Insurance','Hostel','SST paid to Customs','Other'];
 const PMETH=['Bank transfer','Cash','Cheque','Card'];
+const LKIN='Borrowed (money in)',LKOUT='Repayment (money out)',LKOPEN='Opening balance owed',LKINDS=[LKIN,LKOUT,LKOPEN];
 const LTYPES=['Annual','Medical','Unpaid','Emergency','Other'];
 const LSTAT=['Pending','Approved','Rejected'];
 const APST=['Pending','Confirmed','Completed','Cancelled','No-show'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const CTYPES={'Medical':{},'Dental':{},'Optical':{},'Safety shoes':{},'Accommodation':{},'Travel / mileage':{},'Parking & toll':{},'Others':{}};
 const TIERS={A:{al:[12,14,16],ml:[12,15,20]},B:{al:[14,16,20],ml:[14,18,22]}};
-const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['sales','Sales Invoice'],['purchase','Purchase Invoice'],['expenses','Expenses'],['payroll','Payroll'],['leave','Staff Leave'],['claims','Staff Claim'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['tax','Tax Estimation'],['ar','Customer Aging'],['ap','Supplier Aging'],['-'],['setup','Staff & Setup']];
+const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['sales','Sales Invoice'],['purchase','Purchase Invoice'],['expenses','Expenses'],['loans','Director Loans'],['payroll','Payroll'],['leave','Staff Leave'],['claims','Staff Claim'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['tax','Tax Estimation'],['ar','Customer Aging'],['ap','Supplier Aging'],['-'],['setup','Staff & Setup']];
 const BK=['Current','1–30 days','31–60 days','61–90 days','Over 90 days'];
 
 const $=s=>document.querySelector(s);
@@ -358,18 +359,20 @@ function plCalc(f,t){
  const gp=revT-cogs,net=gp-trans-exT-sal-stat-cl;
  return {rev,revT,cogs,gp,trans,ex,exT,sal,stat,cl,net,latiff:DRV()?S.filter(s=>s.ship===DRV()).length:0,n:S.length}}
 function opening(){const s=sets();const has=s.cashOpen!==undefined||s.bankOpen!==undefined;const ch=has?num(s.cashOpen):0,bk=has?num(s.bankOpen):num(s.capital);return {ch,bk,cap:ch+bk}}
+function loanCalc(a,who){const LN=L('loan').filter(l=>l.date<=a&&(!who||l.lender===who));const inn=sum(LN.filter(l=>l.kind===LKIN),l=>l.amt),out=sum(LN.filter(l=>l.kind===LKOUT),l=>l.amt),open=sum(LN.filter(l=>l.kind===LKOPEN),l=>l.amt);
+ const cin=sum(LN.filter(l=>l.kind===LKIN&&isCash(l.method)),l=>l.amt),cout=sum(LN.filter(l=>l.kind===LKOUT&&isCash(l.method)),l=>l.amt);return {inn,out,open,bal:r2(open+inn-out),net:inn-out,cashNet:cin-cout}}
 const isCash=m=>m==='Cash';
-function bsCalc(a){const op=opening(),cap=op.cap;
+function bsCalc(a){const op=opening(),lo=loanCalc(a),cap=op.cap-lo.open;
  const S=L('sale').filter(s=>s.date<=a),P=L('pur').filter(p=>p.date<=a);
  const salesTot=sum(S,s=>sc(s).tot),rec=sum(S,s=>sc(s,a).paid),purTot=sum(P,p=>pc(p).tot),sp=sum(P,p=>pc(p,a).paid);
  const sstOut=sum(S,s=>sc(s).tax),EX=L('exp').filter(e=>e.date<=a),exAll=sum(EX,e=>e.amt),sstPaid=sum(EX.filter(e=>e.cat==='SST paid to Customs'),e=>e.amt);
  const tr=sum(S.filter(s=>!DRV()||s.ship!==DRV()),s=>s.trans);
  const PY=L('pay').filter(p=>p.month<=a.slice(0,7)).map(cp),payCost=sum(PY,p=>p.cost),payCl=sum(PY,p=>p.claims);
  const clExp=sum(L('claim').filter(c=>c.status==='Approved'&&c.date<=a),c=>c.amt);
- const cash=cap+rec-sp-exAll-payCost-payCl-tr,ar=salesTot-rec,
-  cashHand=op.ch+sum(S,s=>sum((s.pays||[]).filter(x=>x.d<=a&&isCash(x.m)),x=>x.a))-sum(P,p=>sum((p.pays||[]).filter(x=>x.d<=a&&isCash(x.m)),x=>x.a))-sum(EX.filter(e=>isCash(e.method)),e=>e.amt),bank=cash-cashHand,ap=purTot-sp,sst=sstOut-sstPaid,clPay=clExp-payCl;
+ const cash=cap+lo.open+lo.net+rec-sp-exAll-payCost-payCl-tr,ar=salesTot-rec,
+  cashHand=op.ch+sum(S,s=>sum((s.pays||[]).filter(x=>x.d<=a&&isCash(x.m)),x=>x.a))-sum(P,p=>sum((p.pays||[]).filter(x=>x.d<=a&&isCash(x.m)),x=>x.a))-sum(EX.filter(e=>isCash(e.method)),e=>e.amt)+lo.cashNet,bank=cash-cashHand,ap=purTot-sp,sst=sstOut-sstPaid,clPay=clExp-payCl;
  const re=(salesTot-sstOut)-purTot-tr-(exAll-sstPaid)-payCost-clExp;
- return {cap,cash,cashHand,bank,ar,ap,sst,clPay,re,assets:cash+ar,liab:ap+sst+clPay,eq:cap+re}}
+ return {cap,cash,cashHand,bank,ar,ap,sst,clPay,loan:lo.bal,re,assets:cash+ar,liab:ap+sst+clPay+lo.bal,eq:cap+re}}
 function aging(kind,a){const rows={};const list=kind==='ar'?L('sale'):L('pur');
  list.filter(x=>x.date<=a).forEach(x=>{const c=kind==='ar'?sc(x,a):pc(x,a);if(c.bal<=0.005)return;const od=diff(c.due,a);const b=od<=0?0:od<=30?1:od<=60?2:od<=90?3:4;
   const name=(kind==='ar'?x.cust:x.sup)||'(no name)';const r=rows[name]||(rows[name]={name,b:[0,0,0,0,0],tot:0,docs:[]});r.b[b]+=c.bal;r.tot+=c.bal;r.docs.push({x,c,od,b})});
@@ -394,6 +397,7 @@ const DEF={
  appt:{title:'Appointment',f:[['no','Booking no. (blank = auto)'],['date','Date','date'],['time','Time','time'],['service','Service','select',()=>['',...BKS().svcs.map(x=>x.n)]],['staff','Therapist','select',()=>['',...BKS().staff]],['mins','Duration (minutes)','number'],['price','Price (RM)','number'],['cust','Customer','text','dl-cust'],['phone','Phone'],['email','Email'],['status','Status','select',APST],['deposit','Deposit received (RM)','number'],['depMethod','Deposit paid by','select',PMETH],['note','Notes','textarea']],d:()=>({date:Q.apptDay||today(),time:'10:00',mins:60,status:'Confirmed',src:'staff',depMethod:'Cash'})},
  sale:{title:'Sales invoice',f:[['no','Invoice no. (blank = auto)'],['date','Date','date'],['cust','Customer','text','dl-cust'],['terms','Credit terms (days)','number'],['sp','Salesperson','select',SPS],['ship','Delivery by','select',SHIP],['trans','External transport cost (RM)','number'],['tax','SST %','number'],['items','Items','items'],['note','Notes','textarea'],['link','Google Drive link','text']],d:()=>({date:today(),terms:30,tax:0,sp:cset('sps')[0]||'',ship:cset('ships')[0]||'',items:[{qty:1}]})},
  pur:{title:'Purchase invoice',f:[['no','Supplier invoice no.'],['date','Date','date'],['sup','Supplier','text','dl-sup'],['terms','Credit terms (days)','number'],['sale','Linked to sales invoice (job)','select',SALE_OPTS],['tax','SST %','number'],['items','Items','items'],['note','Notes','textarea'],['link','Google Drive link','text']],d:()=>({date:today(),terms:30,tax:0,items:[{qty:1}]})},
+ loan:{title:'Director loan',f:[['no','Ref no. (blank = auto)'],['date','Date','date'],['lender','Lender (director / shareholder / other)','text','dl-lender'],['kind','Type','select',LKINDS],['amt','Amount (RM)','number'],['method','Received / paid by','select',PMETH],['desc','Description'],['link','Document link','text']],d:()=>({date:today(),kind:LKIN,method:'Bank transfer'})},
  exp:{title:'Expense',f:[['no','Voucher no. (blank = auto)'],['date','Date','date'],['cat','Category','select',ECATS],['payee','Paid to'],['desc','Description'],['amt','Amount (RM)','number'],['method','Paid by','select',PMETH],['link','Receipt link','text']],d:()=>({date:today(),cat:'Other',method:'Bank transfer'})},
  pay:{title:'Payroll',f:[['month','Month','month'],['staff','Staff','select',STAFF_OPTS],['basic','Basic salary (RM)','number'],['allow','Allowance (RM)','number'],['ot','Overtime pay (RM) — no EPF/SOCSO/EIS/PCB','number'],['unpaid','Unpaid leave days','number'],['pcb','PCB / MTD (RM)','number'],['claims','Claims reimbursed (RM)','number'],['note','Notes','textarea']],d:()=>({month:to.slice(0,7)})},
  leave:{title:'Leave application',f:[['staff','Staff','select',STAFF_OPTS],['type','Leave type','select',LTYPES],['from','From','date'],['to','To','date'],['days','Days (auto, excl. Sundays, public holidays)','number'],['status','Status','select',LSTAT],['reason','Reason','textarea']],d:()=>({type:'Annual',from:today(),to:today(),status:'Pending'})},
@@ -437,6 +441,7 @@ async function saveForm(){const v=vals();const t=F.t;
  if(t==='pay'&&L('pay').some(p=>p.staff===v.staff&&p.month===v.month&&p.id!==v.id))return toast('Payroll for this staff and month already exists');
  if((t==='staff'||t==='cust'||t==='sup')&&!v.name)return toast('Name is required');
  if(t==='leave'&&!v.days)v.days=leaveDays(v.staff,v.from,v.to);
+ if(t==='loan'){if(!v.lender)return toast('Enter who lent the money');if(!(num(v.amt)>0))return toast('Enter the amount');if(v.kind===LKOUT){const bal=loanCalc('9999-12-31',v.lender).bal+(F.rec&&F.rec.id&&F.rec.kind===LKOUT?num(F.rec.amt):0)-(F.rec&&F.rec.id&&F.rec.kind!==LKOUT&&F.rec.lender===v.lender?num(F.rec.amt):0);if(num(v.amt)>bal+0.005)return toast(`Repayment is more than the ${RM(bal)} owed to ${v.lender}`)}if(!v.no)v.no=nextNo('loan','LN')}
  if(t==='appt'){if(!v.cust)return toast('Customer is required');if(!v.date||tmin(v.time)==null)return toast('Date and time are required');if(!v.no)v.no=nextNo('appt','APT');if(num(v.deposit)&&!v.depDate)v.depDate=today();if(['Pending','Confirmed'].includes(v.status)){const cl=apptClash(v);if(cl)return toast(`Clashes with ${cl.cust} at ${cl.time}`+(cl.staff?' ('+cl.staff+')':''))}}
  v.t=t;v.co=co;await put(v);
  if(t==='pay'&&F.claimIds){for(const id of F.claimIds){const c=byId(id);if(c&&c.paidIn!==v.month)await put(Object.assign({},c,{paidIn:v.month}))}}
@@ -496,6 +501,12 @@ V.purchase=()=>{const rows=filt(L('pur').filter(s=>inP(s.date))).sort((a,b)=>Str
 V.expenses=()=>{const rows=filt(L('exp').filter(s=>inP(s.date))).sort((a,b)=>String(b.date).localeCompare(a.date));
  const cols=[{h:'Voucher',cl:()=>'nw',v:r=>r.no},{h:'Date',cl:()=>'nw',v:r=>r.date},{h:'Category',v:r=>r.cat},{h:'Paid to',v:r=>r.payee},{h:'Description',v:r=>r.desc},{h:'Method',v:r=>r.method},{h:'Amount',n:1,sum:1,v:r=>r.amt},{h:'',v:()=>'',x:r=>acts(r)}];
  return listView('Expenses','exp',rows,cols)};
+V.loans=()=>{const rows=filt(L('loan').filter(l=>inP(l.date))).sort((a,b)=>String(b.date).localeCompare(a.date));
+ const cols=[{h:'Ref',cl:()=>'nw',v:r=>r.no},{h:'Date',cl:()=>'nw',v:r=>r.date},{h:'Lender',v:r=>r.lender},{h:'Type',v:r=>r.kind,x:r=>`<span class="pill ${r.kind===LKOUT?'':'w'}">${esc(r.kind===LKIN?'Borrowed':r.kind===LKOUT?'Repayment':'Opening balance')}</span>`},{h:'Description',v:r=>r.desc},{h:'Method',v:r=>r.kind===LKOPEN?'—':r.method},{h:'In (RM)',n:1,sum:1,v:r=>r.kind===LKIN?r.amt:0},{h:'Repaid (RM)',n:1,sum:1,v:r=>r.kind===LKOUT?r.amt:0},{h:'',v:()=>'',x:r=>acts(r)}];
+ const who=[...new Set(L('loan').map(l=>l.lender).filter(Boolean))].sort().map(n=>Object.assign({name:n},loanCalc(to,n)));
+ const sumTbl=`<h2>Balance owed by the company · as at ${esc(to)}</h2>`+tbl([{h:'Lender',v:o=>o.name,x:o=>`<b>${esc(o.name)}</b>`},{h:'Opening (RM)',n:1,sum:1,v:o=>o.open},{h:'Borrowed (RM)',n:1,sum:1,v:o=>o.inn},{h:'Repaid (RM)',n:1,sum:1,v:o=>o.out},{h:'Balance owed (RM)',n:1,sum:1,v:o=>o.bal,x:o=>`<b class="${o.bal<-0.005?'r':''}">${fm(o.bal)}</b>`},{h:'',v:()=>'',x:o=>`<div class="rowa"><button class="btn s" data-a="loanstmt" data-n="${esc(o.name)}">Statement PDF</button></div>`}],who,{tot:true,empty:'No director loans yet.'})
+  +`<p class="note">Money a director, shareholder or anyone else lends the company: <b>Borrowed</b> adds to cash or bank and to “Amount due to directors / lenders” on the Balance Sheet; <b>Repayment</b> reduces both. Loans don’t affect Profit &amp; Loss. Use <b>Opening balance owed</b> for a loan that existed before you started in GL Accounting (already inside your opening cash and bank, so cash is not added again).</p>`;
+ const lv=listView('Director Loans','loan',rows,cols);return lv+sumTbl};
 V.payroll=()=>{const rows=filt(L('pay').filter(p=>p.month>=from.slice(0,7)&&p.month<=to.slice(0,7))).map(cp).sort((a,b)=>String(b.month).localeCompare(a.month)||String(a.staff).localeCompare(b.staff));
  const cols=[{h:'Month',v:r=>r.month},{h:'Staff',v:r=>r.staff,x:r=>go('leave',r.staff)},{h:'Basic',n:1,sum:1,v:r=>r.basic},{h:'Allow.',n:1,sum:1,v:r=>r.allow},{h:'OT',n:1,sum:1,v:r=>r.ot},{h:'Unpaid ded.',n:1,sum:1,v:r=>r.ded},{h:'EPF (E)',n:1,sum:1,v:r=>r.epfE},{h:'SOCSO+EIS (E)',n:1,sum:1,v:r=>r.socE+r.eisE},{h:'PCB',n:1,sum:1,v:r=>r.pcb},{h:'Claims',n:1,sum:1,v:r=>r.claims,x:r=>r.claims?go('claims',r.staff,fm(r.claims)):'0.00'},{h:'Net pay',n:1,sum:1,v:r=>r.net},{h:'EPF (R)',n:1,sum:1,v:r=>r.epfR},{h:'SOCSO+EIS (R)',n:1,sum:1,v:r=>r.socR+r.eisR},{h:'Total cost',n:1,sum:1,v:r=>r.cost},{h:'',v:()=>'',x:r=>acts(byId(r.id))}];
  const gen=`<div class="card gencard" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label class="f" style="width:180px"><span>Auto-generate month</span><input type="month" id="genm" value="${to.slice(0,7)}"></label><button class="btn k" data-a="gen">Generate payroll for all staff</button><span class="note" style="flex:1 1 260px">Pulls basic salary, approved unpaid leave and approved claims automatically. EPF/SOCSO/EIS use standard rates (Local: EPF 11%/13%·12%, SOCSO 0.5%/1.75%, EIS 0.2%/0.2%, wage ceiling RM 6,000; Foreign: EPF 2%/2%, SOCSO employer 1.25%). OT is excluded from all deductions per company policy. Check PCB against LHDN’s calculator.</span></div>`;
@@ -513,7 +524,7 @@ function plRows(p){const r=[['Revenue','','h']];Object.entries(p.rev).sort((a,b)
  Object.entries(p.ex).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>r.push(['  '+k,-v]));r.push(['  Salaries, allowances & OT',-p.sal],['  Employer EPF, SOCSO & EIS',-p.stat],['  Staff claims',-p.cl],['Total expenses',-(p.trans+p.exT+p.sal+p.stat+p.cl),'t'],['Net profit',p.net,'t']);return r}
 const stmt=rows=>`<div class="tw" style="max-width:760px"><table>${rows.map(([l,v,s])=>`<tr class="${s==='h'?'hh':s==='t'?'tot':''}"><td style="${String(l).startsWith('  ')?'padding-left:22px':''}">${esc(String(l).trim())}</td><td class="num ${num(v)<0&&s==='t'?'r':''}">${v===''?'':fm(num(v))}</td></tr>`).join('')}</table></div>`;
 V.pl=()=>{const p=plCalc(from,to);return head('Profit & loss',`<button class="btn" data-a="plpdf">PDF</button>`,false)+`<p class="mute" style="margin-top:-8px">${from} to ${to} · net margin ${pct(p.revT?p.net/p.revT:0)}</p>`+stmt(plRows(p))+`<p class="note">${DRV()?`${esc(DRV())} made ${p.latiff} deliveries this period (job costing charges ${RM(DRVC())} each; the driver’s pay is already in salaries, so it is not counted twice here). `:''}SST collected is a liability, not revenue — see Balance Sheet.</p>`};
-function bsRows(b){return [['Assets','','h'],['  Cash in hand',b.cashHand],['  Bank',b.bank],['  Trade receivables',b.ar],['Total assets',b.assets,'t'],['Liabilities','','h'],['  Trade payables',b.ap],['  SST payable',b.sst],['  Staff claims payable',b.clPay],['Total liabilities',b.liab,'t'],['Equity','','h'],['  Owner’s capital',b.cap],['  Retained profit',b.re],['Total equity',b.eq,'t'],['Liabilities + equity',b.liab+b.eq,'t']]}
+function bsRows(b){return [['Assets','','h'],['  Cash in hand',b.cashHand],['  Bank',b.bank],['  Trade receivables',b.ar],['Total assets',b.assets,'t'],['Liabilities','','h'],['  Trade payables',b.ap],['  SST payable',b.sst],['  Staff claims payable',b.clPay],['  Amount due to directors / lenders',b.loan],['Total liabilities',b.liab,'t'],['Equity','','h'],['  Owner’s capital',b.cap],['  Retained profit',b.re],['Total equity',b.eq,'t'],['Liabilities + equity',b.liab+b.eq,'t']]}
 V.bs=()=>{const b=bsCalc(to);const ok=Math.abs(b.assets-b.liab-b.eq)<0.01;return head('Balance sheet',`<button class="btn" data-a="bspdf">PDF</button>`,false)+`<p class="mute" style="margin-top:-8px">As at ${to} · <span class="${ok?'g':'r'}">${ok?'Balanced ✓':'Not balanced'}</span></p>`+stmt(bsRows(b))+`<p class="note">Cash in hand = opening cash + payments received in cash − suppliers and expenses paid in cash. Everything else (bank transfer, cheque, card, payroll, external transport) goes through Bank. Set opening cash and bank balances in Staff & Setup. Pay SST to Customs as an expense with category “SST paid to Customs” to clear the liability.</p>`};
 function agingView(kind){const a=to,rows=aging(kind,a),title=kind==='ar'?'Customer aging':'Supplier aging',q=(Q[view]||'').toLowerCase();
  const sel=q?rows.filter(r=>r.name.toLowerCase().includes(q)):rows;
@@ -685,6 +696,7 @@ const block=(d,y,label,lines)=>{d.setFontSize(8);d.setTextColor(110);d.text(labe
 const itemsBody=it=>(it||[]).map((i,k)=>[k+1,i.desc||'',i.cat||'',String(i.qty)+(i.unit?' '+i.unit:''),fm(num(i.price)),fm(num(i.qty)*num(i.price))]);
 const itemsCols={0:{cellWidth:8},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}};
 const PDF={
+ loan:r=>mk('Loan '+(r.no||'')+' '+r.lender,r.kind===LKOUT?'LOAN REPAYMENT VOUCHER':'LOAN RECEIPT',[['Ref no.',r.no||''],['Date',r.date||''],[r.kind===LKOUT?'Paid by':'Received by',r.kind===LKOPEN?'—':(r.method||'')]],(d,y)=>{y=AT(d,{startY:y,head:[['Lender','Type','Description','Amount (RM)']],body:[[r.lender||'',r.kind||'',r.desc||'',fm(num(r.amt))]],columnStyles:{3:{halign:'right'}}})+8;totals(d,y,[['Amount (RM)',fm(num(r.amt)),1],['Balance owed after this (RM)',fm(loanCalc(r.date,r.lender).bal)]])}),
  appt:r=>mk('Appointment '+(r.no||'')+' '+r.cust,'APPOINTMENT',[['Booking no.',r.no||''],['Date',r.date||''],['Time',r.time||''],['Status',r.status||'']],(d,y)=>{y=AT(d,{startY:y,head:[['Customer','Phone','Service','Therapist','Minutes','Price (RM)']],body:[[r.cust||'',r.phone||'',r.service||'',r.staff||'',String(num(r.mins)||''),fm(num(r.price))]],columnStyles:{5:{halign:'right'}}})+8;totals(d,y,[['Price (RM)',fm(num(r.price))],['Deposit (RM)',fm(num(r.deposit))],['Balance (RM)',fm(r2(num(r.price)-num(r.deposit))),1]])}),
  sale:r=>{const c=sc(r),cu=L('cust').find(x=>x.name===r.cust)||{};return mk('Invoice '+r.no+' '+r.cust,'INVOICE',[['Invoice no.',r.no],['Date',r.date],['Terms',num(r.terms)+' days'],['Due date',c.due],['Salesperson',r.sp||'']],(d,y)=>{
   y=block(d,y,'BILL TO',[r.cust,cu.addr,[cu.phone,cu.email].filter(Boolean).join('   ')]);
@@ -756,6 +768,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='delrow'){b.closest('tr').remove();fx()}
  else if(a==='listpdf')listPdf();
  else if(a==='stmt')stmtOf(b.dataset.k,b.dataset.n);
+ else if(a==='loanstmt'){const n=b.dataset.n;const LN=L('loan').filter(l=>l.lender===n&&l.date<=to).sort((x,y)=>String(x.date).localeCompare(y.date));let bal=0;const body=LN.map(l=>{const i=l.kind===LKOUT?0:num(l.amt),o=l.kind===LKOUT?num(l.amt):0;bal=r2(bal+i-o);return [l.date,l.no||'',l.kind===LKIN?'Borrowed':l.kind===LKOUT?'Repayment':'Opening balance',l.desc||'',i?fm(i):'',o?fm(o):'',fm(bal)]});
+  mk('Loan statement '+n+' '+to,'DIRECTOR LOAN STATEMENT',[['Lender',n],['As at',to]],(d,y)=>{y=AT(d,{startY:y,head:[['Date','Ref','Type','Description','In (RM)','Repaid (RM)','Balance (RM)']],body,columnStyles:{4:{halign:'right'},5:{halign:'right'},6:{halign:'right'}}})+8;totals(d,y,[['Balance owed by the company (RM)',fm(bal),1]])})}
  else if(a==='savetax'){const f=$('#taxf'),v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['tx_add','tx_ca','tx_oth','tx_n','tx_rel','tx_paid'].forEach(k=>{if(f.elements[k])v[k]=f.elements[k].value.trim()});if(f.elements.tx_sme)v.tx_sme=f.elements.tx_sme.value;v.tx_proj=f.elements.tx_proj.checked;await put(v);toast('Tax estimate updated')}
  else if(a==='taxpdf'){const x=taxCalc();mk('Tax estimate '+co+' '+from+' to '+to,'TAX ESTIMATE',[['Company type',x.type],['Profit period',from+' to '+to]],(d,y)=>{y=stmtPdf(d,y,taxRows(x))+6;d.setFontSize(8);d.setTextColor(90);d.text(d.splitTextToSize(TAXNOTE,182),14,y);d.setTextColor(0)})}
  else if(a==='plpdf'){const p=plCalc(from,to);mk('Profit and Loss '+from+' to '+to,'PROFIT & LOSS',[['Period',from+' to '+to]],(d,y)=>stmtPdf(d,y,plRows(p)))}
@@ -804,7 +818,7 @@ $('#co').addEventListener('change',e=>{co=e.target.value;ls.set('acc.co',co);Q={
 $('#from').addEventListener('change',e=>{if(e.target.value){from=e.target.value;render()}});
 $('#to').addEventListener('change',e=>{if(e.target.value){to=e.target.value;render()}});
 window.addEventListener('hashchange',render);
-const TYPES=['appt','sale','pur','exp','pay','leave','claim','staff','cust','sup','set'];
+const TYPES=['appt','loan','sale','pur','exp','pay','leave','claim','staff','cust','sup','set'];
 document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;const f=e.target.files[0];e.target.value='';if(!f)return;
  let arr;try{arr=JSON.parse(await f.text())}catch(x){return toast('That file is not a valid backup')}
  if(!Array.isArray(arr))return toast('That file is not a valid backup');
