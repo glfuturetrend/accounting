@@ -185,8 +185,11 @@ const lines=v=>[...new Set(String(v||'').split(/\n|,/).map(x=>x.trim()).filter(B
 const cset=k=>{const s=sets();if(s[k]!=null)return k==='drvc'?num(s[k]):(k==='drv'?String(s[k]).trim():lines(s[k]));return co===FAC?FACDEF[k]:(k==='drvc'?0:k==='drv'?'':[])};
 const SPS=()=>['',...cset('sps')],SHIP=()=>['',...cset('ships')],CATS=()=>['',...cset('cats')];
 const DRV=()=>cset('drv'),DRVC=()=>cset('drvc');
-const ECATS=['Rent','Utilities','Lalamove / delivery','Fuel & toll','Office & stationery','Repair & maintenance','Professional fees','Marketing','Bank charges','Insurance','Hostel','SST paid to Customs','Other'];
-const PMETH=['Bank transfer','Cash','Cheque','Card'];
+const ECATS=['Rent','Utilities','Lalamove / delivery','Fuel & toll','Office & stationery','Repair & maintenance','Professional fees','Marketing','Bank charges','Credit card charges','Debit card charges','Insurance','Hostel','SST paid to Customs','Other'];
+const PMETH=['Bank transfer','Cash','Cheque','Credit Card','Debit Card'];
+const isCard=m=>/credit card|debit card/i.test(m||'');
+const cardRate=m=>{const s=sets();return /credit/i.test(m)?num(s.ccRate):/debit/i.test(m)?num(s.dcRate):0};
+async function cardFee(rec,pay,fee){fee=r2(num(fee));if(!(fee>0)||!isCard(pay.m))return;await put({t:'exp',co,no:nextNo('exp','PV'),date:pay.d||today(),cat:/credit/i.test(pay.m)?'Credit card charges':'Debit card charges',payee:'Bank (card merchant fee)',desc:`${pay.m} charges on ${rec.no||''}${rec.cust?' — '+rec.cust:rec.sup?' — '+rec.sup:''}`,amt:fee,method:'Bank transfer',feeFor:rec.id})}
 const LKIN='Borrowed (money in)',LKOUT='Repayment (money out)',LKOPEN='Opening balance owed',LKINDS=[LKIN,LKOUT,LKOPEN];
 const LTYPES=['Annual','Medical','Unpaid','Emergency','Other'];
 const LSTAT=['Pending','Approved','Rejected'];
@@ -301,7 +304,7 @@ async function apptInvoice(a){if(a.inv&&L('sale').some(x=>x.no===a.inv))return t
  const sl={t:'sale',co,no,date:a.date>today()?today():a.date,cust:a.cust,terms:0,tax:0,sp:a.staff||'',ship:'',trans:0,items:[{desc:a.service+(a.staff?' ('+a.staff+')':''),cat:cset('cats')[0]||'',qty:1,unit:'session',price}],note:'From appointment '+(a.no||''),appt:a.id,pays:[]};
  if(num(a.deposit))sl.pays.push({d:a.depDate||a.date,a:num(a.deposit),m:a.depMethod||'Cash',r:'Deposit '+(a.no||'')});
  if(num(sv.c))sl.svcComm=r2(price*num(sv.c)/100);
- const id=await put(sl);await put(Object.assign({},a,{status:'Completed',inv:no}));await ensureCust(a);toast('Invoice '+no+' created');
+ const id=await put(sl);if(sl.pays.length&&isCard(sl.pays[0].m)&&!a.feeDone)await cardFee(Object.assign({},sl,{id}),sl.pays[0],r2(num(sl.pays[0].a)*cardRate(sl.pays[0].m)/100));await put(Object.assign({},a,{status:'Completed',inv:no}));await ensureCust(a);toast('Invoice '+no+' created');
  const c=sc(byId(id)||sl);if(c.bal>0.01)payBox(id)}
 const staffBy=n=>L('staff').find(s=>s.name===n);
 const inP=d=>d>=from&&d<=to;
@@ -452,7 +455,11 @@ async function saveForm(){const v=vals();const t=F.t;
 function closeM(){$('#modal').hidden=true;F=null}
 function confirmBox(msg,fn){F={t:'confirm',fn};$('#mf').innerHTML=`<h3>${esc(msg)}</h3><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="yes">Yes, continue</button></div>`;$('#modal').hidden=false}
 function payBox(id){const r=byId(id);const c=r.t==='sale'?sc(r):pc(r);F={t:'recv',id};
- $('#mf').innerHTML=`<h3>${r.t==='sale'?'Receive payment for':'Pay supplier for'} ${esc(r.no)}</h3><p class="mute">Balance ${RM(c.bal)}</p><div class="fg"><label class="f"><span>Date</span><input type="date" name="pd" value="${today()}"></label><label class="f"><span>Amount (RM)</span><input type="number" step="any" name="pa" value="${c.bal}"></label><label class="f"><span>Received / paid by</span><select name="pm">${PMETH.map(x=>`<option>${x}</option>`).join('')}</select></label><label class="f"><span>Reference</span><input name="pr" placeholder="Bank ref / cheque no."></label></div><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="recvok">Save payment</button></div>`;$('#modal').hidden=false}
+ $('#mf').innerHTML=`<h3>${r.t==='sale'?'Receive payment for':'Pay supplier for'} ${esc(r.no)}</h3><p class="mute">Balance ${RM(c.bal)}</p><div class="fg"><label class="f"><span>Date</span><input type="date" name="pd" value="${today()}"></label><label class="f"><span>Amount (RM)</span><input type="number" step="any" name="pa" value="${c.bal}"></label><label class="f"><span>Received / paid by</span><select name="pm">${PMETH.map(x=>`<option>${x}</option>`).join('')}</select></label><label class="f"><span>Reference</span><input name="pr" placeholder="Bank ref / cheque no. / card approval code"></label><label class="f" id="feef" hidden><span>Card charges (RM) — recorded as an expense</span><input type="number" step="any" name="pf" value="0"></label></div><p class="note" id="feen" hidden></p><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="recvok">Save payment</button></div>`;$('#modal').hidden=false;recvFx()}
+function recvFx(e){const f=$('#mf'),rr=byId(F.id);if(!f.elements.pm||!rr)return;const m=f.elements.pm.value,card=isCard(m);$('#feef').hidden=!card;$('#feen').hidden=!card;
+ if(!card){f.elements.pf.value=0;return}
+ const rate=rr.t==='sale'?cardRate(m):0;if(!e||e.target.name!=='pf')f.elements.pf.value=r2(num(f.elements.pa.value)*rate/100);
+ $('#feen').textContent=rr.t==='sale'?(rate?`${m} charge ${rate}% (set in Staff & Setup). The customer pays the full amount; the charge is booked as an expense.`:`No ${m.toLowerCase()} charge % set for this company — set it in Staff & Setup, or type the charge here.`):'Only fill this if the bank charged the company a fee for paying by card.'}
 
 /* ---------- tables ---------- */
 function tbl(cols,rows,o={}){if(!rows.length)return `<div class="tw"><div class="empty">${o.empty||'Nothing here yet for this company and period.'}</div></div>`;
@@ -591,7 +598,7 @@ V.setup=()=>{const s=sets(),y=to.slice(0,4),bk=BKS();
  return head('Staff & setup','',false)+`<p class="mute" style="margin-top:-8px">Showing only <b>${esc(co)}</b>${s.ctype?' ('+esc(s.ctype)+')':''}. Staff, customers, suppliers and every record belong to the company selected at the top.</p><div class="card"><b>Company details for ${esc(co)}</b><p class="note" style="margin-top:2px">Printed on every PDF.</p><form id="setf" class="fg" style="margin-top:8px">
  <label class="f"><span>Company type</span><select name="ctype">${['','Enterprise','Partnership','SDN BHD'].map(x=>`<option value="${x}" ${x===(s.ctype||'')?'selected':''}>${x||'— choose —'}</option>`).join('')}</select></label>
  <label class="f ssmf" ${s.ctype==='SDN BHD'?'hidden':''}><span>SSM expiry date</span><input name="ssm" type="date" value="${esc(s.ssm)}"></label>${s.ssm&&s.ctype!=='SDN BHD'?`<div class="f ssmf" style="align-self:end;padding-bottom:10px">${ssmTag(s.ssm)}</div>`:''}
- ${[['reg','Registration no.'],['sstno','SST no.'],['phone','Phone'],['email','Email'],['bankOpen','Opening bank balance (RM)','number'],['cashOpen','Opening cash in hand (RM)','number']].map(([k,l,t])=>`<label class="f"><span>${l}</span><input name="${k}" type="${t||'text'}" step="any" value="${esc(s[k])}"></label>`).join('')}
+ ${[['reg','Registration no.'],['sstno','SST no.'],['phone','Phone'],['email','Email'],['bankOpen','Opening bank balance (RM)','number'],['cashOpen','Opening cash in hand (RM)','number'],['ccRate','Credit card charge (% of amount)','number'],['dcRate','Debit card charge (% of amount)','number']].map(([k,l,t])=>`<label class="f"><span>${l}</span><input name="${k}" type="${t||'text'}" step="any" value="${esc(s[k])}"></label>`).join('')}
  <label class="f full"><span>Address</span><textarea name="addr" rows="2">${esc(s.addr)}</textarea></label>
  <label class="f full"><span>Public holidays (YYYY-MM-DD, comma separated)</span><textarea name="ph" rows="2">${esc(s.ph)}</textarea></label>
  <div class="f full"><button class="btn p" type="button" data-a="saveset">Save company details</button></div></form></div>
@@ -760,7 +767,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='pdf'&&r&&PDF[r.t])PDF[r.t](r);
  else if(a==='fpdf'&&F&&F.rec.id){const rr=byId(F.rec.id);if(rr)PDF[rr.t](rr)}
  else if(a==='recv'&&r)payBox(r.id);
- else if(a==='recvok'){const rr=byId(F.id),f=$('#mf');const amt=num(f.elements.pa.value);if(!amt)return toast('Enter an amount');await put(Object.assign({},rr,{pays:[...(rr.pays||[]),{d:f.elements.pd.value||today(),a:amt,m:f.elements.pm.value,r:f.elements.pr.value.trim()}]}));closeM();toast('Payment recorded')}
+ else if(a==='recvok'){const rr=byId(F.id),f=$('#mf');const amt=num(f.elements.pa.value);if(!amt)return toast('Enter an amount');const pay={d:f.elements.pd.value||today(),a:amt,m:f.elements.pm.value,r:f.elements.pr.value.trim()},fee=num(f.elements.pf.value);await put(Object.assign({},rr,{pays:[...(rr.pays||[]),pay]}));await cardFee(rr,pay,fee);closeM();toast('Payment recorded'+(isCard(pay.m)&&fee>0?' · card charges '+RM(fee)+' added to Expenses':''))}
  else if(a==='approve'&&r){if(r.t==='claim'&&!cover(r).ok)return confirmBox('This claim is over the limit. Approve anyway?',()=>put(Object.assign({},r,{status:'Approved'})));await put(Object.assign({},r,{status:'Approved'}))}
  else if(a==='close')closeM();
  else if(a==='yes'){const f=F.fn;closeM();await f()}
@@ -796,7 +803,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   Object.assign(v,{bk_on:on?'true':'false',bk_slug:slug,bk_title:f.elements.bk_title.value.trim().slice(0,80),bk_services:svcs,bk_staff:lines(f.elements.bk_staff.value),bk_open:op,bk_close:cl,bk_days:days,bk_step:f.elements.bk_step.value,bk_note:f.elements.bk_note.value.trim().slice(0,500)});
   await put(v);toast('Booking settings saved');render()}
  else if(a==='savelists'){const f=$('#listf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['sps','ships','cats'].forEach(k=>v[k]=lines(f.elements[k].value).join('\n'));v.drv=f.elements.drv.value.trim();v.drvc=v.drv?num(f.elements.drvc.value):0;if(v.drv&&!lines(v.ships).includes(v.drv))return toast('Add '+v.drv+' to the Delivery by list first');await put(v);toast('Lists saved for '+co);render()}
- else if(a==='saveset'){const f=$('#setf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['ctype','ssm','reg','sstno','phone','email','addr','ph'].forEach(k=>v[k]=f.elements[k].value.trim());if(v.ctype==='SDN BHD')v.ssm='';v.bankOpen=num(f.elements.bankOpen.value);v.cashOpen=num(f.elements.cashOpen.value);v.capital=v.bankOpen+v.cashOpen;await put(v);toast('Company details saved');const em=String(v.email||'').trim().toLowerCase();if(ADMIN&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)&&!ACC.some(x=>x.email===em&&x.company===co)){const {error}=await sb.from('company_access').upsert({email:em,company:co,role:'editor'});if(!error){toast(em+' can now sign in to '+co);await refreshMeta()}}}
+ else if(a==='saveset'){const f=$('#setf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['ctype','ssm','reg','sstno','phone','email','addr','ph'].forEach(k=>v[k]=f.elements[k].value.trim());if(v.ctype==='SDN BHD')v.ssm='';v.bankOpen=num(f.elements.bankOpen.value);v.cashOpen=num(f.elements.cashOpen.value);v.ccRate=num(f.elements.ccRate.value);v.dcRate=num(f.elements.dcRate.value);v.capital=v.bankOpen+v.cashOpen;await put(v);toast('Company details saved');const em=String(v.email||'').trim().toLowerCase();if(ADMIN&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)&&!ACC.some(x=>x.email===em&&x.company===co)){const {error}=await sb.from('company_access').upsert({email:em,company:co,role:'editor'});if(!error){toast(em+' can now sign in to '+co);await refreshMeta()}}}
  else if(a==='signout'){await sb.auth.signOut();R=[];COMP=[];ACC=[];showAuth();setAM('in')}
  else if(a==='sus'){const em=b.dataset.e;if(em===myEmail())return toast('You cannot suspend your own admin account');F={t:'confirm',fn:null};$('#mf').innerHTML=`<h3>Suspend ${esc(em)}?</h3><p class="mute">They will be blocked from all their companies until you reactivate them. Their records are kept.</p><label class="f"><span>Reason (optional, only you see it)</span><input name="sr" placeholder="e.g. Invoice Dec 2026 unpaid"></label><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="susok" data-e="${esc(em)}">Suspend</button></div>`;$('#modal').hidden=false}
  else if(a==='susok'){const em=b.dataset.e,rs=($('#mf').elements.sr.value||'').trim();const {error}=await sb.from('suspended').upsert({email:em,reason:rs});closeM();if(error)return toast(/relation|does not exist|schema cache/i.test(error.message)?'Run the suspension SQL in Supabase first':'Could not suspend: '+error.message);toast(em+' suspended');await refreshMeta()}
@@ -809,7 +816,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='backup')saveFile(fn(co)+' backup '+today()+'.json',JSON.stringify(R.filter(x=>x.co===co),null,1));
 });
 $('#mf').addEventListener('submit',e=>{e.preventDefault();if(F&&DEF[F.t])saveForm()});
-$('#mf').addEventListener('input',e=>{if(F&&DEF[F.t])fx(false,e.target.name)});
+$('#mf').addEventListener('input',e=>{if(F&&DEF[F.t])fx(false,e.target.name);else if(F&&F.t==='recv')recvFx(e)});
+$('#mf').addEventListener('change',e=>{if(F&&F.t==='recv'&&e.target.name==='pm')recvFx(e)});
 $('#mf').addEventListener('change',e=>{if(F&&DEF[F.t]&&e.target.tagName==='SELECT')fx(false,e.target.name)});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeM()});
