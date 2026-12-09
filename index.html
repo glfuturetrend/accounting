@@ -123,6 +123,8 @@ td.nw,th{white-space:nowrap}
 .authc{width:min(400px,100%);display:grid;gap:18px;color:#111214}
 .authc .ahead h1{font-size:30px;margin:0 0 6px;color:#0d1014}
 .authc .ahead p{margin:0;color:#5b6168;font-size:15px}
+a.wabtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#25d366;color:#fff;font-weight:600;text-decoration:none;border-radius:10px;min-height:48px;padding:10px 20px;margin-top:6px}a.wabtn:hover{background:#1ebe5b}
+.wabadge{width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center}.wabadge svg{width:30px;height:30px}
 #amsg.err{color:#c0261b;background:#fdecea;border:1px solid #f6c6c0;border-radius:8px;padding:8px 12px;font-size:14px}
 .authc .af{display:grid;gap:6px}
 .authc .af label{font-size:13px;font-weight:600;color:#2a2f35}
@@ -254,7 +256,7 @@ async function enter(user){ME=user;if(inApp)return;inApp=true;$('#auth').hidden=
 $('#af').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;const f=e.target,email=f.elements.email.value.trim().toLowerCase(),pw=f.elements.pw.value;if(AM!=='newpw'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg('Please enter a valid email address.',true);return}if(AM!=='reset'&&!pw){msg('Please enter your password.',true);return}$('#ago').disabled=true;
  try{let r;
   if(AM==='in'){r=await sb.auth.signInWithPassword({email,password:pw});if(r.error)throw r.error}
-  else if(AM==='up'){if(pw.length<8)throw new Error('Password must be at least 8 characters');r=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(r.error)throw r.error;msg('Check your email and click the confirmation link, then sign in.');setTimeout(()=>{setAM('in');msg('Check your email and click the confirmation link, then sign in.')},10)}
+  else if(AM==='up'){if(pw.length<8)throw new Error('Password must be at least 8 characters');r=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(r.error)throw r.error;msg('Account created! Check your email and click the confirmation link, then sign in. Need help? WhatsApp us at 010-356 8678.');setTimeout(()=>{setAM('in');msg('Account created! Check your email for the confirmation link, then sign in here.')},10)}
   else if(AM==='reset'){r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(r.error)throw r.error;msg('If that email has an account, a reset link is on its way.')}
   else if(AM==='newpw'){if(pw.length<8)throw new Error('Password must be at least 8 characters');r=await sb.auth.updateUser({password:pw});if(r.error)throw r.error;toast('Password updated');const s=await sb.auth.getSession();if(s.data.session)enter(s.data.session.user)}
  }catch(err){const m=String(err.message||err);msg(/invalid login/i.test(m)?'Email or password is incorrect.':/not confirmed/i.test(m)?'Please confirm your email first — check your inbox for the link.':/rate limit|too many/i.test(m)?'Too many attempts. Please wait a minute and try again.':m,true)}finally{$('#ago').disabled=false}});
@@ -554,11 +556,16 @@ function adminPanel(){
   {h:'',v:()=>'',x:r=>`<div class="rowa"><button class="btn s" data-a="delco" data-i="${r.i}">Delete</button></div>`}],rows,{empty:'No companies yet.'})}`+accTbl}
 async function refreshMeta(){try{await loadMeta()}catch(e){toast(e.message)}render()}
 
+const WA_NUM='60103568678';let waShown=false;
+const WA_ICON='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3Z"/></svg>';
+const waLink=()=>'https://wa.me/'+WA_NUM+'?text='+encodeURIComponent('Hi GL Future Trend, I have just registered on the GL Accounting portal with '+((ME&&ME.email)||'my email')+'. Please set up my company and activate my account. Thank you!');
+function waPopup(){F={t:'confirm',fn:null};$('#mf').innerHTML=`<div style="text-align:center;display:grid;gap:12px;justify-items:center"><div class="wabadge">${WA_ICON}</div><h3 style="margin:0">Almost there!</h3><p class="mute" style="margin:0;max-width:380px">Your account is ready. To link it to your company, send us a quick WhatsApp message — it’s already written for you.</p><a class="wabtn" href="${waLink()}" target="_blank" rel="noopener" data-a="close">${WA_ICON} Open WhatsApp</a><button type="button" class="btn" data-a="close">Maybe later</button></div>`;$('#modal').hidden=false}
+
 /* ---------- render ---------- */
 function render(){
  $('#co').hidden=cos().length<2;
  if(!cos().length){$('#nav').innerHTML='';$('#from').value=from;$('#to').value=to;$('#bname').textContent='GL Accounting';
-  $('#main').innerHTML=ADMIN?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():'<div class="card" style="max-width:560px"><h1 style="font-size:26px">No company yet</h1><p class="mute">Your account is not linked to any company yet. Ask GL Future Trend Enterprise to add your email ('+esc(ME&&ME.email)+') to your company.</p></div>';return}
+  $('#main').innerHTML=ADMIN?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():'<div class="card" style="max-width:560px"><h1 style="font-size:26px">Welcome to GL Accounting</h1><p class="mute">Your account ('+esc(ME&&ME.email)+') is created, but it isn’t linked to a company yet. Message GL FUTURE TREND ENTERPRISE on WhatsApp and we’ll set up your company and activate your access.</p><a class="wabtn" href="'+waLink()+'" target="_blank" rel="noopener">'+WA_ICON+' Chat with us on WhatsApp</a><p class="note">Or call 010-356 8678 · zacgoh.glft@gmail.com</p></div>';if(!waShown){waShown=true;waPopup()}return}
  if(!cos().includes(co))co=cos()[0];
  document.body.classList.toggle('ro',myRole(co)!=='editor');document.body.classList.toggle('nopdf',!ADMIN);
  $('#co').innerHTML=cos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');
