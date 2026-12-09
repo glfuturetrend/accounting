@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Book an appointment</title>
+<link rel="icon" href="gl-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, unhurried, a calm front desk. COLOUR: cream #f7f2ec, deep plum #3b2333, rose #b4546f. TYPE: Fraunces for headings, Geist for text. */
+:root{--bg:#f7f2ec;--card:#fffdfa;--ink:#2a1d25;--mute:#7a6a72;--line:#e7ddd3;--acc:#b4546f;--acc2:#3b2333;--ok:#2f7a55;--bad:#b3261e}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px 48px}
+header{background:var(--acc2);color:#f7ece6;padding:34px 18px 30px;text-align:center}
+header h1{font:600 clamp(28px,7vw,40px)/1.1 Fraunces,Georgia,serif;margin:0 0 6px;letter-spacing:-.01em}
+header p{margin:0;color:#d9c5cc;font-size:14px}
+.note{background:#fbeef1;border:1px solid #f0d3db;border-radius:12px;padding:12px 14px;margin:18px 0 0;font-size:14px;white-space:pre-line}
+h2{font:600 21px/1.2 Fraunces,Georgia,serif;margin:30px 0 12px;display:flex;gap:10px;align-items:center}
+h2 b{width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font:600 14px Geist,sans-serif;display:inline-grid;place-items:center;flex:none}
+.grid{display:grid;gap:10px}
+.opt{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;min-height:56px}
+.opt:hover{border-color:#d7b9c3}.opt[aria-pressed=true]{border-color:var(--acc);background:#fdf3f5;box-shadow:0 0 0 3px #f3dbe2}
+.opt small{color:var(--mute);display:block;font-size:13px}.opt .pr{font-weight:600;white-space:nowrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;min-height:44px}
+.chip[aria-pressed=true]{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.chip:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory}
+.day{flex:none;width:66px;scroll-snap-align:start;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 0;text-align:center;cursor:pointer}
+.day small{display:block;font-size:12px;color:var(--mute)}.day strong{display:block;font-size:20px;font-weight:600}
+.day[aria-pressed=true]{background:var(--acc2);border-color:var(--acc2);color:#fff}.day[aria-pressed=true] small{color:#d9c5cc}
+.other{margin-top:8px;font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.other input{width:auto}
+label{display:grid;gap:5px;font-size:14px;color:var(--mute)}
+input,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:48px;width:100%;color:var(--ink);font-size:16px}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:22px;font-size:15px}
+.sum div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.sum span{color:var(--mute)}
+.go{width:100%;margin-top:16px;min-height:54px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;font-size:17px;cursor:pointer}
+.go:disabled{opacity:.5;cursor:not-allowed}
+.err{color:var(--bad);font-size:14px;margin-top:10px;min-height:1em}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+.done{text-align:center;padding:30px 0}
+.done .tick{width:64px;height:64px;border-radius:50%;background:#e4f2ea;color:var(--ok);display:inline-grid;place-items:center;font-size:32px}
+.done h2{justify-content:center;font-size:28px}
+.wa{display:inline-flex;gap:8px;align-items:center;justify-content:center;background:#25d366;color:#fff;text-decoration:none;font-weight:600;border-radius:14px;padding:14px 20px;margin-top:14px}
+footer{text-align:center;color:var(--mute);font-size:12px;padding:20px 18px 30px;display:flex;gap:8px;justify-content:center;align-items:center}
+footer img{height:22px}
+.load{padding:60px 0;text-align:center;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<header><h1 id="bname">Book an appointment</h1><p id="baddr"></p></header>
+<main class="wrap">
+ <div id="load" class="load">Loading…</div>
+ <div id="gone" class="load" hidden>This booking page isn’t available. Please contact the shop directly.</div>
+ <form id="f" hidden novalidate>
+  <div id="bnote" class="note" hidden></div>
+  <h2><b>1</b>Choose a service</h2><div id="svcs" class="grid"></div>
+  <section id="stS" hidden><h2><b>2</b>Therapist</h2><div id="staff" class="chips"></div></section>
+  <h2><b id="nD">3</b>Date</h2><div id="days" class="days"></div>
+  <div class="other"><span>Another date:</span><input type="date" id="pick" aria-label="Another date"></div>
+  <h2><b id="nT">4</b>Time</h2><div id="times" class="chips"><div class="empty">Choose a service first.</div></div>
+  <h2><b id="nY">5</b>Your details</h2>
+  <div class="grid">
+   <label>Name<input id="nm" autocomplete="name" maxlength="80" required></label>
+   <label>Phone (WhatsApp)<input id="ph" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. 012-345 6789" maxlength="20" required></label>
+   <label>Email (optional)<input id="em" type="email" autocomplete="email" maxlength="120"></label>
+   <label>Anything we should know? (optional)<textarea id="nt" rows="2" maxlength="500"></textarea></label>
+  </div>
+  <div id="sum" class="sum" hidden></div>
+  <button class="go" id="go" type="submit" disabled>Book appointment</button>
+  <div class="err" id="err" role="alert"></div>
+ </form>
+ <div id="ok" class="done" hidden>
+  <div class="tick">✓</div><h2>Booking received</h2>
+  <p>Your booking number is <b id="ref"></b>.<br>We’ll confirm your appointment on WhatsApp shortly.</p>
+  <div id="okSum" class="sum" style="text-align:left"></div>
+  <a id="wa" class="wa" href="#" target="_blank" rel="noopener" hidden>Message us on WhatsApp</a>
+  <p><button type="button" class="chip" id="again">Make another booking</button></p>
+ </div>
+</main>
+<footer><img src="gl-icon.png" alt="">Online booking by GL Accounting · GL FUTURE TREND ENTERPRISE</footer>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const slug=new URLSearchParams(location.search).get('b')||'';
+const C=window.GL_CONFIG||{};
+const sb=window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}});
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const tmin=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})$/);return m?+m[1]*60+ +m[2]:null};
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const nice=m=>{const h=Math.floor(m/60),mm=m%60;return (h%12||12)+(mm?':'+pad(mm):'')+(h<12?' am':' pm')};
+const RM=n=>'RM '+Number(n||0).toFixed(2);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+let P=null,S={svc:null,staff:'',date:'',time:null},busy=[],busyFor='';
+const today=()=>iso(new Date());
+const openDay=d=>String(P.days).split(',').includes(String(pd(d).getDay()));
+
+async function init(){
+ if(!slug){$('#load').hidden=true;$('#gone').hidden=false;return}
+ const {data,error}=await sb.rpc('booking_page',{slug});
+ $('#load').hidden=true;
+ if(error||!data){$('#gone').hidden=false;return}
+ P=data;document.title='Book · '+P.name;$('#bname').textContent=P.name;$('#baddr').textContent=P.addr||'';
+ if(P.note){$('#bnote').textContent=P.note;$('#bnote').hidden=false}
+ const sv=$('#svcs');(P.services||[]).forEach((s,i)=>{const b=el('button','opt');b.type='button';b.setAttribute('aria-pressed','false');
+  const l=el('span');l.append(el('span',null,s.n),el('small',null,(Number(s.m)||60)+' minutes'));b.append(l,el('span','pr',RM(s.p)));
+  b.onclick=()=>{S.svc=s;sv.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));S.time=null;slots()};sv.append(b)});
+ const st=P.staff||[];if(st.length){$('#stS').hidden=false;const box=$('#staff');['',...st].forEach(n=>{const b=el('button','chip',n||'Any available');b.type='button';b.setAttribute('aria-pressed',String(n===''));
+   b.onclick=()=>{S.staff=n;box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));S.time=null;slots()};box.append(b)})}
+ else{$('#nD').textContent='2';$('#nT').textContent='3';$('#nY').textContent='4'}
+ const dz=$('#days');let d=new Date(),n=0;const max=new Date();max.setDate(max.getDate()+90);
+ $('#pick').min=today();$('#pick').max=iso(max);
+ for(let i=0;i<60&&n<14;i++){const ds=iso(d);if(openDay(ds)){const b=el('button','day');b.type='button';b.dataset.d=ds;b.setAttribute('aria-pressed','false');b.append(el('small',null,i===0?'Today':DOW[d.getDay()]),el('strong',null,String(d.getDate())),el('small',null,MON[d.getMonth()]));b.onclick=()=>setDate(ds);dz.append(b);n++}d.setDate(d.getDate()+1)}
+ const first=dz.querySelector('.day');if(first)setDate(first.dataset.d,true);
+ $('#f').hidden=false}
+
+function setDate(ds,quiet){S.date=ds;S.time=null;document.querySelectorAll('.day').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.d===ds)));if(!document.querySelector('.day[data-d="'+ds+'"]'))$('#pick').value=ds;else $('#pick').value='';slots()}
+$('#pick').addEventListener('change',e=>{const v=e.target.value;if(!v)return;if(!openDay(v)){$('#times').replaceChildren(el('div','empty','We are closed on '+DOW[pd(v).getDay()]+'s. Please choose another day.'));S.date='';S.time=null;upd();return}setDate(v)});
+
+async function loadBusy(force){if(!S.date)return;if(busyFor===S.date&&!force)return;const {data,error}=await sb.rpc('booking_busy',{slug,d:S.date});busy=error?[]:(data||[]);busyFor=S.date}
+
+async function slots(){upd();const box=$('#times');
+ if(!S.svc){box.replaceChildren(el('div','empty','Choose a service first.'));return}
+ if(!S.date){box.replaceChildren(el('div','empty','Choose a date.'));return}
+ box.replaceChildren(el('div','empty','Checking free times…'));await loadBusy();
+ const len=Number(S.svc.m)||60,step=Number(P.step)||30,op=tmin(P.open)??600,cl=tmin(P.close)??1140,st=P.staff||[];
+ const now=new Date(),nowM=S.date===today()?now.getHours()*60+now.getMinutes()+30:-1;
+ const free=(who,s)=>!busy.some(b=>(st.length?b.staff===who:true)&&b.start_min<s+len&&b.start_min+b.mins>s);
+ const out=[];for(let s=op;s+len<=cl;s+=step){if(s<=nowM)continue;const ok=st.length?(S.staff?free(S.staff,s):st.some(w=>free(w,s))):free('',s);out.push([s,ok])}
+ if(!out.some(x=>x[1])){box.replaceChildren(el('div','empty','No free times on this day. Please try another date'+(S.staff?' or therapist':'')+'.'));return}
+ box.replaceChildren(...out.map(([s,ok])=>{const b=el('button','chip',nice(s));b.type='button';b.disabled=!ok;b.setAttribute('aria-pressed',String(S.time===s));if(!ok)b.setAttribute('aria-label',nice(s)+' taken');
+  b.onclick=()=>{S.time=s;$('#err').textContent='';box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));upd()};return b}))}
+
+function summary(box){const d=pd(S.date);const rows=[['Service',S.svc.n],['Date',DOW[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()],['Time',nice(S.time)+' ('+(Number(S.svc.m)||60)+' min)']];
+ if((P.staff||[]).length)rows.push(['Therapist',S.staff||'Any available']);rows.push(['Price',RM(S.svc.p)]);
+ box.replaceChildren(...rows.map(([k,v])=>{const r=el('div');r.append(el('span',null,k),el('b',null,v));return r}))}
+function upd(){const ready=S.svc&&S.date&&S.time!=null;$('#sum').hidden=!ready;if(ready)summary($('#sum'));
+ $('#go').disabled=!ready||$('#nm').value.trim().length<2||$('#ph').value.replace(/\D/g,'').length<9}
+['nm','ph'].forEach(id=>$('#'+id).addEventListener('input',upd));
+
+$('#f').addEventListener('submit',async e=>{e.preventDefault();upd();if($('#go').disabled)return;
+ $('#go').disabled=true;$('#go').textContent='Booking…';$('#err').textContent='';
+ const b={service:S.svc.n,staff:S.staff,date:S.date,time:hm(S.time),name:$('#nm').value.trim(),phone:$('#ph').value.trim(),email:$('#em').value.trim(),note:$('#nt').value.trim()};
+ const {data,error}=await sb.rpc('book_online',{slug,b});
+ $('#go').textContent='Book appointment';
+ if(error){$('#err').textContent=(error.message||'Sorry, something went wrong. Please try again.').replace(/^.*?:\s*(?=[A-Z])/,'');busyFor='';S.time=null;await slots();return}
+ $('#ref').textContent=data;summary($('#okSum'));
+ const shop=String(P.phone||'').replace(/\D/g,'');if(shop.length>=9){const n=shop.startsWith('0')?'6'+shop:shop;const d=pd(S.date);
+  $('#wa').href='https://wa.me/'+n+'?text='+encodeURIComponent('Hi '+P.name+', I just booked '+S.svc.n+' on '+d.getDate()+' '+MON[d.getMonth()]+' at '+nice(S.time)+'. Booking no. '+data+'. Name: '+b.name+'.');$('#wa').hidden=false}
+ $('#f').hidden=true;$('#ok').hidden=false;window.scrollTo(0,0)});
+$('#again').onclick=()=>{busyFor='';S.time=null;$('#ok').hidden=true;$('#f').hidden=false;slots()};
+init().catch(()=>{$('#load').hidden=true;$('#gone').hidden=false});
+}
+</script>
+</body></html>
