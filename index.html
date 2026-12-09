@@ -113,7 +113,7 @@ td.nw,th{white-space:nowrap}
 .authc h1{font-size:28px}.authc img{width:180px;height:auto;justify-self:center;background:#141517;border-radius:10px;padding:10px 14px}
 #amsg.err{color:var(--bad)}
 #who{color:#a9aeb6;font-size:13px}#who .btn{min-height:34px;background:#22252a;border-color:#3a3e45;color:#fff}
-body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=recv],body.ro [data-a=approve],body.ro [data-a=gen],body.ro [data-a=demo],body.ro [data-a=democlr],body.ro [data-a=saveset],body.ro .gencard{display:none!important}
+body.nopdf [data-a=pdf],body.nopdf [data-a=fpdf],body.nopdf [data-a=listpdf],body.nopdf [data-a=stmt],body.nopdf [data-a=plpdf],body.nopdf [data-a=bspdf],body.nopdf [data-a=dashpdf],body.nopdf [data-a=taxpdf],body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=recv],body.ro [data-a=approve],body.ro [data-a=gen],body.ro [data-a=demo],body.ro [data-a=democlr],body.ro [data-a=saveset],body.ro .gencard{display:none!important}
 </style>
 <div class="authw" id="auth" hidden><form class="authc" id="af" autocomplete="on">
  <img src="gl-logo.png" alt="GL Future Trend — your Gen Z account team" width="434" height="213">
@@ -171,7 +171,7 @@ let from=new Date().getFullYear()+'-01-01',to=today();
 /* ---------- store (Supabase) ---------- */
 const CFG=window.GL_CONFIG||{};
 const sb=(window.supabase&&CFG.supabaseUrl&&CFG.supabaseAnonKey&&!/YOUR-/.test(CFG.supabaseUrl+CFG.supabaseAnonKey))?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey):null;
-let ME=null,chan=null,COMP=[],ACC=[],ADMIN=false,inApp=false;
+let ME=null,chan=null,COMP=[],ACC=[],SUS=[],ADMIN=false,inApp=false;
 function setStatus(m){$('#st').textContent=m||''}
 const toRow=r=>{const d=clean(r);const id=d.id;delete d.id;return {id,co:d.co,t:d.t,data:d}};
 const fromRow=x=>Object.assign({},x.data||{},{id:x.id,co:x.co,t:x.t});
@@ -179,8 +179,12 @@ const myRole=c=>ADMIN?'editor':((ACC.find(a=>a.company===c&&a.email===(ME&&ME.em
 async function loadMeta(){
  const {data:ad}=await sb.from('admins').select('email').limit(1);ADMIN=!!(ad&&ad.length);
  const {data:cs,error:ce}=await sb.from('companies').select('name,customer').order('name');if(ce)throw ce;COMP=cs||[];
- const {data:ac}=await sb.from('company_access').select('email,company,role').order('company');ACC=ac||[]}
+ const {data:ac}=await sb.from('company_access').select('email,company,role').order('company');ACC=ac||[];
+ const {data:sp,error:se}=await sb.from('suspended').select('email,reason,since');SUS=se?[]:(sp||[])}
+const myEmail=()=>String(ME&&ME.email||'').toLowerCase();
+const isSus=em=>SUS.some(x=>String(x.email).toLowerCase()===String(em).toLowerCase());
 async function loadAll(){setStatus('Loading…');await loadMeta();
+ if(!ADMIN&&isSus(myEmail())){R=[];COMP=[];$('#nav').innerHTML='';$('#co').hidden=true;setStatus('');$('#main').innerHTML='<div class="card" style="max-width:560px"><h1 style="font-size:26px">Account suspended</h1><p class="mute">Access for '+esc(myEmail())+' is on hold. Please contact GL FUTURE TREND ENTERPRISE at 010-356 8678 or zacgoh.glft@gmail.com to restore it.</p></div>';return}
  let all=[],o=0;for(;;){const {data,error}=await sb.from('recs').select('id,co,t,data').range(o,o+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;o+=1000}
  R=all.map(fromRow);mode='db';setStatus('Saved to cloud');render()}
 function live(){if(chan)sb.removeChannel(chan);chan=sb.channel('recs-live').on('postgres_changes',{event:'*',schema:'public',table:'recs'},p=>{
@@ -490,12 +494,14 @@ V.setup=()=>{const s=sets(),y=to.slice(0,4);
 
 function adminPanel(){
  const rows=COMP.map((c,i)=>Object.assign({},c,{i}));
+ const emails=[...new Set(ACC.map(a=>String(a.email).toLowerCase()))].sort().map(e=>({e,cos:ACC.filter(a=>String(a.email).toLowerCase()===e).map(a=>a.company+' ('+a.role+')').join(', '),s:SUS.find(x=>String(x.email).toLowerCase()===e)}));
+ const accTbl=`<h2>Customer accounts</h2><p class="note" style="margin-top:-4px">Suspend a customer who hasn’t paid: they are blocked from every company at once and see an “Account suspended” message. Their records are kept. Reactivate any time.</p>`+tbl([{h:'Email',v:r=>r.e},{h:'Companies',v:r=>r.cos},{h:'Status',v:r=>r.s?'Suspended':'Active',x:r=>r.s?`<span class="pill r">Suspended</span> <span class="mute" style="font-size:12px">since ${esc(String(r.s.since||'').slice(0,10))}${r.s.reason?' · '+esc(r.s.reason):''}</span>`:'<span class="pill g">Active</span>'},{h:'',v:()=>'',x:r=>`<div class="rowa">${r.s?`<button class="btn s" data-a="unsus" data-e="${esc(r.e)}">Reactivate</button>`:`<button class="btn s" data-a="sus" data-e="${esc(r.e)}">Suspend</button>`}</div>`}],emails,{empty:'No customer log-ins yet.'});
  return `<h2>Companies &amp; customer log-ins</h2><p class="note" style="margin-top:-4px">Only you (admin) see this. Each email can sign in and sees only the companies it is added to. Editor = can enter records · Viewer = can only view and download PDFs. Saving an email in a company’s details also gives that email Editor access.</p>
  <div class="card" style="margin-bottom:10px"><div class="fg"><label class="f"><span>New company name</span><input id="nco" placeholder="ABC TRADING SDN BHD"></label><label class="f"><span>Customer (who owns it)</span><input id="ncu" placeholder="e.g. Mr Tan / Customer A"></label><div class="f" style="align-self:end"><button class="btn p" data-a="addco">Add company</button></div></div></div>
  ${tbl([{h:'Company',v:r=>r.name,x:r=>`<b>${esc(r.name)}</b>`},{h:'Customer',v:r=>r.customer||''},
   {h:'Who can sign in',v:r=>ACC.filter(a=>a.company===r.name).map(a=>a.email).join(', '),x:r=>ACC.filter(a=>a.company===r.name).map(a=>`<div style="white-space:nowrap">${esc(a.email)} <span class="pill">${esc(a.role)}</span> <button class="lk" data-a="delacc" data-e="${esc(a.email)}" data-c="${esc(r.name)}">remove</button></div>`).join('')||'<span class="mute">nobody yet</span>'},
   {h:'Add log-in',v:()=>'',x:r=>`<div class="rowa" style="flex-wrap:wrap;justify-content:flex-start"><input id="ae${r.i}" type="email" placeholder="customer@email.com" style="width:210px" aria-label="Email"><select id="ar${r.i}" style="width:110px" aria-label="Access"><option value="editor">Editor</option><option value="viewer">Viewer</option></select><button class="btn s" data-a="addacc" data-i="${r.i}">Add</button></div>`},
-  {h:'',v:()=>'',x:r=>`<div class="rowa"><button class="btn s" data-a="delco" data-i="${r.i}">Delete</button></div>`}],rows,{empty:'No companies yet.'})}`}
+  {h:'',v:()=>'',x:r=>`<div class="rowa"><button class="btn s" data-a="delco" data-i="${r.i}">Delete</button></div>`}],rows,{empty:'No companies yet.'})}`+accTbl}
 async function refreshMeta(){try{await loadMeta()}catch(e){toast(e.message)}render()}
 
 /* ---------- render ---------- */
@@ -504,7 +510,7 @@ function render(){
  if(!cos().length){$('#nav').innerHTML='';$('#from').value=from;$('#to').value=to;$('#bname').textContent='GL Accounting';
   $('#main').innerHTML=ADMIN?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():'<div class="card" style="max-width:560px"><h1 style="font-size:26px">No company yet</h1><p class="mute">Your account is not linked to any company yet. Ask GL Future Trend Enterprise to add your email ('+esc(ME&&ME.email)+') to your company.</p></div>';return}
  if(!cos().includes(co))co=cos()[0];
- document.body.classList.toggle('ro',myRole(co)!=='editor');
+ document.body.classList.toggle('ro',myRole(co)!=='editor');document.body.classList.toggle('nopdf',!ADMIN);
  $('#co').innerHTML=cos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');
  $('#from').value=from;$('#to').value=to;
  $('#bname').textContent=ADMIN?'GL Accounting':co;
@@ -531,7 +537,7 @@ function chart(){const box=$('#chart');if(!box)return;const s=box.querySelector(
 /* ---------- PDF ---------- */
 async function saveFile(name,data){try{const blob=data instanceof Blob?data:new Blob([data],{type:'application/json'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Downloaded '+name)}catch(e){toast('Could not download file')}}
 const fn=s=>String(s||'').replace(/[^\w\- .]+/g,' ').replace(/\s+/g,' ').trim();
-async function mk(fname,title,meta,build){const J=window.jspdf;if(!J||!J.jsPDF)return toast('PDF tools still loading — try again in a moment');
+async function mk(fname,title,meta,build){if(!ADMIN)return toast('PDF download is not available for this account');const J=window.jspdf;if(!J||!J.jsPDF)return toast('PDF tools still loading — try again in a moment');
  const d=new J.jsPDF({unit:'mm',format:'a4'}),W=210,st=sets();
  d.setFont('helvetica','bold');d.setFontSize(13);d.splitTextToSize(co,100).forEach((l,i)=>d.text(l,14,16+i*5.5));
  d.setFont('helvetica','normal');d.setFontSize(8.5);let y=16+Math.ceil(co.length/38)*5.5;
@@ -629,6 +635,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='democlr')confirmBox('Remove all sample transactions for this company?',async()=>{for(const x of R.filter(x=>x.co===co&&x.demo))await del(x.id);toast('Sample transactions removed')});
  else if(a==='saveset'){const f=$('#setf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['ctype','ssm','reg','sstno','phone','email','addr','ph'].forEach(k=>v[k]=f.elements[k].value.trim());v.bankOpen=num(f.elements.bankOpen.value);v.cashOpen=num(f.elements.cashOpen.value);v.capital=v.bankOpen+v.cashOpen;await put(v);toast('Company details saved');const em=String(v.email||'').trim().toLowerCase();if(ADMIN&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)&&!ACC.some(x=>x.email===em&&x.company===co)){const {error}=await sb.from('company_access').upsert({email:em,company:co,role:'editor'});if(!error){toast(em+' can now sign in to '+co);await refreshMeta()}}}
  else if(a==='signout'){await sb.auth.signOut();R=[];COMP=[];ACC=[];showAuth();setAM('in')}
+ else if(a==='sus'){const em=b.dataset.e;if(em===myEmail())return toast('You cannot suspend your own admin account');F={t:'confirm',fn:null};$('#mf').innerHTML=`<h3>Suspend ${esc(em)}?</h3><p class="mute">They will be blocked from all their companies until you reactivate them. Their records are kept.</p><label class="f"><span>Reason (optional, only you see it)</span><input name="sr" placeholder="e.g. Invoice Dec 2026 unpaid"></label><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="susok" data-e="${esc(em)}">Suspend</button></div>`;$('#modal').hidden=false}
+ else if(a==='susok'){const em=b.dataset.e,rs=($('#mf').elements.sr.value||'').trim();const {error}=await sb.from('suspended').upsert({email:em,reason:rs});closeM();if(error)return toast(/relation|does not exist|schema cache/i.test(error.message)?'Run the suspension SQL in Supabase first':'Could not suspend: '+error.message);toast(em+' suspended');await refreshMeta()}
+ else if(a==='unsus'){const em=b.dataset.e;const {error}=await sb.from('suspended').delete().eq('email',em);if(error)return toast('Could not reactivate: '+error.message);toast(em+' reactivated');await refreshMeta()}
  else if(a==='addco'){const n=$('#nco').value.trim().toUpperCase().replace(/\s+/g,' '),cu=$('#ncu').value.trim();if(!n)return toast('Enter the company name');const {error}=await sb.from('companies').insert({name:n,customer:cu});if(error)return toast(/duplicate/i.test(error.message)?'That company already exists':'Could not add: '+error.message);co=n;ls.set('acc.co',co);toast('Company added');await refreshMeta()}
  else if(a==='delco'){const c=COMP[+b.dataset.i];if(c)confirmBox(`Delete ${c.name} and ALL its records? This cannot be undone.`,async()=>{const {error}=await sb.from('companies').delete().eq('name',c.name);if(error)return toast('Could not delete: '+error.message);R=R.filter(x=>x.co!==c.name);toast('Company deleted');await refreshMeta()})}
  else if(a==='addacc'){const i=b.dataset.i,c=COMP[+i],em=($('#ae'+i).value||'').trim().toLowerCase();if(!c||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Enter a valid email');const {error}=await sb.from('company_access').upsert({email:em,company:c.name,role:$('#ar'+i).value});if(error)return toast('Could not add: '+error.message);toast(em+' can now sign in to '+c.name);await refreshMeta()}
