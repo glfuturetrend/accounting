@@ -108,23 +108,66 @@ td.nw,th{white-space:nowrap}
 @media(max-width:600px){.items thead{display:none}.items tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-bottom:1px solid var(--line);padding:6px 0}.items td:first-child{grid-column:1/-1}}
 </style>
 <style>
-.authw{min-height:100vh;display:grid;place-items:center;background:#141517;padding:20px}
-.authc{background:var(--card);border-radius:16px;padding:28px;width:min(420px,100%);display:grid;gap:12px}
-.authc h1{font-size:28px}.authc img{width:180px;height:auto;justify-self:center;background:#141517;border-radius:10px;padding:10px 14px}
-#amsg.err{color:var(--bad)}
+.authw{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:#f4f5f7}
+.abrand{position:relative;overflow:hidden;background:radial-gradient(120% 80% at 0% 0%,#1d2a33 0%,#0d1014 55%,#08090b 100%);color:#e9edf1;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.abrand::after{content:"";position:absolute;right:-120px;bottom:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(245,179,36,.22),transparent 65%);pointer-events:none}
+.abrand::before{content:"";position:absolute;left:-80px;top:40%;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(63,214,224,.14),transparent 65%);pointer-events:none}
+.abrand img{width:min(260px,70%);height:auto;position:relative}
+.abrand h2{font-size:clamp(28px,3.2vw,42px);line-height:1.1;margin:0 0 14px;font-weight:600;letter-spacing:-.02em;text-wrap:balance;position:relative}
+.abrand h2 em{font-style:normal;color:#f5b324}
+.abrand ul{list-style:none;padding:0;margin:0;display:grid;gap:12px;position:relative}
+.abrand li{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:#c8d0d8}
+.abrand li i{flex:none;width:22px;height:22px;border-radius:50%;background:rgba(63,214,224,.14);color:#3fd6e0;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;margin-top:1px}
+.acontact{font-size:13px;color:#8d97a1;position:relative;margin:0}
+.apane{display:grid;place-items:center;padding:clamp(24px,4vw,56px)}
+.authc{width:min(400px,100%);display:grid;gap:18px;color:#111214}
+.authc .ahead h1{font-size:30px;margin:0 0 6px;color:#0d1014}
+.authc .ahead p{margin:0;color:#5b6168;font-size:15px}
+#amsg.err{color:#c0261b;background:#fdecea;border:1px solid #f6c6c0;border-radius:8px;padding:8px 12px;font-size:14px}
+.authc .af{display:grid;gap:6px}
+.authc .af label{font-size:13px;font-weight:600;color:#2a2f35}
+.authc .arow{display:flex;justify-content:space-between;align-items:baseline}
+.authc input{background:#fff;color:#111214;border:1px solid #d3d7dc;border-radius:10px;min-height:48px;padding:12px 14px;transition:border-color .15s,box-shadow .15s}
+.authc input:focus{outline:none;border-color:#ff4f00;box-shadow:0 0 0 3px rgba(255,79,0,.15)}
+.authc .apw{position:relative}.authc .apw input{padding-right:70px}
+.aeye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#5b6168;font-size:13px;font-weight:600;cursor:pointer;padding:8px 10px;border-radius:8px;min-height:36px}
+.aeye:hover{background:#f0f1f3}
+.authc .lk{color:#c43d00;text-decoration:none;font-weight:600;font-size:13px}.authc .lk:hover{text-decoration:underline}
+.ago{min-height:50px;border-radius:10px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+.ago[disabled]{opacity:.75;cursor:progress}
+.ago .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:none}.ago[disabled] .spin{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.aswitch{margin:0;text-align:center;font-size:14px;color:#5b6168}
+.adiv{height:1px;background:#e4e7ea}
+.afoot{margin:0;text-align:center;font-size:12px;color:#8a9096;display:flex;justify-content:center;gap:6px;align-items:center;flex-wrap:wrap}
+.afoot b{font-weight:600;color:#5b6168}
+@media(max-width:860px){.authw{grid-template-columns:1fr}.abrand{padding:24px 22px;gap:18px}.abrand ul,.acontact{display:none}.abrand h2{font-size:24px;margin:0}.abrand img{width:170px}}
 #who{color:#a9aeb6;font-size:13px}#who .btn{min-height:34px;background:#22252a;border-color:#3a3e45;color:#fff}
 body.nopdf [data-a=pdf],body.nopdf [data-a=fpdf],body.nopdf [data-a=listpdf],body.nopdf [data-a=stmt],body.nopdf [data-a=plpdf],body.nopdf [data-a=bspdf],body.nopdf [data-a=dashpdf],body.nopdf [data-a=taxpdf],body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=recv],body.ro [data-a=approve],body.ro [data-a=gen],body.ro [data-a=demo],body.ro [data-a=democlr],body.ro [data-a=saveset],body.ro .gencard{display:none!important}
 </style>
-<div class="authw" id="auth" hidden><form class="authc" id="af" autocomplete="on">
- <img src="gl-logo.png" alt="GL Future Trend — your Gen Z account team" width="434" height="213">
- <h1 id="atitle">Sign in</h1>
- <p class="mute" id="amsg" style="margin:0">Sign in to see your company’s books.</p>
- <label class="f" id="aem"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
- <label class="f" id="apw"><span>Password</span><input name="pw" type="password" autocomplete="current-password" minlength="8"></label>
- <button class="btn p" type="submit" id="ago">Sign in</button>
- <p class="note" style="margin:0" id="alinks"><button type="button" class="lk" data-am="in">Sign in</button> · <button type="button" class="lk" data-am="up">Create account</button> · <button type="button" class="lk" data-am="reset">Forgot password</button></p>
- <p class="note" style="margin:0">Report generated by GL FUTURE TREND ENTERPRISE</p>
-</form></div>
+<div class="authw" id="auth" hidden>
+ <aside class="abrand">
+  <img src="gl-logo.png" alt="GL Future Trend — your Gen Z account team" width="434" height="213">
+  <div>
+   <h2>Your books, <em>always up to date.</em></h2>
+   <ul>
+    <li><i>✓</i><span>Sales, purchases, expenses, payroll, leave and claims in one place</span></li>
+    <li><i>✓</i><span>Live profit &amp; loss, balance sheet and customer / supplier aging</span></li>
+    <li><i>✓</i><span>Private by design — each company sees only its own records</span></li>
+   </ul>
+  </div>
+  <p class="acontact">GL FUTURE TREND ENTERPRISE · 010-356 8678 · zacgoh.glft@gmail.com</p>
+ </aside>
+ <div class="apane"><form class="authc" id="af" autocomplete="on" novalidate>
+  <div class="ahead"><h1 id="atitle">Sign in</h1><p id="amsg">Welcome back. Sign in to your company’s books.</p></div>
+  <div class="af" id="aem"><label for="aemail">Email address</label><input id="aemail" name="email" type="email" autocomplete="email" required placeholder="you@company.com"></div>
+  <div class="af" id="apw"><div class="arow"><label for="apass">Password</label><button type="button" class="lk" data-am="reset" id="aforgot">Forgot password?</button></div><div class="apw"><input id="apass" name="pw" type="password" autocomplete="current-password" minlength="8" placeholder="••••••••"><button type="button" class="aeye" id="aeye" aria-label="Show password">Show</button></div></div>
+  <button class="btn p ago" type="submit" id="ago"><span class="spin" aria-hidden="true"></span><span id="agot">Sign in</span></button>
+  <p class="aswitch" id="alinks"></p>
+  <div class="adiv"></div>
+  <p class="afoot">🔒 Secure sign-in · © 2026 <b>GL FUTURE TREND ENTERPRISE</b></p>
+ </form></div>
+</div>
 <div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true"><form id="mf" autocomplete="off"></form></div></div>
 <div id="toast" hidden></div>
 <datalist id="dl-cust"></datalist><datalist id="dl-sup"></datalist><datalist id="dl-unit"><option>pcs</option><option>sheet</option><option>sqft</option><option>m</option><option>roll</option><option>box</option><option>lot</option><option>tube</option></datalist>
@@ -199,23 +242,26 @@ async function del(id){const {error}=await sb.from('recs').delete().eq('id',id);
 /* ---------- sign in ---------- */
 let AM='in';
 function setAM(m){AM=m;const f=$('#af');$('#atitle').textContent={in:'Sign in',up:'Create account',reset:'Reset password',newpw:'Choose a new password'}[m];
- $('#ago').textContent={in:'Sign in',up:'Create account',reset:'Send reset link',newpw:'Save new password'}[m];
+ $('#agot').textContent={in:'Sign in',up:'Create account',reset:'Send reset link',newpw:'Save new password'}[m];$('#aforgot').hidden=m!=='in';
+ $('#alinks').innerHTML=m==='in'?'New here? <button type="button" class="lk" data-am="up">Create an account</button>':'<button type="button" class="lk" data-am="in">← Back to sign in</button>';
  $('#aem').hidden=m==='newpw';$('#apw').hidden=m==='reset';f.elements.pw.autocomplete=m==='in'?'current-password':'new-password';
- msg({in:'Sign in to see your company’s books.',up:'Use the email address GL Future Trend registered for your company.',reset:'We’ll email you a link to choose a new password.',newpw:'Enter a new password of at least 8 characters.'}[m])}
+ msg({in:'Welcome back. Sign in to your company’s books.',up:'Use the email address GL Future Trend registered for your company.',reset:'We’ll email you a link to choose a new password.',newpw:'Enter a new password of at least 8 characters.'}[m])}
 function msg(t,err){const e=$('#amsg');e.textContent=t;e.classList.toggle('err',!!err)}
 function showAuth(){inApp=false;$('#auth').hidden=false;$('#top').hidden=true;$('#app').hidden=true;if(chan){sb.removeChannel(chan);chan=null}}
 async function enter(user){ME=user;if(inApp)return;inApp=true;$('#auth').hidden=true;$('#top').hidden=false;$('#app').hidden=false;
  $('#who').innerHTML='';const sp=document.createElement('span');sp.textContent=user.email;const b=document.createElement('button');b.className='btn s';b.textContent='Sign out';b.dataset.a='signout';$('#who').append(sp,b);
  try{await loadAll();live()}catch(e){setStatus('Could not load data: '+(e.message||e))}}
-$('#af').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;const f=e.target,email=f.elements.email.value.trim().toLowerCase(),pw=f.elements.pw.value;$('#ago').disabled=true;
+$('#af').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;const f=e.target,email=f.elements.email.value.trim().toLowerCase(),pw=f.elements.pw.value;if(AM!=='newpw'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg('Please enter a valid email address.',true);return}if(AM!=='reset'&&!pw){msg('Please enter your password.',true);return}$('#ago').disabled=true;
  try{let r;
   if(AM==='in'){r=await sb.auth.signInWithPassword({email,password:pw});if(r.error)throw r.error}
-  else if(AM==='up'){if(pw.length<8)throw new Error('Password must be at least 8 characters');r=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(r.error)throw r.error;msg('Check your email and click the confirmation link, then sign in.');setTimeout(()=>{AM='in';$('#atitle').textContent='Sign in';$('#ago').textContent='Sign in'},10)}
+  else if(AM==='up'){if(pw.length<8)throw new Error('Password must be at least 8 characters');r=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(r.error)throw r.error;msg('Check your email and click the confirmation link, then sign in.');setTimeout(()=>{setAM('in');msg('Check your email and click the confirmation link, then sign in.')},10)}
   else if(AM==='reset'){r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(r.error)throw r.error;msg('If that email has an account, a reset link is on its way.')}
   else if(AM==='newpw'){if(pw.length<8)throw new Error('Password must be at least 8 characters');r=await sb.auth.updateUser({password:pw});if(r.error)throw r.error;toast('Password updated');const s=await sb.auth.getSession();if(s.data.session)enter(s.data.session.user)}
- }catch(err){msg(err.message||String(err),true)}finally{$('#ago').disabled=false}});
+ }catch(err){const m=String(err.message||err);msg(/invalid login/i.test(m)?'Email or password is incorrect.':/not confirmed/i.test(m)?'Please confirm your email first — check your inbox for the link.':/rate limit|too many/i.test(m)?'Too many attempts. Please wait a minute and try again.':m,true)}finally{$('#ago').disabled=false}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-am]');if(b)setAM(b.dataset.am)});
 function boot(){
+ setAM('in');
+ $('#aeye').addEventListener('click',()=>{const i=$('#apass'),show=i.type==='password';i.type=show?'text':'password';$('#aeye').textContent=show?'Hide':'Show';$('#aeye').setAttribute('aria-label',show?'Hide password':'Show password')});
  if(!sb){showAuth();msg('This website is not connected to its database yet. Fill in config.js (see README).',true);$('#ago').disabled=true;return}
  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){showAuth();setAM('newpw');return}
   if(session&&session.user){if(AM!=='newpw')enter(session.user)}else if(ev==='SIGNED_OUT'||!inApp){showAuth()}});
