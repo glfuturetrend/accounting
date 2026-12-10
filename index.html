@@ -721,7 +721,7 @@ async function mk(fname,title,meta,build){if(!ADMIN)return toast('PDF download i
  const d=new J.jsPDF({unit:'mm',format:'a4'}),W=210,st=sets();
  d.setFont('helvetica','bold');d.setFontSize(13);d.splitTextToSize(co,100).forEach((l,i)=>d.text(l,14,16+i*5.5));
  d.setFont('helvetica','normal');d.setFontSize(8.5);let y=16+Math.ceil(co.length/38)*5.5;
- [[st.ctype,st.reg?'Reg. No. '+st.reg:''].filter(Boolean).join('   '),st.addr||'',[st.phone,st.email].filter(Boolean).join('   '),st.sstno?'SST No. '+st.sstno:''].filter(Boolean).forEach(l=>d.splitTextToSize(l,100).forEach(x=>{d.text(x,14,y);y+=4}));
+ [st.reg?'Reg. No. '+st.reg:'',st.addr||'',[st.phone,st.email].filter(Boolean).join('   '),st.sstno?'SST No. '+st.sstno:''].filter(Boolean).forEach(l=>d.splitTextToSize(l,100).forEach(x=>{d.text(x,14,y);y+=4}));
  d.setFont('helvetica','bold');d.setFontSize(15);d.text(title,W-14,16,{align:'right'});
  d.setFont('helvetica','normal');d.setFontSize(9);let my=23;(meta||[]).forEach(([k,v])=>{d.text(k+':  '+v,W-14,my,{align:'right'});my+=4.6});
  y=Math.max(y,my)+2;d.setDrawColor(255,79,0);d.setLineWidth(0.7);d.line(14,y,W-14,y);
