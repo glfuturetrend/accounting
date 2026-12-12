@@ -1,0 +1,44 @@
+# GL Accounting
+
+A web app for running a Malaysian company's books: sales and purchase invoices, expenses, director loans, payroll (EPF, SOCSO, EIS, PCB), leave, claims, reports, tax estimates and e-Invoice export. It runs in the browser with no build step. The data is kept in Supabase.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The app |
+| `book.html` | Public online booking page |
+| `config.js` | Supabase project URL and public key |
+| `calc.js` | Payroll and tax calculations: EPF/SOCSO/EIS tables, PCB/MTD, tax rates by year, document numbers, period lock |
+| `einvoice.js` | e-Invoice (LHDN MyInvois) export |
+| `sql/` | Database setup, run in Supabase (see below) |
+| `tests/` | Automatic checks for `calc.js` and `einvoice.js` |
+| `supabase.js`, `jspdf*.js`, `pdf-lib.min.js`, `qrcode.js` | Library files |
+
+## Database setup
+
+Run these in Supabase → **SQL Editor**, in this order. Each one is safe to run again. Each one runs as a single step, so if it fails nothing changes.
+
+1. **`sql/01-security.sql`** sets who can see and change what. Admins see everything, editors change their own companies, viewers only read, and suspended or signed-out users see nothing. It replaces any older rules on these tables, so first save the current ones with the query at the top of the file.
+2. **`sql/02-upgrade.sql`** adds:
+   - unique invoice, voucher and loan numbers
+   - the period lock
+   - change history
+   - an index for faster loading
+
+   If some numbers are already used twice, it stops and lists them. Renumber those in the app and run it again.
+
+Also check in Supabase → Authentication → Email that **Confirm email** is on.
+
+## Updating rates
+
+Government rates live in `calc.js`. When one changes:
+1. Add the new rates alongside the old ones (tax tables are kept by year of assessment, so earlier years still use their own rates).
+2. Add a test in `tests/calc.test.js` with an example from the official table or calculator.
+3. Run `npm test` (Node 18 or newer, nothing to install).
+
+## Notes
+
+- **PCB** is worked out with LHDN's computerised formula for normal monthly pay. It doesn't cover bonuses, disability relief or TP1 claims, so check it against LHDN's e-PCB calculator, or switch a payslip to Manual.
+- **e-Invoice**: the app produces the MyInvois JSON (UBL 2.1, version 1.0, unsigned) and checks the required details. It doesn't submit to LHDN, which needs MyInvois API credentials, usually through an e-Invoice service provider. Once LHDN validates an invoice, paste its UUID and long ID into the invoice, and the PDF will carry the QR code.
+- **Offline**: changes made without internet are kept in that browser and sent when it reconnects. Anything that can't be saved then is listed in Staff & Setup.

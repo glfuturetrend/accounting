@@ -267,7 +267,8 @@ async function loadCo(c,force){if(!c||(!force&&LOADED.has(c)))return;setStatus('
 function live(){if(chan)sb.removeChannel(chan);const c=co,spec={event:'*',schema:'public',table:'recs'};if(c&&!/[,()]/.test(c))spec.filter='co=eq.'+c;
  chan=sb.channel('recs-live').on('postgres_changes',spec,p=>{
   if(p.eventType==='DELETE'){R=R.filter(x=>x.id!==(p.old&&p.old.id))}else if(p.new&&p.new.id){const r=fromRow(p.new);if(r.co!==co&&r.t!=='set')return;if(p.eventType==='INSERT'&&r.t==='appt'&&r.src==='online'&&r.co===co)toast('New online booking: '+(r.cust||'')+' · '+(r.date||'')+' '+(r.time||''));const i=R.findIndex(x=>x.id===r.id);if(i>=0)R[i]=r;else R.push(r)}
-  clearTimeout(live.t);live.t=setTimeout(()=>{if(!$('#modal').hidden)return;render()},300)}).subscribe(st=>{
+  // Don't redraw while a form is open or someone is typing on the page; try again shortly.
+  clearTimeout(live.t);const redraw=()=>{if(!$('#modal').hidden)return;const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main form')){live.t=setTimeout(redraw,2000);return}render()};live.t=setTimeout(redraw,300)}).subscribe(st=>{
   if(st==='SUBSCRIBED'){if(live.down&&c===co){live.down=false;flushQueue().then(()=>loadCo(c,true)).then(()=>{if($('#modal').hidden)render()}).catch(()=>{})}}
   else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')live.down=true})}
 /* ---------- offline queue ----------
@@ -882,7 +883,7 @@ async function mk(fname,title,meta,build){if(!perm('pdf')&&!(MKOUT&&MKOUT.allow)
  const d=new J.jsPDF({unit:'mm',format:'a4'}),W=210,st=sets();
  d.setFont('helvetica','bold');d.setFontSize(13);d.splitTextToSize(co,100).forEach((l,i)=>d.text(l,14,16+i*5.5));
  d.setFont('helvetica','normal');d.setFontSize(8.5);let y=16+Math.ceil(co.length/38)*5.5;
- [st.reg?'Reg. No. '+st.reg:'',st.addr||'',[st.phone,st.email].filter(Boolean).join('   '),st.sstno?'SST No. '+st.sstno:''].filter(Boolean).forEach(l=>d.splitTextToSize(l,100).forEach(x=>{d.text(x,14,y);y+=4}));
+ [st.reg?'Reg. No. '+st.reg:'',st.addr||'',[st.phone,st.email].filter(Boolean).join('   '),st.sstno?'SST No. '+st.sstno:'',st.tin?'TIN '+st.tin:''].filter(Boolean).forEach(l=>d.splitTextToSize(l,100).forEach(x=>{d.text(x,14,y);y+=4}));
  d.setFont('helvetica','bold');d.setFontSize(15);d.text(title,W-14,16,{align:'right'});
  d.setFont('helvetica','normal');d.setFontSize(9);let my=23;(meta||[]).forEach(([k,v])=>{d.text(k+':  '+v,W-14,my,{align:'right'});my+=4.6});
  y=Math.max(y,my)+2;d.setDrawColor(255,79,0);d.setLineWidth(0.7);d.line(14,y,W-14,y);
