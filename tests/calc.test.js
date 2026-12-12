@@ -100,3 +100,32 @@ test('period lock', () => {
   assert.equal(C.isLocked({ t: 'cust', name: 'A' }, '2099-12-31'), false);
   assert.equal(C.isLocked({ t: 'sale', date: '2020-01-01' }, ''), false);
 });
+
+test('overtime counts for SOCSO and EIS but not EPF', () => {
+  const s = C.statutory(3000, 'Local', '2026-12', '', { ot: 500 });
+  assert.equal(s.epfE, 330);                     // EPF on RM3,000 only
+  assert.equal(s.socE, C.r2(17.25 + 25.85));     // SOCSO band up to RM3,500, plus SKBBK on 3,500
+  assert.equal(s.socR, 60.35);
+  assert.equal(s.eisE, 6.90);                    // EIS on RM3,500
+});
+
+test('aged 60 and over: EPF employer 4% only, SOCSO injury only, no EIS', () => {
+  const s = C.statutory(3000, 'Local', '2026-12', '', { senior: true });
+  assert.deepEqual(s, { epfE: 0, epfR: 120, socE: 0, socR: C.r2(51.65 - 14.75), eisE: 0, eisR: 0, skE: 0 });
+});
+
+test('60+ rates start the month after the 60th birthday', () => {
+  assert.equal(C.isSenior('1966-12-05', '2026-12'), false);
+  assert.equal(C.isSenior('1966-12-05', '2027-01'), true);
+  assert.equal(C.isSenior('1970-01-01', '2026-12'), false);
+  assert.equal(C.isSenior('', '2026-12'), false);
+});
+
+test('leave minimums by years of service', () => {
+  assert.equal(C.serviceIdx(1.9), 0);
+  assert.equal(C.serviceIdx(2), 1);
+  assert.equal(C.serviceIdx(4.99), 1);
+  assert.equal(C.serviceIdx(5), 2);
+  assert.deepEqual(C.LEAVE_MIN.ml, [14, 18, 22]);
+  assert.deepEqual(C.LEAVE_MIN.al, [8, 12, 16]);
+});

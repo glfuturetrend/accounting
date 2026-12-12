@@ -40,5 +40,7 @@ Government rates live in `calc.js`. When one changes:
 ## Notes
 
 - **PCB** is worked out with LHDN's computerised formula for normal monthly pay. It doesn't cover bonuses, disability relief or TP1 claims, so check it against LHDN's e-PCB calculator, or switch a payslip to Manual.
+- **Payroll rules from the December 2026 payroll**: overtime counts for SOCSO and EIS (not EPF). Staff aged 60+ (date of birth in the staff record) get no employee EPF, 4% employer EPF, SOCSO employment injury only, and no EIS. Earlier payslips are calculated as before.
+- **Leave** is never below the Employment Act minimums: annual 8/12/16 and medical 14/18/22 days (under 2, 2–5, 5+ years), hospitalisation 60 days including medical days, maternity 98 days, paternity 7 days. Medical leave applies from the first day of work.
 - **e-Invoice**: the app produces the MyInvois JSON (UBL 2.1, version 1.0, unsigned) and checks the required details. It doesn't submit to LHDN, which needs MyInvois API credentials, usually through an e-Invoice service provider. Once LHDN validates an invoice, paste its UUID and long ID into the invoice, and the PDF will carry the QR code.
 - **Offline**: changes made without internet are kept in that browser and sent when it reconnects. Anything that can't be saved then is listed in Staff & Setup.

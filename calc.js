@@ -54,25 +54,48 @@
   const epfBand = w => w <= 0 ? 0 : w <= 5000 ? Math.ceil(w / 20) * 20 : Math.ceil(w / 100) * 100;
   const skRate = m => m >= '2031-06' ? 0.0125 : m >= '2028-06' ? 0.01 : m >= '2026-06' ? 0.0075 : 0;
 
+  /* Payroll rules below apply from this payroll month. Earlier months keep the old
+   * calculation, so payslips already issued and paid don't change. */
+  const RULES_FROM = '2026-12';
+
+  /* Aged 60 or over for this payroll month: from the month after the 60th birthday. */
+  function isSenior(dob, month) {
+    const m = String(dob || '').match(/^(\d{4})-(\d{2})/); if (!m || !/^\d{4}-\d{2}/.test(String(month || ''))) return false;
+    const sixty = (+m[1] + 60) + '-' + m[2]; return String(month).slice(0, 7) > sixty;
+  }
+
   /* Statutory contributions for one month's wages.
-   * cat: 'Local' | 'Foreign' | 'None'; month: 'YYYY-MM'; skOpt: 'Opted out' to skip SKBBK. */
-  function statutory(gross, cat, month, skOpt) {
+   * cat: 'Local' | 'Foreign' | 'None'; month: 'YYYY-MM'; skOpt: 'Opted out' to skip SKBBK.
+   * o.ot: overtime pay. Overtime counts as wages for SOCSO and EIS, but not for EPF.
+   * o.senior: aged 60+ (citizen / PR): EPF employee nil, employer 4%; SOCSO employment
+   *   injury only (employer); no EIS and no SKBBK. */
+  function statutory(gross, cat, month, skOpt, o) {
+    o = o || {};
     let epfE = 0, epfR = 0, socE = 0, socR = 0, eisE = 0, eisR = 0, skE = 0;
-    const b = socBand(gross), eb = epfBand(gross);
-    if (cat === 'Local') {
+    const sw = gross + Math.max(0, num(o.ot));          // SOCSO / EIS wages
+    const b = socBand(sw), eb = epfBand(gross);
+    if (cat === 'Local' && o.senior) {
+      epfR = Math.ceil(r2(eb * 0.04));
+      if (b >= 0) socR = r2(SOC_ER[b] - SOC_EE[b]);
+    } else if (cat === 'Local') {
       epfE = Math.ceil(r2(eb * 0.11)); epfR = Math.ceil(r2(eb * (gross <= 5000 ? 0.13 : 0.12)));
       if (b >= 0) {
         socR = SOC_ER[b]; socE = SOC_EE[b];
         const rt = skRate(String(month || ''));
-        if (rt && skOpt !== 'Opted out') skE = rt === 0.0075 ? SOC_SK[b] : r2(Math.round(Math.min(gross, 6000) * rt * 20) / 20);
+        if (rt && skOpt !== 'Opted out') skE = rt === 0.0075 ? SOC_SK[b] : r2(Math.round(Math.min(sw, 6000) * rt * 20) / 20);
       }
-      eisE = eisR = eisAmt(gross);
+      eisE = eisR = eisAmt(sw);
     } else if (cat === 'Foreign') {
       epfE = Math.ceil(r2(eb * 0.02)); epfR = epfE; if (b >= 0) socR = r2(SOC_ER[b] - SOC_EE[b]);
     }
     socE = r2(socE + skE);
     return { epfE, epfR, socE, socR, eisE, eisR, skE };
   }
+
+  /* ---------- leave: Employment Act 1955 minimums (as amended 2023) ----------
+   * By years of service: under 2, 2 to under 5, 5 and over. */
+  const LEAVE_MIN = { al: [8, 12, 16], ml: [14, 18, 22], hosp: 60, maternity: 98, paternity: 7 };
+  const serviceIdx = years => years < 2 ? 0 : years < 5 ? 1 : 2;
 
   /* ---------- PCB / MTD (monthly tax deduction) ----------
    * LHDN computerised calculation method for normal monthly remuneration:
@@ -147,7 +170,7 @@
   }
   const isLocked = (r, lockDate) => { const d = recDate(r); return !!(d && lockDate && /^\d{4}-\d{2}-\d{2}$/.test(lockDate) && d <= lockDate); };
 
-  const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory,
+  const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, LEAVE_MIN, serviceIdx,
     PCB_CATS, pcb, nextDocNo, recDate, isLocked };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;
 })(typeof self !== 'undefined' ? self : this);
