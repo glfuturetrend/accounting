@@ -1,0 +1,153 @@
+/* GL Accounting — calculations.
+ * Pure functions only: no page, no database. index.html loads this file before the app,
+ * and tests/calc.test.js checks it with `npm test`.
+ * When a government rate changes, change it here, add a test, and keep the old rate
+ * for earlier years (see TAX_TABLES).
+ */
+(function (root) {
+  'use strict';
+  const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+  const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+
+  /* ---------- income tax tables, by year of assessment (YA) ----------
+   * Each entry applies from its YA until the next entry. Bands are [upper limit, rate]. */
+  const TAX_TABLES = [
+    { from: 2020,
+      PIT: [[5000, 0], [20000, .01], [35000, .03], [50000, .08], [70000, .13], [100000, .21], [250000, .24], [400000, .245], [600000, .25], [1000000, .26], [2000000, .28], [Infinity, .30]],
+      CIT_SME: [[600000, .17], [Infinity, .24]],
+      CIT_STD: [[Infinity, .24]] },
+    { from: 2023, // Budget 2023: lower middle bands for individuals, 15% first band for SMEs
+      PIT: [[5000, 0], [20000, .01], [35000, .03], [50000, .06], [70000, .11], [100000, .19], [400000, .25], [600000, .26], [2000000, .28], [Infinity, .30]],
+      CIT_SME: [[150000, .15], [600000, .17], [Infinity, .24]],
+      CIT_STD: [[Infinity, .24]] }
+  ];
+  function taxTables(ya) {
+    ya = Math.round(num(ya)) || new Date().getFullYear();
+    let t = TAX_TABLES[0];
+    for (const x of TAX_TABLES) if (x.from <= ya) t = x;
+    return t;
+  }
+  function bands(ci, tbl) {
+    let prev = 0, tot = 0; const rows = [];
+    for (const [cap, r] of tbl) {
+      if (ci <= prev) break;
+      const top = Math.min(ci, cap), amt = top - prev, t = r2(amt * r);
+      rows.push({ a: prev, b: top, amt, r, t }); tot += t; prev = cap;
+    }
+    return { rows, tot: r2(tot) };
+  }
+
+  /* ---------- EPF / SOCSO / EIS ----------
+   * PERKESO Act 4 First Category bands (employer, employee) + SKBBK LINDUNG 24 Jam
+   * (employee, from Jun 2026). Source: PERKESO Lampiran 1. */
+  const SOC_HI = [30,50,70,100,140,200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000,2100,2200,2300,2400,2500,2600,2700,2800,2900,3000,3100,3200,3300,3400,3500,3600,3700,3800,3900,4000,4100,4200,4300,4400,4500,4600,4700,4800,4900,5000,5100,5200,5300,5400,5500,5600,5700,5800,5900,6000];
+  const SOC_ER = [0.40,0.70,1.10,1.50,2.10,2.95,4.35,6.15,7.85,9.65,11.35,13.15,14.85,16.65,18.35,20.15,21.85,23.65,25.35,27.15,28.85,30.65,32.35,34.15,35.85,37.65,39.35,41.15,42.85,44.65,46.35,48.15,49.85,51.65,53.35,55.15,56.85,58.65,60.35,62.15,63.85,65.65,67.35,69.15,70.85,72.65,74.35,76.15,77.85,79.65,81.35,83.15,84.85,86.65,88.35,90.15,91.85,93.65,95.35,97.15,98.85,100.65,102.35,104.15];
+  const SOC_EE = [0.10,0.20,0.30,0.40,0.60,0.85,1.25,1.75,2.25,2.75,3.25,3.75,4.25,4.75,5.25,5.75,6.25,6.75,7.25,7.75,8.25,8.75,9.25,9.75,10.25,10.75,11.25,11.75,12.25,12.75,13.25,13.75,14.25,14.75,15.25,15.75,16.25,16.75,17.25,17.75,18.25,18.75,19.25,19.75,20.25,20.75,21.25,21.75,22.25,22.75,23.25,23.75,24.25,24.75,25.25,25.75,26.25,26.75,27.25,27.75,28.25,28.75,29.25,29.75];
+  const SOC_SK = [0.20,0.30,0.50,0.65,0.90,1.25,1.85,2.65,3.35,4.15,4.85,5.65,6.35,7.15,7.85,8.65,9.35,10.15,10.85,11.65,12.35,13.15,13.85,14.65,15.35,16.15,16.85,17.65,18.35,19.15,19.85,20.65,21.35,22.15,22.85,23.65,24.35,25.15,25.85,26.65,27.35,28.15,28.85,29.65,30.35,31.15,31.85,32.65,33.35,34.15,34.85,35.65,36.35,37.15,37.85,38.65,39.35,40.15,40.85,41.65,42.35,43.15,43.85,44.65];
+  const socBand = w => { if (w <= 0) return -1; const i = SOC_HI.findIndex(h => w <= h); return i < 0 ? SOC_HI.length - 1 : i; };
+  const eisAmt = w => {
+    if (w <= 0) return 0;
+    const sm = [[30, .05], [50, .1], [70, .15], [100, .2], [140, .25], [200, .35], [300, .5], [400, .7]];
+    for (const [h, v] of sm) if (w <= h) return v;
+    const lo = Math.min(Math.ceil(w / 100) * 100, 6000) - 100; return r2((lo + 50) * 0.002);
+  };
+  const epfBand = w => w <= 0 ? 0 : w <= 5000 ? Math.ceil(w / 20) * 20 : Math.ceil(w / 100) * 100;
+  const skRate = m => m >= '2031-06' ? 0.0125 : m >= '2028-06' ? 0.01 : m >= '2026-06' ? 0.0075 : 0;
+
+  /* Statutory contributions for one month's wages.
+   * cat: 'Local' | 'Foreign' | 'None'; month: 'YYYY-MM'; skOpt: 'Opted out' to skip SKBBK. */
+  function statutory(gross, cat, month, skOpt) {
+    let epfE = 0, epfR = 0, socE = 0, socR = 0, eisE = 0, eisR = 0, skE = 0;
+    const b = socBand(gross), eb = epfBand(gross);
+    if (cat === 'Local') {
+      epfE = Math.ceil(r2(eb * 0.11)); epfR = Math.ceil(r2(eb * (gross <= 5000 ? 0.13 : 0.12)));
+      if (b >= 0) {
+        socR = SOC_ER[b]; socE = SOC_EE[b];
+        const rt = skRate(String(month || ''));
+        if (rt && skOpt !== 'Opted out') skE = rt === 0.0075 ? SOC_SK[b] : r2(Math.round(Math.min(gross, 6000) * rt * 20) / 20);
+      }
+      eisE = eisR = eisAmt(gross);
+    } else if (cat === 'Foreign') {
+      epfE = Math.ceil(r2(eb * 0.02)); epfR = epfE; if (b >= 0) socR = r2(SOC_ER[b] - SOC_EE[b]);
+    }
+    socE = r2(socE + skE);
+    return { epfE, epfR, socE, socR, eisE, eisR, skE };
+  }
+
+  /* ---------- PCB / MTD (monthly tax deduction) ----------
+   * LHDN computerised calculation method for normal monthly remuneration:
+   *   P   = [Σ(Y−K) + (Y1−K1) + (Y2−K2)×n] − (D + S + Q×C)
+   *   PCB = [ (P − M) × R + B − (Z + X) ] ÷ (n + 1)
+   * Y: gross paid in earlier months of the year, K: their EPF (employee),
+   * Y1/K1: this month, Y2/K2: estimate for each remaining month (= this month),
+   * EPF counted for relief is capped at RM4,000 a year,
+   * D: individual relief 9,000; S: spouse relief 4,000 (category 2 only);
+   * Q×C: 2,000 per child; Z: zakat paid this year before this month; X: PCB paid earlier this year.
+   * Category 1 = single, 2 = married and spouse not working, 3 = married and spouse working.
+   * Not covered: bonuses and other additional remuneration, disability reliefs, TP1 claims.
+   * Non-residents pay a flat 30%. Results are an estimate: check against LHDN's e-PCB calculator. */
+  const PCB_D = 9000, PCB_S = 4000, PCB_Q = 2000, PCB_EPF_CAP = 4000;
+  // [P from, P to, M, R, B for categories 1 & 3, B for category 2]; a row applies when M < P <= P to
+  const PCB_TBL = {
+    2023: [[5001, 20000, 5000, .01, -400, -800], [20001, 35000, 20000, .03, -250, -650], [35001, 50000, 35000, .06, 600, 600],
+           [50001, 70000, 50000, .11, 1500, 1500], [70001, 100000, 70000, .19, 3700, 3700], [100001, 400000, 100000, .25, 9400, 9400],
+           [400001, 600000, 400000, .26, 84400, 84400], [600001, 2000000, 600000, .28, 136400, 136400], [2000001, Infinity, 2000000, .30, 528400, 528400]],
+    2020: [[5001, 20000, 5000, .01, -400, -800], [20001, 35000, 20000, .03, -250, -650], [35001, 50000, 35000, .08, 600, 600],
+           [50001, 70000, 50000, .13, 1800, 1800], [70001, 100000, 70000, .21, 4400, 4400], [100001, 250000, 100000, .24, 10700, 10700],
+           [250001, 400000, 250000, .245, 46700, 46700], [400001, 600000, 400000, .25, 83450, 83450], [600001, 1000000, 600000, .26, 133450, 133450],
+           [1000001, 2000000, 1000000, .28, 237450, 237450], [2000001, Infinity, 2000000, .30, 517450, 517450]]
+  };
+  const PCB_CATS = ['Single', 'Married — spouse not working', 'Married — spouse working'];
+  const pcbCat = s => s === PCB_CATS[1] ? 2 : s === PCB_CATS[2] ? 3 : 1;
+  const up5sen = x => Math.ceil(r2(x) * 20 - 1e-9) / 20;
+
+  /* o: { month:'YYYY-MM', gross (this month's taxable pay), epf (this month's employee EPF),
+   *      prevGross, prevEpf, prevPcb, prevZakat, zakat (this month), status, kids, resident } */
+  function pcb(o) {
+    const month = String(o.month || ''), mo = Math.min(12, Math.max(1, parseInt(month.slice(5, 7), 10) || 1));
+    const y1 = Math.max(0, num(o.gross)), zakat = num(o.zakat);
+    if (o.resident === false || o.resident === 'Non-resident') {
+      const v = r2(y1 * 0.30); return { pcb: Math.max(0, up5sen(v - zakat)), raw: v, P: null, n: 12 - mo, nonResident: true };
+    }
+    const n = 12 - mo, cat = pcbCat(o.status), kids = Math.max(0, Math.round(num(o.kids)));
+    const Y = num(o.prevGross), K = Math.min(num(o.prevEpf), PCB_EPF_CAP);
+    const K1 = Math.min(num(o.epf), Math.max(0, PCB_EPF_CAP - K));
+    const K2 = n > 0 ? Math.min(num(o.epf), Math.max(0, (PCB_EPF_CAP - K - K1) / n)) : 0;
+    const relief = PCB_D + (cat === 2 ? PCB_S : 0) + PCB_Q * kids;
+    const P = r2((Y - K) + (y1 - K1) + (y1 - K2) * n - relief);
+    const ya = parseInt(month.slice(0, 4), 10) || new Date().getFullYear();
+    const tbl = ya >= 2023 ? PCB_TBL[2023] : PCB_TBL[2020];
+    const row = tbl.find(r => P > r[2] && P <= r[1]);
+    if (!row) return { pcb: 0, raw: 0, P, n, cat };
+    const [, , M, R, B1, B2] = row, B = cat === 2 ? B2 : B1;
+    const raw = r2(((P - M) * R + B - (num(o.prevZakat) + num(o.prevPcb))) / (n + 1));
+    let v = raw - zakat;
+    v = v < 10 ? 0 : up5sen(v); // LHDN: no deduction when the month's PCB is below RM10
+    return { pcb: Math.max(0, v), raw, P, n, cat, M, R, B };
+  }
+
+  /* ---------- document numbers ----------
+   * Next number like INV-26-0001. The year comes from the document's own date. */
+  function nextDocNo(existing, pre, date) {
+    const ys = String(date || new Date().toISOString().slice(0, 10)).slice(2, 4);
+    const re = new RegExp('^' + pre + '-' + ys + '-(\\d+)$'); let mx = 0;
+    (existing || []).forEach(no => { const m = String(no || '').match(re); if (m) mx = Math.max(mx, +m[1]); });
+    return pre + '-' + ys + '-' + String(mx + 1).padStart(4, '0');
+  }
+
+  /* ---------- period lock ----------
+   * The date a record belongs to: date, payroll month (its last day), or leave start. */
+  function recDate(r) {
+    if (!r) return '';
+    if (r.t === 'pay' || r.t === 'stat') return r.month ? String(r.month).slice(0, 7) + '-31' : '';
+    if (r.t === 'leave') return String(r.from || '');
+    if (r.t === 'claim') return String(r.date || r.from || '');
+    if (['cust', 'sup', 'staff', 'set', 'cp204'].includes(r.t)) return '';
+    return String(r.date || '');
+  }
+  const isLocked = (r, lockDate) => { const d = recDate(r); return !!(d && lockDate && /^\d{4}-\d{2}-\d{2}$/.test(lockDate) && d <= lockDate); };
+
+  const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory,
+    PCB_CATS, pcb, nextDocNo, recDate, isLocked };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;
+})(typeof self !== 'undefined' ? self : this);

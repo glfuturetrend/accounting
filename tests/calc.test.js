@@ -1,0 +1,102 @@
+// Run with: npm test   (Node 18 or newer, no install needed)
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const C = require('../calc.js');
+
+test('EPF, SOCSO and EIS for a local employee earning RM3,000', () => {
+  const s = C.statutory(3000, 'Local', '2026-01');
+  assert.equal(s.epfE, 330);   // 11%
+  assert.equal(s.epfR, 390);   // 13% at RM5,000 and below
+  assert.equal(s.socE, 14.75);
+  assert.equal(s.socR, 51.65);
+  assert.equal(s.eisE, 5.90);
+  assert.equal(s.eisR, 5.90);
+});
+
+test('EPF employer rate drops to 12% above RM5,000', () => {
+  const s = C.statutory(6000, 'Local', '2026-01');
+  assert.equal(s.epfE, 660);
+  assert.equal(s.epfR, 720);
+});
+
+test('foreign worker: 2% EPF each, employer-only SOCSO, no EIS', () => {
+  const s = C.statutory(2000, 'Foreign', '2026-01');
+  assert.equal(s.epfE, 40);
+  assert.equal(s.epfR, 40);
+  assert.equal(s.socE, 0);
+  assert.equal(s.socR, C.r2(34.15 - 9.75));
+  assert.equal(s.eisE, 0);
+});
+
+test('SOCSO LINDUNG 24 Jam starts June 2026 and can be opted out', () => {
+  assert.equal(C.statutory(3000, 'Local', '2026-05').skE, 0);
+  assert.equal(C.statutory(3000, 'Local', '2026-06').skE, 22.15);
+  assert.equal(C.statutory(3000, 'Local', '2026-06', 'Opted out').skE, 0);
+});
+
+test('PCB: single, RM5,000 a month, January', () => {
+  const r = C.pcb({ month: '2026-01', gross: 5000, epf: 550, status: 'Single' });
+  assert.equal(r.P, 47000);
+  assert.equal(r.pcb, 110);
+});
+
+test('PCB: spouse not working and two children lowers the deduction', () => {
+  const r = C.pcb({ month: '2026-01', gross: 5000, epf: 550, status: 'Married — spouse not working', kids: 2 });
+  assert.equal(r.P, 39000);
+  assert.equal(r.pcb, 70);
+});
+
+test('PCB: nothing below the taxable threshold, and nothing under RM10', () => {
+  assert.equal(C.pcb({ month: '2026-01', gross: 2500, epf: 275 }).pcb, 0);
+  assert.equal(C.pcb({ month: '2026-01', gross: 3200, epf: 352 }).pcb, 0);
+});
+
+test('PCB: later months take earlier pay and PCB into account', () => {
+  // Same pay every month: June's PCB should equal January's.
+  const jan = C.pcb({ month: '2026-01', gross: 8000, epf: 880 }).pcb;
+  const jun = C.pcb({ month: '2026-06', gross: 8000, epf: 880, prevGross: 40000, prevEpf: 4000, prevPcb: jan * 5 });
+  assert.ok(Math.abs(jun.pcb - jan) < 1, `Jan ${jan} vs Jun ${jun.pcb}`);
+});
+
+test('PCB: non-resident pays a flat 30%', () => {
+  assert.equal(C.pcb({ month: '2026-01', gross: 3000, resident: 'Non-resident' }).pcb, 900);
+});
+
+test('PCB: zakat paid this month comes off the deduction', () => {
+  const r = C.pcb({ month: '2026-01', gross: 5000, epf: 550, zakat: 50 });
+  assert.equal(r.pcb, 60);
+});
+
+test('company tax: SME rates from YA2023', () => {
+  const t = C.taxTables(2026);
+  assert.equal(C.bands(150000, t.CIT_SME).tot, 22500);
+  assert.equal(C.bands(600000, t.CIT_SME).tot, 22500 + 76500);
+  assert.equal(C.bands(700000, t.CIT_SME).tot, 22500 + 76500 + 24000);
+});
+
+test('company tax: older years keep their own rates', () => {
+  const t = C.taxTables(2022);
+  assert.equal(C.bands(100000, t.CIT_SME).tot, 17000);
+});
+
+test('personal tax: YA2023 onwards', () => {
+  const t = C.taxTables(2025);
+  assert.equal(C.bands(35000, t.PIT).tot, 600);
+  assert.equal(C.bands(100000, t.PIT).tot, 9400);
+});
+
+test('document numbers use the document date, not the report filter', () => {
+  const nos = ['INV-25-0120', 'INV-26-0007', 'INV-26-0003', 'PV-26-0050'];
+  assert.equal(C.nextDocNo(nos, 'INV', '2026-02-01'), 'INV-26-0008');
+  assert.equal(C.nextDocNo(nos, 'INV', '2025-12-31'), 'INV-25-0121');
+  assert.equal(C.nextDocNo(nos, 'INV', '2027-01-02'), 'INV-27-0001');
+});
+
+test('period lock', () => {
+  assert.equal(C.isLocked({ t: 'sale', date: '2025-12-31' }, '2025-12-31'), true);
+  assert.equal(C.isLocked({ t: 'sale', date: '2026-01-01' }, '2025-12-31'), false);
+  assert.equal(C.isLocked({ t: 'pay', month: '2025-12' }, '2025-12-31'), true);
+  assert.equal(C.isLocked({ t: 'pay', month: '2025-12' }, '2025-12-15'), false);
+  assert.equal(C.isLocked({ t: 'cust', name: 'A' }, '2099-12-31'), false);
+  assert.equal(C.isLocked({ t: 'sale', date: '2020-01-01' }, ''), false);
+});

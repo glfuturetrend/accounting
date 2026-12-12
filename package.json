@@ -1,0 +1,8 @@
+{
+  "name": "gl-accounting",
+  "private": true,
+  "description": "GL Accounting — static web app on Supabase",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
