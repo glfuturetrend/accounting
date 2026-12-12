@@ -1,0 +1,142 @@
+-- GL Accounting — upgrade: unique document numbers, period lock, change history, faster loading.
+-- Run AFTER 01-security.sql, in Supabase: SQL Editor → New query → paste → Run.
+-- Safe to run more than once. One transaction: if anything fails, nothing changes.
+
+begin;
+
+do $$ begin
+  if to_regprocedure('public.gl_can_read(text)') is null then
+    raise exception 'Run 01-security.sql first.';
+  end if;
+end $$;
+
+-- ---------- 1. faster loading (the app now loads one company at a time) ----------
+create index if not exists recs_co_t on public.recs (co, t);
+
+-- ---------- 2. no duplicate invoice, voucher or loan numbers within a company ----------
+-- Existing duplicates must be renumbered first; this lists them and stops.
+do $$ declare d text; begin
+  select string_agg(format('%s %s %s (%s times)', co, t, no, n), '; ') into d from (
+    select co, t, data->>'no' as no, count(*) as n from public.recs
+    where t in ('sale','exp','loan') and coalesce(data->>'no','') <> ''
+    group by 1, 2, 3 having count(*) > 1) x;
+  if d is not null then
+    raise exception 'These numbers are used more than once. Renumber them in the app, then run this again: %', d;
+  end if;
+end $$;
+create unique index if not exists recs_unique_no on public.recs (co, t, (data->>'no'))
+  where t in ('sale','exp','loan') and coalesce(data->>'no','') <> '';
+
+-- ---------- 3. period lock ----------
+-- Records dated on or before the company's lock date (Staff & Setup) cannot be added, changed or deleted.
+-- Payments added later to a locked invoice or payroll are allowed if dated after the lock date.
+create or replace function public.gl_rec_date(t text, d jsonb) returns text
+  language sql immutable as $$
+  select case
+    when t in ('pay','stat') then case when coalesce(d->>'month','') <> '' then left(d->>'month', 7) || '-31' end
+    when t = 'leave' then nullif(d->>'from', '')
+    when t = 'claim' then coalesce(nullif(d->>'date', ''), nullif(d->>'from', ''))
+    when t in ('cust','sup','staff','set','cp204') then null
+    else nullif(d->>'date', '') end $$;
+
+create or replace function public.gl_lock_of(c text) returns text
+  language sql stable security definer set search_path = public as $$
+  select data->>'lockdt' from recs
+  where t = 'set' and co = c and coalesce(data->>'lockdt', '') ~ '^\d{4}-\d{2}-\d{2}$' limit 1 $$;
+
+create or replace function public.gl_recs_guard() returns trigger
+  language plpgsql security definer set search_path = public as $$
+declare
+  lk text; od text; nd text; op jsonb; np jsonb; i int;
+  pay_keys text[] := array['pays','paidDate','paidMethod','paidRef','paidIn','inv','u'];
+  msg text;
+begin
+  -- The lock date itself: only admins may change it.
+  if tg_op <> 'DELETE' and new.t = 'set' then
+    if coalesce(new.data->>'lockdt', '') is distinct from
+       coalesce(case when tg_op = 'UPDATE' then old.data->>'lockdt' end, '') and not gl_is_admin() then
+      raise exception 'Only an admin can change the lock date';
+    end if;
+    return new;
+  end if;
+  if tg_op = 'DELETE' and old.t = 'set' then return old; end if;
+
+  lk := gl_lock_of(case when tg_op = 'DELETE' then old.co else new.co end);
+  if lk is null then return case when tg_op = 'DELETE' then old else new end; end if;
+  if tg_op <> 'INSERT' then od := gl_rec_date(old.t, old.data); end if;
+  if tg_op <> 'DELETE' then nd := gl_rec_date(new.t, new.data); end if;
+  if (od is null or od > lk) and (nd is null or nd > lk) then
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+
+  msg := format('This record is in a locked period (up to %s)', lk);
+  if tg_op <> 'UPDATE' or od is null or od > lk then raise exception '%', msg; end if;
+
+  -- Changing a locked record: only later payments may be added.
+  if old.co <> new.co or old.t <> new.t or (old.data - pay_keys) is distinct from (new.data - pay_keys) then
+    raise exception '%', msg;
+  end if;
+  op := coalesce(old.data->'pays', '[]'::jsonb); np := coalesce(new.data->'pays', '[]'::jsonb);
+  if jsonb_array_length(np) < jsonb_array_length(op) then raise exception '%', msg; end if;
+  for i in 0 .. jsonb_array_length(op) - 1 loop
+    if op->i is distinct from np->i then raise exception '%', msg; end if;
+  end loop;
+  for i in jsonb_array_length(op) .. jsonb_array_length(np) - 1 loop
+    if coalesce(np->i->>'d', '') <= lk then raise exception '% — new payments must be dated after the lock date', msg; end if;
+  end loop;
+  if coalesce(old.data->>'paidDate', '') is distinct from coalesce(new.data->>'paidDate', '')
+     and (coalesce(nullif(old.data->>'paidDate', ''), '9') <= lk or coalesce(nullif(new.data->>'paidDate', ''), '9') <= lk) then
+    raise exception '% — the payment date must be after the lock date', msg;
+  end if;
+  if coalesce(old.data->>'paidIn', '') is distinct from coalesce(new.data->>'paidIn', '')
+     and (coalesce(nullif(old.data->>'paidIn', ''), '9999-99') || '-31' <= lk or coalesce(nullif(new.data->>'paidIn', ''), '9999-99') || '-31' <= lk) then
+    raise exception '%', msg;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists gl_recs_guard on public.recs;
+create trigger gl_recs_guard before insert or update or delete on public.recs
+  for each row execute function public.gl_recs_guard();
+
+-- ---------- 4. change history ----------
+create table if not exists public.recs_audit (
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  by_email text,
+  action text not null,
+  rec_id text not null,
+  co text,
+  t text,
+  old jsonb,
+  new jsonb
+);
+create index if not exists recs_audit_rec on public.recs_audit (rec_id, at desc);
+create index if not exists recs_audit_co on public.recs_audit (co, at desc);
+alter table public.recs_audit enable row level security;
+drop policy if exists gl_audit_read on public.recs_audit;
+create policy gl_audit_read on public.recs_audit for select to authenticated using (gl_can_read(co));
+revoke all on public.recs_audit from anon;
+revoke insert, update, delete on public.recs_audit from authenticated;  -- only the trigger writes
+grant select on public.recs_audit to authenticated;
+
+create or replace function public.gl_recs_audit() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'UPDATE' and old.co = new.co and old.t = new.t and (old.data - 'u') = (new.data - 'u') then return null; end if;
+  insert into recs_audit (by_email, action, rec_id, co, t, old, new) values (
+    nullif(gl_email(), ''),
+    case tg_op when 'INSERT' then 'added' when 'UPDATE' then 'changed' else 'deleted' end,
+    case when tg_op = 'DELETE' then old.id else new.id end,
+    case when tg_op = 'DELETE' then old.co else new.co end,
+    case when tg_op = 'DELETE' then old.t else new.t end,
+    case when tg_op <> 'INSERT' then to_jsonb(old) end,
+    case when tg_op <> 'DELETE' then to_jsonb(new) end);
+  return null;
+end $$;
+
+drop trigger if exists gl_recs_audit on public.recs;
+create trigger gl_recs_audit after insert or update or delete on public.recs
+  for each row execute function public.gl_recs_audit();
+
+commit;

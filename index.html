@@ -179,6 +179,8 @@ body.nopdf [data-a=pdf],body.nopdf [data-a=fpdf],body.nopdf [data-a=listpdf],bod
 <script>if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location=window.self.location}catch(e){}}</script><script src="config.js"></script>
 <script src="supabase.js"></script>
 <script src="calc.js"></script>
+<script src="qrcode.js"></script>
+<script src="einvoice.js"></script>
 <script>
 {
 const COS0=['818 PROTRADING SDN BHD','FACADE RESOURCES SDN BHD','NOVARA BEAUTY','FACADE INSTITUTION','ISOPANELLI','FACADE ACADEMY','ARCHITECTURAL PANEL','SALANG CENTER','GL FUTURE TREND ENTERPRISE'];
@@ -192,7 +194,7 @@ const ECATS=['Rent','Utilities','Lalamove / delivery','Fuel & toll','Office & st
 const PMETH=['Bank transfer','Cash','Cheque','Credit Card','Debit Card'];
 const isCard=m=>/credit card|debit card/i.test(m||'');
 const cardRate=m=>{const s=sets();return /credit/i.test(m)?num(s.ccRate):/debit/i.test(m)?num(s.dcRate):0};
-async function cardFee(rec,pay,fee){fee=r2(num(fee));if(!(fee>0)||!isCard(pay.m))return;await put({t:'exp',co,no:nextNo('exp','PV'),date:pay.d||today(),cat:/credit/i.test(pay.m)?'Credit card charges':'Debit card charges',payee:'Bank (card merchant fee)',desc:`${pay.m} charges on ${rec.no||''}${rec.cust?' — '+rec.cust:rec.sup?' — '+rec.sup:''}`,amt:fee,method:'Bank transfer',feeFor:rec.id})}
+async function cardFee(rec,pay,fee){fee=r2(num(fee));if(!(fee>0)||!isCard(pay.m))return;await put({t:'exp',co,no:nextNo('exp','PV',pay.d||today()),date:pay.d||today(),cat:/credit/i.test(pay.m)?'Credit card charges':'Debit card charges',payee:'Bank (card merchant fee)',desc:`${pay.m} charges on ${rec.no||''}${rec.cust?' — '+rec.cust:rec.sup?' — '+rec.sup:''}`,amt:fee,method:'Bank transfer',feeFor:rec.id})}
 const LKIN='Borrowed (money in)',LKOUT='Repayment (money out)',LKOPEN='Opening balance owed',LKINDS=[LKIN,LKOUT,LKOPEN];
 const LTYPES=['Annual','Medical','Unpaid','Emergency','Other'];
 const LSTAT=['Pending','Approved','Rejected'];
@@ -245,7 +247,7 @@ const toRow=r=>{const d=clean(r);const id=d.id;delete d.id;return {id,co:d.co,t:
 const fromRow=x=>Object.assign({},x.data||{},{id:x.id,co:x.co,t:x.t});
 const myRole=c=>ADMIN?'editor':((ACC.find(a=>a.company===c&&a.email===(ME&&ME.email||'').toLowerCase())||{}).role||'viewer');
 async function loadMeta(){
- const {data:ad}=await sb.from('admins').select('email').limit(1);ADMIN=!!(ad&&ad.length);
+ const {data:ad}=await sb.from('admins').select('email');ADMIN=(ad||[]).some(x=>String(x.email||'').toLowerCase()===myEmail()); // must match my own email, not just any row
  let {data:cs,error:ce}=await sb.from('companies').select('name,customer,appt,perms').order('name');if(ce&&/perms/.test(ce.message||'')){({data:cs,error:ce}=await sb.from('companies').select('name,customer,appt').order('name'))}if(ce&&/appt/.test(ce.message||'')){({data:cs,error:ce}=await sb.from('companies').select('name,customer').order('name'))}if(ce)throw ce;COMP=cs||[];
  const {data:ac}=await sb.from('company_access').select('email,company,role').order('company');ACC=ac||[];
  const {data:sp,error:se}=await sb.from('suspended').select('email,reason,since');SUS=se?[]:(sp||[])}
@@ -253,16 +255,60 @@ const myEmail=()=>String(ME&&ME.email||'').toLowerCase();
 const isSus=em=>SUS.some(x=>String(x.email).toLowerCase()===String(em).toLowerCase());
 async function loadAll(){setStatus('Loading…');await loadMeta();
  if(!ADMIN&&isSus(myEmail())){R=[];COMP=[];$('#nav').innerHTML='';$('#co').hidden=true;setStatus('');$('#main').innerHTML='<div class="card" style="max-width:560px"><h1 style="font-size:26px">Account suspended</h1><p class="mute">Access for '+esc(myEmail())+' is on hold. Please contact GL FUTURE TREND ENTERPRISE at 010-356 8678 or zacgoh.glft@gmail.com to restore it.</p></div>';return}
- let all=[],o=0;for(;;){const {data,error}=await sb.from('recs').select('id,co,t,data').range(o,o+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;o+=1000}
- R=all.map(fromRow);mode='db';setStatus('Saved to cloud');render()}
-function live(){if(chan)sb.removeChannel(chan);chan=sb.channel('recs-live').on('postgres_changes',{event:'*',schema:'public',table:'recs'},p=>{
-  if(p.eventType==='DELETE'){R=R.filter(x=>x.id!==(p.old&&p.old.id))}else if(p.new&&p.new.id){const r=fromRow(p.new);if(p.eventType==='INSERT'&&r.t==='appt'&&r.src==='online'&&r.co===co)toast('New online booking: '+(r.cust||'')+' · '+(r.date||'')+' '+(r.time||''));const i=R.findIndex(x=>x.id===r.id);if(i>=0)R[i]=r;else R.push(r)}
-  clearTimeout(live.t);live.t=setTimeout(()=>{if(!$('#modal').hidden)return;render()},300)}).subscribe()}
-async function put(rec){rec=clean(rec);if(!rec.id)rec.id=uid();rec.u=Date.now();
- const {error}=await sb.from('recs').upsert(toRow(rec));
- if(error){toast(/row-level security/i.test(error.message)?'You have view-only access to this company':'Could not save: '+error.message);throw error}
+ // Company settings for every company (small), then only the selected company's records.
+ R=(await fetchRecs(q=>q.eq('t','set'))).map(fromRow);LOADED.clear();
+ if(cos().length&&!cos().includes(co))co=cos()[0];
+ if(co)await loadCo(co);mode='db';setStatus(qStatus());render()}
+const LOADED=new Set();
+async function fetchRecs(where){let all=[],o=0;for(;;){const {data,error}=await where(sb.from('recs').select('id,co,t,data')).order('id').range(o,o+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;o+=1000}return all}
+async function loadCo(c,force){if(!c||(!force&&LOADED.has(c)))return;setStatus('Loading '+c+'…');
+ const rows=(await fetchRecs(q=>q.eq('co',c))).map(fromRow);R=R.filter(x=>x.co!==c).concat(rows);applyQueue();LOADED.add(c);setStatus(qStatus())}
+// Live updates for the selected company only. After a dropped connection, reload it to catch anything missed.
+function live(){if(chan)sb.removeChannel(chan);const c=co,spec={event:'*',schema:'public',table:'recs'};if(c&&!/[,()]/.test(c))spec.filter='co=eq.'+c;
+ chan=sb.channel('recs-live').on('postgres_changes',spec,p=>{
+  if(p.eventType==='DELETE'){R=R.filter(x=>x.id!==(p.old&&p.old.id))}else if(p.new&&p.new.id){const r=fromRow(p.new);if(r.co!==co&&r.t!=='set')return;if(p.eventType==='INSERT'&&r.t==='appt'&&r.src==='online'&&r.co===co)toast('New online booking: '+(r.cust||'')+' · '+(r.date||'')+' '+(r.time||''));const i=R.findIndex(x=>x.id===r.id);if(i>=0)R[i]=r;else R.push(r)}
+  clearTimeout(live.t);live.t=setTimeout(()=>{if(!$('#modal').hidden)return;render()},300)}).subscribe(st=>{
+  if(st==='SUBSCRIBED'){if(live.down&&c===co){live.down=false;flushQueue().then(()=>loadCo(c,true)).then(()=>{if($('#modal').hidden)render()}).catch(()=>{})}}
+  else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')live.down=true})}
+/* ---------- offline queue ----------
+ Changes made while the internet is down are kept in this browser and sent when it comes back. */
+const QK=()=>'acc.queue.'+myEmail(),FK=()=>'acc.failed.'+myEmail();
+const getQ=()=>ls.get(QK(),[]),setQ=q=>{ls.set(QK(),q);setStatus(qStatus())},getFailed=()=>ls.get(FK(),[]);
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+function qStatus(){const n=getQ().length,f=getFailed().length;return (!navigator.onLine?'Offline · ':'')+(n?plural(n,'change')+' waiting to sync':navigator.onLine?'Saved to cloud':'changes are kept on this device')+(f?' · '+plural(f,'change')+' could not sync (see Staff & Setup)':'')}
+const isNet=e=>!navigator.onLine||/failed to fetch|networkerror|network request failed|load failed|err_internet|fetch failed/i.test(String(e&&(e.message||e.details)||e));
+function queue(it){const key=it.op==='put'?it.rec.id:it.id;setQ(getQ().filter(x=>(x.op==='put'?x.rec.id:x.id)!==key).concat([it]))}
+function applyQueue(){for(const q of getQ()){if(q.op==='put'){const i=R.findIndex(x=>x.id===q.rec.id);if(i>=0)R[i]=q.rec;else R.push(q.rec)}else R=R.filter(x=>x.id!==q.id)}}
+async function flushQueue(){if(flushQueue.busy||!navigator.onLine||!sb)return;let left=getQ();if(!left.length)return;flushQueue.busy=true;let sent=0;
+ try{while(left.length){const it=left[0];let r;try{r=it.op==='put'?await sb.from('recs').upsert(toRow(it.rec)):await sb.from('recs').delete().eq('id',it.id)}catch(e){r={error:e}}
+  if(r.error){if(isNet(r.error))break;ls.set(FK(),getFailed().concat([Object.assign({},it,{why:r.error.code==='23505'?'Number '+(it.rec&&it.rec.no)+' was already used by someone else':String(r.error.message||r.error),at:new Date().toISOString()})]));toast('A change made offline could not be synced — see Staff & Setup')}else sent++;
+  left=left.slice(1);setQ(left)}}finally{flushQueue.busy=false;setStatus(qStatus())}
+ if(sent&&!left.length)toast('Offline changes synced')}
+window.addEventListener('online',()=>{setStatus(qStatus());flushQueue().then(()=>{if(co&&mode==='db')return loadCo(co,true)}).then(()=>{if($('#modal').hidden)render()}).catch(()=>{})});
+window.addEventListener('offline',()=>{setStatus(qStatus());toast('You are offline — changes will be kept on this device until you reconnect')});
+/* ---------- period lock ----------
+ Records dated on or before a company's lock date cannot be added, changed or deleted.
+ Exception: later payments on a locked invoice or payroll (they belong to the later period).
+ The database enforces the same rule (sql/02-upgrade.sql). */
+const lockOf=c=>{const s=R.find(r=>r.t==='set'&&r.co===c)||{};return /^\d{4}-\d{2}-\d{2}$/.test(s.lockdt||'')?s.lockdt:''};
+const PAYK=['pays','paidDate','paidMethod','paidRef','paidIn','inv','u'];
+function lockErr(old,rec){const lk=lockOf((rec||old).co);if(!lk)return '';const msg='This record is in a locked period (up to '+fmD(lk)+'). An admin can move the lock date in Staff & Setup.';
+ const oL=old&&GLCalc.isLocked(old,lk),nL=rec&&GLCalc.isLocked(rec,lk);if(!oL&&!nL)return '';if(!old||!rec)return msg;if(!oL)return msg;
+ const strip=x=>{const y=clean(x);PAYK.forEach(k=>delete y[k]);return JSON.stringify(Object.keys(y).sort().map(k=>[k,y[k]]))};if(strip(old)!==strip(rec))return msg;
+ const op=old.pays||[],np=rec.pays||[];if(np.length<op.length||op.some((p,i)=>JSON.stringify(p)!==JSON.stringify(np[i]))||np.slice(op.length).some(p=>!(String(p.d||'')>lk)))return msg+' New payments must be dated after the lock date.';
+ if((old.paidDate||'')!==(rec.paidDate||'')&&(String(old.paidDate||'9')<=lk||String(rec.paidDate||'9')<=lk))return msg+' The payment date must be after the lock date.';
+ if((old.paidIn||'')!==(rec.paidIn||'')&&(String(old.paidIn||'9999-99')+'-31'<=lk||String(rec.paidIn||'9999-99')+'-31'<=lk))return msg;return ''}
+async function put(rec,o){o=o||{};rec=clean(rec);if(!rec.id)rec.id=uid();
+ if(rec.t!=='set'){const le=lockErr(byId(rec.id),rec);if(le){toast(le);const e=new Error(le);e.locked=true;throw e}}
+ else{const old=byId(rec.id)||{};if((old.lockdt||'')!==(rec.lockdt||'')&&!ADMIN){toast('Only an admin can change the lock date');throw new Error('lock')}}
+ rec.u=Date.now();
+ let error=null;if(navigator.onLine){try{({error}=await sb.from('recs').upsert(toRow(rec)))}catch(e){error=e}}
+ if(!navigator.onLine||(error&&isNet(error))){queue({op:'put',rec});const i=R.findIndex(x=>x.id===rec.id);if(i>=0)R[i]=rec;else R.push(rec);if(!o.quiet)toast('Offline — saved on this device. It will sync when you reconnect.');render();return rec.id}
+ if(error){if(error.code==='23505'){const e=new Error('Duplicate number');e.dup=true;if(!o.quiet)toast('That number is already used: '+(rec.no||''));throw e}toast(/row-level security/i.test(error.message)?'You have view-only access to this company':'Could not save: '+error.message);throw error}
  const i=R.findIndex(x=>x.id===rec.id);if(i>=0)R[i]=rec;else R.push(rec);render();return rec.id}
-async function del(id){{const r0=byId(id);if(r0&&r0.att&&r0.att.path)sb.storage.from('receipts').remove([r0.att.path]).catch(()=>{})}const {error}=await sb.from('recs').delete().eq('id',id);if(error)return toast('Could not delete: '+error.message);R=R.filter(x=>x.id!==id);render()}
+async function del(id){{const le=lockErr(byId(id),null);if(le)return toast(le)}{const r0=byId(id);if(r0&&r0.att&&r0.att.path)sb.storage.from('receipts').remove([r0.att.path]).catch(()=>{})}let error=null;if(navigator.onLine){try{({error}=await sb.from('recs').delete().eq('id',id))}catch(e){error=e}}
+ if(!navigator.onLine||(error&&isNet(error))){queue({op:'del',id});R=R.filter(x=>x.id!==id);toast('Offline — the delete will sync when you reconnect');render();return}
+ if(error)return toast('Could not delete: '+error.message);R=R.filter(x=>x.id!==id);render()}
 
 /* ---------- sign in ---------- */
 let AM='in';
@@ -275,7 +321,7 @@ function msg(t,err){const e=$('#amsg');e.textContent=t;e.classList.toggle('err',
 function showAuth(){inApp=false;$('#auth').hidden=false;$('#top').hidden=true;$('#app').hidden=true;if(chan){sb.removeChannel(chan);chan=null}}
 async function enter(user){ME=user;if(inApp)return;inApp=true;$('#auth').hidden=true;$('#top').hidden=false;$('#app').hidden=false;
  $('#who').innerHTML='';const sp=document.createElement('span');sp.textContent=user.email;const b=document.createElement('button');b.className='btn s';b.textContent='Sign out';b.dataset.a='signout';$('#who').append(sp,b);
- try{await loadAll();live()}catch(e){setStatus('Could not load data: '+(e.message||e))}}
+ try{await loadAll();live();flushQueue().then(()=>{if(co&&getQ().length===0)render()})}catch(e){setStatus((isNet(e)?'Offline — could not load data. ':'Could not load data: ')+(e.message||e))}}
 $('#af').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;const f=e.target,email=f.elements.email.value.trim().toLowerCase(),pw=f.elements.pw.value;if(AM!=='newpw'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg('Please enter a valid email address.',true);return}if(AM!=='reset'&&!pw){msg('Please enter your password.',true);return}$('#ago').disabled=true;
  try{let r;
   if(AM==='in'){r=await sb.auth.signInWithPassword({email,password:pw});if(r.error)throw r.error}
@@ -316,8 +362,8 @@ function waMsg(a){const nm=BKS().title||co,dd=pd(a.date),when=`${DOW[dd.getDay()
  return `Hi ${a.cust}, this is ${nm}. Your ${a.service} appointment is confirmed for ${when}${a.staff?' with '+a.staff:''}.${num(a.deposit)?' Deposit received: RM '+fm(num(a.deposit))+'.':''} Booking no. ${a.no||''}. Please reply if you need to reschedule. Thank you!`}
 async function ensureCust(a){if(a.cust&&!L('cust').some(c=>c.name===a.cust))await put({t:'cust',co,name:a.cust,phone:a.phone||'',email:a.email||'',terms:0})}
 async function apptInvoice(a){if(a.inv&&L('sale').some(x=>x.no===a.inv))return toast('Already invoiced as '+a.inv);
- const sv=BKS().svcs.find(x=>x.n===a.service)||{},price=num(a.price),no=nextNo('sale','INV');
- const sl={t:'sale',co,no,date:a.date>today()?today():a.date,cust:a.cust,terms:0,tax:0,sp:a.staff||'',ship:'',trans:0,items:[{desc:a.service+(a.staff?' ('+a.staff+')':''),cat:cset('cats')[0]||'',qty:1,unit:'session',price}],note:'From appointment '+(a.no||''),appt:a.id,pays:[]};
+ const sv=BKS().svcs.find(x=>x.n===a.service)||{},price=num(a.price),sdate=a.date>today()?today():a.date,no=nextNo('sale','INV',sdate);
+ const sl={t:'sale',co,no,date:sdate,cust:a.cust,terms:0,tax:0,sp:a.staff||'',ship:'',trans:0,items:[{desc:a.service+(a.staff?' ('+a.staff+')':''),cat:cset('cats')[0]||'',qty:1,unit:'session',price}],note:'From appointment '+(a.no||''),appt:a.id,pays:[]};
  if(num(a.deposit))sl.pays.push({d:a.depDate||a.date,a:num(a.deposit),m:a.depMethod||'Cash',r:'Deposit '+(a.no||'')});
  if(num(sv.c))sl.svcComm=r2(price*num(sv.c)/100);
  const id=await put(sl);if(sl.pays.length&&isCard(sl.pays[0].m)&&!a.feeDone)await cardFee(Object.assign({},sl,{id}),sl.pays[0],r2(num(sl.pays[0].a)*cardRate(sl.pays[0].m)/100));await put(Object.assign({},a,{status:'Completed',inv:no}));await ensureCust(a);toast('Invoice '+no+' created');
@@ -436,7 +482,8 @@ function aging(kind,a){const rows={};const list=kind==='ar'?L('sale'):L('pur');
  list.filter(x=>x.date<=a).forEach(x=>{const c=kind==='ar'?sc(x,a):pc(x,a);if(c.bal<=0.005)return;const od=diff(c.due,a);const b=od<=0?0:od<=30?1:od<=60?2:od<=90?3:4;
   const name=(kind==='ar'?x.cust:x.sup)||'(no name)';const r=rows[name]||(rows[name]={name,b:[0,0,0,0,0],tot:0,docs:[]});r.b[b]+=c.bal;r.tot+=c.bal;r.docs.push({x,c,od,b})});
  return Object.values(rows).sort((p,q)=>q.tot-p.tot)}
-function nextNo(t,pre){const ys=to.slice(2,4);const re=new RegExp('^'+pre+'-'+ys+'-(\\d+)$');let mx=0;L(t).forEach(r=>{const m=String(r.no||'').match(re);if(m)mx=Math.max(mx,+m[1])});return pre+'-'+ys+'-'+String(mx+1).padStart(4,'0')}
+// Next number for the year of the document's own date (not the report filter). The database refuses duplicates (sql/02-upgrade.sql).
+function nextNo(t,pre,date){return GLCalc.nextDocNo(L(t).map(r=>r.no),pre,date||today())}
 function ssmTag(d){const n=diff(today(),d);return n<0?`<span class="pill r">SSM expired ${-n} days ago</span>`:n<=60?`<span class="pill w">SSM expires in ${n} days</span>`:`<span class="pill g">SSM valid · ${n} days left</span>`}
 function alerts(){const out=[],a=today();{const c=taxCal();if(c)c.tasks.forEach(x=>{if(x.rec)return;if(x.opt){if(a>=x.from&&a<=x.due)out.push(['w',`CP204A revision window open until ${fmD(x.due)} — revise only if needed`,'dashboard',''])}else if(x.due<a&&x.due>=addD(a,-400))out.push(['r',`${x.title} — overdue since ${fmD(x.due)}`,'dashboard','']);else if(x.due>=a&&diff(a,x.due)<=(x.win||30))out.push(['w',`${x.title} — due ${fmD(x.due)}`,'dashboard',''])})}{const ne=L('exp').filter(r=>!hasDoc(r)).length,np=L('pur').filter(r=>!hasDoc(r)).length;if(ne)out.push(['w',`${ne} expense${ne>1?'s':''} without a supporting document`,'expenses','']);if(np)out.push(['w',`${np} purchase invoice${np>1?'s':''} without the supplier’s invoice attached`,'purchase',''])}{const ms=[...new Set(L('pay').map(p=>p.month))].sort();ms.forEach(m=>{const o=statMonth(m),dl=statDeadline(m);AGENCIES.forEach(ag=>{const x=o[ag];if(x.bal>0.005){const late=a>dl;out.push([late?'r':'w',`${ag} for ${m} not paid — ${RM(x.bal)} ${late?'overdue since':'due'} ${dl}`,'payroll',''])}});const un=L('pay').filter(p=>p.month===m&&!p.paidDate).map(cp);if(un.length)out.push([m<a.slice(0,7)?'r':'w',`Salary for ${m} not paid — ${un.length} staff, ${RM(r2(sum(un,p=>p.net)))}`,'payroll',''])})}{const pa=L('appt').filter(x=>x.status==='Pending');if(pa.length)out.push(['w',`${pa.length} booking${pa.length>1?'s':''} waiting for confirmation`,'appt','']);const od=L('appt').filter(x=>x.status==='Confirmed'&&x.date<a);if(od.length)out.push(['w',`${od.length} past appointment${od.length>1?'s':''} not yet marked completed or no-show`,'appt',''])}const ss=sets().ctype==='SDN BHD'?'':sets().ssm;if(ss){const n=diff(a,ss);if(n<0)out.push(['r',`SSM registration expired on ${ss} — renew now`,'setup','']);else if(n<=60)out.push(['w',`SSM registration expires on ${ss} (${n} days)`,'setup',''])}
  aging('ar',a).forEach(r=>{if(r.b[4]>0)out.push(['r',`${r.name} has ${RM(r.b[4])} overdue more than 90 days`,'ar',r.name])});
@@ -454,7 +501,7 @@ const STAFF_OPTS=()=>L('staff').map(s=>s.name);
 const SALE_OPTS=()=>['',...L('sale').slice().sort((a,b)=>String(b.date).localeCompare(a.date)).map(s=>s.no)];
 const DEF={
  appt:{title:'Appointment',f:[['no','Booking no. (blank = auto)'],['date','Date','date'],['time','Time','time'],['service','Service','select',()=>['',...BKS().svcs.map(x=>x.n)]],['staff','Therapist','select',()=>['',...BKS().staff]],['mins','Duration (minutes)','number'],['price','Price (RM)','number'],['cust','Customer','text','dl-cust'],['phone','Phone'],['email','Email'],['status','Status','select',APST],['deposit','Deposit received (RM)','number'],['depMethod','Deposit paid by','select',PMETH],['note','Notes','textarea']],d:()=>({date:Q.apptDay||today(),time:'10:00',mins:60,status:'Confirmed',src:'staff',depMethod:'Cash'})},
- sale:{title:'Sales invoice',f:[['no','Invoice no. (blank = auto)'],['date','Date','date'],['cust','Customer','text','dl-cust'],['terms','Credit terms (days)','number'],['sp','Salesperson','select',SPS],['ship','Delivery by','select',SHIP],['trans','External transport cost (RM)','number'],['tax','SST %','number'],['items','Items','items'],['note','Notes','textarea'],['link','Google Drive link','text']],d:()=>({date:today(),terms:30,tax:0,sp:cset('sps')[0]||'',ship:cset('ships')[0]||'',items:[{qty:1}]})},
+ sale:{title:'Sales invoice',f:[['no','Invoice no. (blank = auto)'],['date','Date','date'],['cust','Customer','text','dl-cust'],['terms','Credit terms (days)','number'],['sp','Salesperson','select',SPS],['ship','Delivery by','select',SHIP],['trans','External transport cost (RM)','number'],['tax','SST %','number'],['items','Items','items'],['note','Notes','textarea'],['link','Google Drive link','text'],['einvUuid','e-Invoice UUID (after MyInvois validates it)'],['einvLong','e-Invoice long ID (for the QR code)']],d:()=>({date:today(),terms:30,tax:0,sp:cset('sps')[0]||'',ship:cset('ships')[0]||'',items:[{qty:1}]})},
  pur:{title:'Purchase invoice',f:[['no','Supplier invoice no.'],['date','Date','date'],['sup','Supplier','text','dl-sup'],['terms','Credit terms (days)','number'],['sale','Linked to sales invoice (job)','select',SALE_OPTS],['tax','SST %','number'],['items','Items','items'],['note','Notes','textarea'],['att','Supplier invoice file (photo or PDF, max 8 MB)','file'],['link','Or a Google Drive link','text']],d:()=>({date:today(),terms:30,tax:0,items:[{qty:1}]})},
  loan:{title:'Director loan',f:[['no','Ref no. (blank = auto)'],['date','Date','date'],['lender','Lender (director / shareholder / other)','text','dl-lender'],['kind','Type','select',LKINDS],['amt','Amount (RM)','number'],['method','Received / paid by','select',PMETH],['desc','Description'],['link','Document link','text']],d:()=>({date:today(),kind:LKIN,method:'Bank transfer'})},
  stat:{title:'Statutory payment',f:[['month','Payroll month','month'],['agency','Paid to','select',AGENCIES],['amt','Amount (RM)','number'],['date','Payment date','date'],['method','Paid by','select',PMETH],['ref','Reference / receipt no.']],d:()=>({month:to.slice(0,7),agency:'EPF',date:today(),method:'Bank transfer'})},
@@ -463,7 +510,7 @@ const DEF={
  leave:{title:'Leave application',f:[['staff','Staff','select',STAFF_OPTS],['type','Leave type','select',LTYPES],['from','From','date'],['to','To','date'],['days','Days (auto, excl. Sundays, public holidays)','number'],['status','Status','select',LSTAT],['reason','Reason','textarea']],d:()=>({type:'Annual',from:today(),to:today(),status:'Pending'})},
  claim:{title:'Staff claim',f:[['staff','Staff','select',STAFF_OPTS],['date','Date','date'],['type','Claim type','select',Object.keys(CTYPES)],['amt','Amount (RM)','number'],['nights','Nights (accommodation)','number'],['status','Status','select',LSTAT],['desc','Description','textarea'],['link','Receipt link','text']],d:()=>({date:today(),type:'Medical',status:'Pending'})},
  staff:{title:'Staff',f:[['name','Name'],['nric','NRIC / Passport no.'],['taxno','Income tax no. (TIN)'],['phone','WhatsApp number (for payslips)','tel'],['email','Email (for payslips)','email'],['pos','Position'],['cat','Statutory','select',['Local','Foreign','None']],['skOpt','SOCSO LINDUNG 24 Jam (SKBBK)','select',['Contributing','Opted out']],['salary','Basic salary (RM)','number'],['mstat','Marital status (for PCB)','select',GLCalc.PCB_CATS],['kids','Children under 18 (for PCB)','number'],['res','Tax residence (for PCB)','select',['Resident','Non-resident']],['zakat','Zakat deducted per month (RM)','number'],['join','Join date','date'],['confirm','Confirmation date','date'],['resign','Resign date (if resigned)','date'],['al','Annual leave days per year (full year)','number'],['ml','Medical leave days per year','number'],['cf','Annual leave carried forward (max 5)','number']],d:()=>({cat:'Local',al:14,ml:14,mstat:'Single',res:'Resident'})},
- cust:{title:'Customer',f:[['name','Name'],['phone','Phone'],['email','Email'],['terms','Credit terms (days)','number'],['addr','Address','textarea']],d:()=>({terms:30})},
+ cust:{title:'Customer',f:[['name','Name'],['phone','Phone'],['email','Email'],['terms','Credit terms (days)','number'],['addr','Address','textarea'],['city','City'],['postcode','Postcode'],['state','State','select',()=>['',...EINV.STATES.map(x=>x[1])]],['tin','Tax ID / TIN (for e-Invoice)'],['idtype','ID type (for e-Invoice)','select',['BRN','NRIC','PASSPORT','ARMY']],['idno','BRN / NRIC / passport no.'],['sstno','SST no. (if registered)']],d:()=>({terms:30,idtype:'BRN'})},
  sup:{title:'Supplier',f:[['name','Name'],['phone','Phone'],['email','Email'],['terms','Credit terms (days)','number'],['addr','Address','textarea']],d:()=>({terms:30})},
 };
 function itemRow(i){i=i||{};return `<tr><td><input name="i_desc" value="${esc(i.desc)}" placeholder="Description" aria-label="Description"></td><td><select name="i_cat" aria-label="Category">${(()=>{const l=CATS();return (i.cat&&!l.includes(i.cat)?[i.cat,...l]:l)})().map(c=>`<option value="${esc(c)}" ${c===(i.cat||'')?'selected':''}>${esc(c||'— none —')}</option>`).join('')}</select></td><td><input name="i_qty" type="number" step="any" value="${esc(i.qty)}" placeholder="Qty" aria-label="Qty"></td><td><input name="i_unit" list="dl-unit" value="${esc(i.unit)}" placeholder="Unit" aria-label="Unit"></td><td><input name="i_price" type="number" step="any" value="${esc(i.price)}" placeholder="Unit price" aria-label="Unit price"></td><td class="num" data-amt>${fm(num(i.qty)*num(i.price))}</td><td><button type="button" class="btn s" data-a="delrow" aria-label="Remove line">✕</button></td></tr>`}
@@ -475,7 +522,7 @@ function fieldHtml(fd,v){const [k,lab,kind='text',o]=fd;const val=v[k]??'';
  return `<label class="f"><span>${lab}</span><input name="${k}" type="${kind}" ${kind==='number'?'step="any"':''} ${o?`list="${o}"`:''} value="${esc(val)}"></label>`}
 function openForm(t,rec){const d=DEF[t];F={t,rec:Object.assign(d.d(),clean(rec))};if(t==='pay'&&rec&&rec.id&&!rec.pcbMode)F.rec.pcbMode='Manual';
  const isNew=!F.rec.id;
- $('#mf').innerHTML=`<h3>${isNew?'New ':'Edit '}${d.title.toLowerCase()}</h3><div class="fg">${d.f.map(fd=>fieldHtml(fd,F.rec)).join('')}</div><div id="fx"></div><div class="mb">${!isNew?`<button type="button" class="btn" data-a="del" data-id="${esc(F.rec.id)}" style="margin-right:auto">Delete</button>`:''}${!isNew&&PDF[t]?'<button type="button" class="btn" data-a="fpdf">PDF</button>':''}<button type="button" class="btn" data-a="close">Cancel</button><button type="submit" class="btn p">Save</button></div>`;
+ $('#mf').innerHTML=`<h3>${isNew?'New ':'Edit '}${d.title.toLowerCase()}</h3><div class="fg">${d.f.map(fd=>fieldHtml(fd,F.rec)).join('')}</div><div id="fx"></div><div class="mb">${!isNew?`<button type="button" class="btn" data-a="del" data-id="${esc(F.rec.id)}" style="margin-right:auto">Delete</button>`:''}${!isNew?'<button type="button" class="btn" data-a="hist">History</button>':''}${!isNew&&t==='sale'?'<button type="button" class="btn" data-a="einv">e-Invoice</button>':''}${!isNew&&PDF[t]?'<button type="button" class="btn" data-a="fpdf">PDF</button>':''}<button type="button" class="btn" data-a="close">Cancel</button><button type="submit" class="btn p">Save</button></div>`;
  $('#modal').hidden=false;fx(true);const first=$('#mf').querySelector('input,select');if(first)first.focus()}
 function vals(){const fm_=$('#mf'),d=DEF[F.t],v=clean(F.rec);
  d.f.forEach(([k,,kind])=>{if(kind==='items'){v.items=[...fm_.querySelectorAll('#itb tr')].map(tr=>({desc:tr.querySelector('[name=i_desc]').value.trim(),cat:tr.querySelector('[name=i_cat]').value,qty:num(tr.querySelector('[name=i_qty]').value),unit:tr.querySelector('[name=i_unit]').value.trim(),price:num(tr.querySelector('[name=i_price]').value)})).filter(i=>i.desc||i.qty*i.price)}
@@ -505,22 +552,25 @@ async function uploadAtt(rec,file){if(/\//.test(co))throw new Error('Company nam
  if(error)throw new Error(/bucket|not found/i.test(error.message)?'File storage is not set up yet — run the receipts SQL in Supabase':error.message);return {path,name:file.name,type:file.type,size:file.size}}
 async function attBlob(a){const {data,error}=await sb.storage.from('receipts').download(a.path);if(error)throw error;return data}
 let PDFLIB=null;function loadPdfLib(){return PDFLIB||(PDFLIB=new Promise((ok,no)=>{if(window.PDFLib)return ok(window.PDFLib);const sc=document.createElement('script');sc.src='pdf-lib.min.js';sc.onload=()=>ok(window.PDFLib);sc.onerror=()=>{PDFLIB=null;no(new Error('Could not load PDF tools'))};document.head.append(sc)}))}
-async function saveForm(){const v=vals();const t=F.t;
- if(t==='sale'){if(!v.cust)return toast('Customer is required');if(!v.no)v.no=nextNo('sale','INV');if(L('sale').some(s=>s.no===v.no&&s.id!==v.id))return toast('Invoice number already used')}
- if(t==='pur'){if(!v.sup)return toast('Supplier is required');if(!v.no)v.no=nextNo('pur','PI')}
- if(t==='exp'){if(!v.amt)return toast('Amount is required');if(!v.no)v.no=nextNo('exp','PV')}
+async function saveForm(){const v=vals();const t=F.t;let autoNo='';
+ if(t==='sale'){if(!v.cust)return toast('Customer is required');if(!v.no){v.no=nextNo('sale','INV',v.date);autoNo='INV'}if(L('sale').some(s=>s.no===v.no&&s.id!==v.id))return toast('Invoice number already used')}
+ if(t==='pur'){if(!v.sup)return toast('Supplier is required');if(!v.no){v.no=nextNo('pur','PI',v.date);autoNo='PI'}}
+ if(t==='exp'){if(!v.amt)return toast('Amount is required');if(!v.no){v.no=nextNo('exp','PV',v.date);autoNo='PV'}if(L('exp').some(x=>x.no===v.no&&x.id!==v.id))return toast('Voucher number already used')}
  if((t==='pay'||t==='leave'||t==='claim')&&!v.staff)return toast('Choose a staff (add staff in Staff & Setup)');
  if(t==='pay'&&L('pay').some(p=>p.staff===v.staff&&p.month===v.month&&p.id!==v.id))return toast('Payroll for this staff and month already exists');
  if((t==='staff'||t==='cust'||t==='sup')&&!v.name)return toast('Name is required');
  if(t==='leave'&&!v.days)v.days=leaveDays(v.staff,v.from,v.to);
  if(t==='stat'){if(!(num(v.amt)>0))return toast('Enter the amount paid');if(!v.month)return toast('Choose the payroll month')}
- if(t==='loan'){if(!v.lender)return toast('Enter who lent the money');if(!(num(v.amt)>0))return toast('Enter the amount');if(v.kind===LKOUT){const bal=loanCalc('9999-12-31',v.lender).bal+(F.rec&&F.rec.id&&F.rec.kind===LKOUT?num(F.rec.amt):0)-(F.rec&&F.rec.id&&F.rec.kind!==LKOUT&&F.rec.lender===v.lender?num(F.rec.amt):0);if(num(v.amt)>bal+0.005)return toast(`Repayment is more than the ${RM(bal)} owed to ${v.lender}`)}if(!v.no)v.no=nextNo('loan','LN')}
- if(t==='appt'){if(!v.cust)return toast('Customer is required');if(!v.date||tmin(v.time)==null)return toast('Date and time are required');if(!v.no)v.no=nextNo('appt','APT');if(num(v.deposit)&&!v.depDate)v.depDate=today();if(['Pending','Confirmed'].includes(v.status)){const cl=apptClash(v);if(cl)return toast(`Clashes with ${cl.cust} at ${cl.time}`+(cl.staff?' ('+cl.staff+')':''))}}
+ if(t==='loan'){if(!v.lender)return toast('Enter who lent the money');if(!(num(v.amt)>0))return toast('Enter the amount');if(v.kind===LKOUT){const bal=loanCalc('9999-12-31',v.lender).bal+(F.rec&&F.rec.id&&F.rec.kind===LKOUT?num(F.rec.amt):0)-(F.rec&&F.rec.id&&F.rec.kind!==LKOUT&&F.rec.lender===v.lender?num(F.rec.amt):0);if(num(v.amt)>bal+0.005)return toast(`Repayment is more than the ${RM(bal)} owed to ${v.lender}`)}if(!v.no){v.no=nextNo('loan','LN',v.date);autoNo='LN'}if(L('loan').some(x=>x.no===v.no&&x.id!==v.id))return toast('Ref number already used')}
+ if(t==='appt'){if(!v.cust)return toast('Customer is required');if(!v.date||tmin(v.time)==null)return toast('Date and time are required');if(!v.no){v.no=nextNo('appt','APT',v.date);autoNo='APT'}if(L('appt').some(x=>x.no===v.no&&x.id!==v.id))return toast('Booking number already used');if(num(v.deposit)&&!v.depDate)v.depDate=today();if(['Pending','Confirmed'].includes(v.status)){const cl=apptClash(v);if(cl)return toast(`Clashes with ${cl.cust} at ${cl.time}`+(cl.staff?' ('+cl.staff+')':''))}}
  v.t=t;v.co=co;
  if(DEF[t].f.some(f=>f[2]==='file')){const fi=$('#mf [name=attf]');const old=F.rec.att;if(!v.id)v.id=uid();
   if(fi&&fi.files&&fi.files[0]){try{toast('Uploading file…');v.att=await uploadAtt(v,fi.files[0])}catch(e){return toast(e.message)}}
   if(old&&old.path&&(!v.att||v.att.path!==old.path))sb.storage.from('receipts').remove([old.path]).catch(()=>{})}
- await put(v);
+ for(let tries=0;;tries++){try{await put(v,{quiet:!!autoNo});break}catch(e){
+  // Someone else took this number a moment ago: fetch the latest numbers and take the next one.
+  if(e&&e.dup&&autoNo&&tries<3){await loadCo(co,true);v.no=nextNo(t,autoNo,v.date);continue}
+  if(e&&e.dup)toast((autoNo?'Could not get a free number':'Number '+v.no+' is already used')+' — please try again');return}}
  if(t==='pay'&&F.claimIds){for(const id of F.claimIds){const c=byId(id);if(c&&c.paidIn!==v.month)await put(Object.assign({},c,{paidIn:v.month}))}}
  if(t==='appt')await ensureCust(v);
  if(t==='sale'&&v.cust&&!L('cust').some(c=>c.name===v.cust))await put({t:'cust',co,name:v.cust,terms:v.terms});
@@ -735,7 +785,15 @@ V.setup=()=>{const s=sets(),y=to.slice(0,4),bk=BKS();
  ${[['reg','Registration no.'],['sstno','SST no.'],['etin','Employer tax no. (E)'],['epfno','Employer EPF no.'],['socsono','Employer SOCSO no.'],['phone','Phone'],['email','Email'],['bankOpen','Opening bank balance (RM)','number'],['cashOpen','Opening cash in hand (RM)','number'],['ccRate','Credit card charge (% of amount)','number'],['dcRate','Debit card charge (% of amount)','number']].map(([k,l,t])=>`<label class="f"><span>${l}</span><input name="${k}" type="${t||'text'}" step="any" value="${esc(s[k])}"></label>`).join('')}
  <label class="f full"><span>Address</span><textarea name="addr" rows="2">${esc(s.addr)}</textarea></label>
  <label class="f full"><span>Public holidays (YYYY-MM-DD, comma separated)</span><textarea name="ph" rows="2">${esc(s.ph)}</textarea></label>
+ <div class="f full" style="margin-top:6px"><b>e-Invoice (MyInvois) details</b><p class="note" style="margin:2px 0 0">Needed to export e-Invoices. Registration no. above is used as the BRN.</p></div>
+ ${[['tin','Company tax ID / TIN (e.g. C1234567890)'],['msic','MSIC code (5 digits)'],['bizdesc','Business activity description'],['city','City'],['postcode','Postcode']].map(([k,l])=>`<label class="f"><span>${l}</span><input name="${k}" value="${esc(s[k])}"></label>`).join('')}
+ <label class="f"><span>State</span><select name="state">${['',...EINV.STATES.map(x=>x[1])].map(x=>`<option value="${esc(x)}" ${x===(s.state||'')?'selected':''}>${esc(x||'— choose —')}</option>`).join('')}</select></label>
+ <label class="f"><span>Default item classification</span><select name="einvCls">${EINV.CLASSES.map(([c,n])=>`<option value="${c}" ${c===(s.einvCls||'022')?'selected':''}>${c} · ${esc(n)}</option>`).join('')}</select></label>
+ <div class="f full" style="margin-top:6px"><b>Lock closed periods</b><p class="note" style="margin:2px 0 0">Records dated on or before this date can’t be added, changed or deleted — for example after the accounts or Form C are filed. Later payments on old invoices are still allowed.${ADMIN?'':' Only an admin can change it.'}</p></div>
+ <label class="f"><span>Locked up to and including</span><input name="lockdt" type="date" value="${esc(s.lockdt)}" ${ADMIN?'':'disabled'}></label>
  <div class="f full"><button class="btn p" type="button" data-a="saveset">Save company details</button></div></form></div>
+ ${failedCard()}
+ <div class="card" style="margin-top:14px"><b>Change history for ${esc(co)}</b><p class="note" style="margin-top:2px">Who added, changed or deleted what. Open a record and press <b>History</b> to see one record.</p><div id="auditbox"><button class="btn" type="button" data-a="audit">Show recent changes</button></div></div>
  <div class="card" style="margin-top:14px"><b>Sales &amp; purchase lists for ${esc(co)}</b><p class="note" style="margin-top:2px">These lists belong to this company only. One per line. They fill the Salesperson, Delivery by and item Category dropdowns.</p><form id="listf" class="fg" style="margin-top:8px">
  <label class="f"><span>Salespeople</span><textarea name="sps" rows="5" placeholder="e.g. Ali&#10;Mei Ling">${esc(cset('sps').join('\n'))}</textarea></label>
  <label class="f"><span>Delivery by</span><textarea name="ships" rows="5" placeholder="e.g. Own lorry&#10;Lalamove&#10;Customer collect">${esc(cset('ships').join('\n'))}</textarea></label>
@@ -790,6 +848,8 @@ function render(){
  if(!cos().length){$('#nav').innerHTML='';$('#from').value=from;$('#to').value=to;$('#bname').textContent='GL Accounting';
   $('#main').innerHTML=ADMIN?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():'<div class="card" style="max-width:560px"><h1 style="font-size:26px">Welcome to GL Accounting</h1><p class="mute">Your account ('+esc(ME&&ME.email)+') is created, but it isn’t linked to a company yet. Message GL FUTURE TREND ENTERPRISE on WhatsApp and we’ll set up your company and activate your access.</p><a class="wabtn" href="'+waLink()+'" target="_blank" rel="noopener">'+WA_ICON+' Chat with us on WhatsApp</a><p class="note">Or call 010-356 8678 · zacgoh.glft@gmail.com</p></div>';if(!waShown){waShown=true;waPopup()}return}
  if(!cos().includes(co))co=cos()[0];
+ if(mode==='db'&&!LOADED.has(co)){$('#co').innerHTML=cos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');$('#main').innerHTML='<p class="mute" style="padding:20px">Loading '+esc(co)+'…</p>';
+  if(!loadCo.p){const c=co;loadCo.p=loadCo(c).then(()=>{if(c===co)live()}).catch(e=>setStatus('Could not load '+c+': '+(e.message||e))).finally(()=>{loadCo.p=null;if(LOADED.has(co))render()})}return}
  document.body.classList.toggle('ro',myRole(co)!=='editor');document.body.classList.toggle('nopdf',!perm('pdf'));document.body.classList.toggle('nowa',!perm('wa'));document.body.classList.toggle('nomail',!perm('mail'));
  $('#co').innerHTML=cos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');
  $('#from').value=from;$('#to').value=to;
@@ -855,7 +915,8 @@ const PDF={
   y=AT(d,{startY:y,head:[['#','Description','Category','Qty','Unit price (RM)','Amount (RM)']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
   y=totals(d,y,[['Subtotal',fm(c.sub)],['SST '+num(r.tax)+'%',fm(c.tax)],['Total (RM)',fm(c.tot),1],['Paid',fm(c.paid)],['Balance due (RM)',fm(c.bal),1]]);
   if((r.pays||[]).length)y=AT(d,{startY:y+4,head:[['Payment date','Method','Reference','Amount (RM)']],body:r.pays.map(p=>[p.d,p.m||'Bank transfer',p.r||'',fm(p.a)]),columnStyles:{3:{halign:'right'}},tableWidth:130})+4;
-  if(r.note){d.setFontSize(9);d.text(d.splitTextToSize('Notes: '+r.note,182),14,y+6)}})},
+  if(r.note){const nl=d.splitTextToSize('Notes: '+r.note,182);d.setFontSize(9);d.text(nl,14,y+6);y+=6+nl.length*4}
+  einvQr(d,y+6,r)})},
  pur:r=>{MKATT=r.att||null;const c=pc(r),su=L('sup').find(x=>x.name===r.sup)||{};return mk('Purchase '+r.no+' '+r.sup,'PURCHASE INVOICE',[['Supplier inv.',r.no],['Date',r.date],['Terms',num(r.terms)+' days'],['Due date',c.due],['For job',r.sale||'General / stock']],(d,y)=>{
   y=block(d,y,'SUPPLIER',[r.sup,su.addr,[su.phone,su.email].filter(Boolean).join('   ')]);
   y=AT(d,{startY:y,head:[['#','Description','Category','Qty','Unit price (RM)','Amount (RM)']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
@@ -882,6 +943,32 @@ async function stmtOf(kind,name){const r=aging(kind,to).find(x=>x.name===name);i
  await mk('Statement '+name+' '+to,kind==='ar'?'STATEMENT OF ACCOUNT':'SUPPLIER STATEMENT',[['As at',to]],(d,y)=>{y=block(d,y,kind==='ar'?'CUSTOMER':'SUPPLIER',[name,p.addr,p.phone]);
   y=AT(d,{startY:y,head:[['Invoice','Date','Due','Days overdue','Amount','Paid','Balance (RM)']],body:r.docs.map(x=>[x.x.no,x.x.date,x.c.due,String(Math.max(0,x.od)),fm(x.c.tot),fm(x.c.paid),fm(x.c.bal)]),columnStyles:{3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right'}}})+6;
   AT(d,{startY:y,head:[[...BK,'Total due']],body:[[...r.b.map(fm),fm(r.tot)]],styles:{halign:'right'}})})}
+
+/* ---------- unsynced changes, history, e-Invoice ---------- */
+function failedCard(){const fl=getFailed();if(!fl.length)return '';
+ return `<div class="card" style="margin-top:14px;border-color:#e0a0a0"><b>${plural(fl.length,'change')} made offline could not be saved</b><p class="note" style="margin-top:2px">They are kept on this device only.</p><ul>${fl.slice(0,20).map(x=>`<li>${esc(x.op==='del'?'Delete':(x.rec&&(DEF[x.rec.t]||{}).title||'Record'))} ${esc(x.rec&&(x.rec.no||x.rec.name||x.rec.staff)||'')} — <span class="r">${esc(x.why||'')}</span></li>`).join('')}</ul><div class="mb" style="justify-content:flex-start"><button class="btn" type="button" data-a="fdl">Download</button><button class="btn" type="button" data-a="fretry">Try again</button><button class="btn" type="button" data-a="fdisc">Discard</button></div></div>`}
+const AUD_SQL='Change history is not set up yet — run sql/02-upgrade.sql in Supabase';
+const audLabel=x=>{const r=x.new||x.old||{};return esc((DEF[r.t]||{}).title||r.t||'')+' '+esc(r.no||r.name||r.staff||r.cust||'')};
+function audDiff(o,n){if(!o)return 'created';if(!n)return 'deleted';const ks=[...new Set([...Object.keys(o),...Object.keys(n)])].filter(k=>k!=='u'&&JSON.stringify(o[k])!==JSON.stringify(n[k]));
+ const sh=v=>{const t=typeof v==='object'&&v!==null?JSON.stringify(v):String(v??'');return t.length>60?t.slice(0,57)+'…':t};
+ return ks.length?ks.slice(0,8).map(k=>`<b>${esc(k)}</b>: ${esc(sh(o[k]))} → ${esc(sh(n[k]))}`).join('<br>'):'no visible change'}
+async function showHistory(id){const {data,error}=await sb.from('recs_audit').select('at,by_email,action,old,new').eq('rec_id',id).order('at',{ascending:false}).limit(50);
+ if(error)return toast(/does not exist|schema cache|relation/i.test(error.message)?AUD_SQL:'Could not load history: '+error.message);
+ F={t:'confirm',fn:null};$('#mf').innerHTML=`<h3>History</h3>${(data||[]).length?`<div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>What changed</th></tr></thead><tbody>${data.map(x=>`<tr><td>${esc(new Date(x.at).toLocaleString('en-MY'))}</td><td>${esc(x.by_email||'')}</td><td>${audDiff(x.old&&x.old.data,x.new&&x.new.data)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">No changes recorded yet. History starts from when the change-history SQL was run.</p>'}<div class="mb"><button type="button" class="btn" data-a="close">Close</button></div>`;$('#modal').hidden=false}
+async function showAudit(){const box=$('#auditbox');if(!box)return;box.innerHTML='<p class="mute">Loading…</p>';
+ const {data,error}=await sb.from('recs_audit').select('at,by_email,action,rec_id,old,new').eq('co',co).order('at',{ascending:false}).limit(100);
+ if(error){box.innerHTML=`<p class="r">${esc(/does not exist|schema cache|relation/i.test(error.message)?AUD_SQL:error.message)}</p>`;return}
+ box.innerHTML=(data||[]).length?`<div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>What changed</th></tr></thead><tbody>${data.map(x=>`<tr><td>${esc(new Date(x.at).toLocaleString('en-MY'))}</td><td>${esc(x.by_email||'')}</td><td>${esc(x.action)}</td><td>${audLabel({old:x.old&&x.old.data,new:x.new&&x.new.data})}</td><td>${audDiff(x.old&&x.old.data,x.new&&x.new.data)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">No changes recorded yet.</p>'}
+function einvBox(r){const st=sets(),cu=L('cust').find(x=>x.name===r.cust)||{};const x=EINV.build(r,st,cu,co,sc(r));F={t:'confirm',fn:null,einv:{doc:x.doc,name:'e-Invoice '+r.no+'.json'}};
+ $('#mf').innerHTML=`<h3>e-Invoice for ${esc(r.no)}</h3>
+ ${x.errors.length?`<p class="r"><b>Fix these before submitting:</b></p><ul>${x.errors.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:'<p class="g"><b>All required details are filled in.</b></p>'}
+ ${x.warnings.length?`<ul class="mute">${x.warnings.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}
+ <p class="note">This downloads the invoice in LHDN’s MyInvois format (UBL 2.1 JSON, version 1.0, unsigned). Your MyInvois API integration or e-Invoice service provider can submit it. After LHDN validates it, paste the <b>UUID</b> and <b>long ID</b> into this invoice, and the PDF will carry the validation QR code.${r.einvUuid?`<br>Validated: UUID ${esc(r.einvUuid)}`:''}</p>
+ <div class="mb"><button type="button" class="btn" data-a="close">Close</button><button type="button" class="btn p" data-a="einvdl">Download JSON</button></div>`;$('#modal').hidden=false}
+function einvQr(d,y,r){if(!r.einvUuid||!r.einvLong||!window.qrcode)return;const url=EINV.qrUrl(r.einvUuid,r.einvLong);
+ const q=qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount(),sz=28,c=sz/n;if(y+sz+6>285){d.addPage();y=20}
+ d.setFillColor(0);for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))d.rect(14+j*c,y+i*c,c,c,'F');
+ d.setFontSize(8.5);d.setTextColor(40);d.text(['e-Invoice validated by LHDN (MyInvois)','UUID: '+r.einvUuid,'Scan to verify.'],14+sz+4,y+6);d.setTextColor(0)}
 
 /* ---------- actions ---------- */
 async function genPayroll(){const m=$('#genm').value;if(!m)return;let n=0;
@@ -977,7 +1064,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   Object.assign(v,{bk_on:on?'true':'false',bk_slug:slug,bk_title:f.elements.bk_title.value.trim().slice(0,80),bk_services:svcs,bk_staff:lines(f.elements.bk_staff.value),bk_open:op,bk_close:cl,bk_days:days,bk_step:f.elements.bk_step.value,bk_note:f.elements.bk_note.value.trim().slice(0,500)});
   await put(v);toast('Booking settings saved');render()}
  else if(a==='savelists'){const f=$('#listf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['sps','ships','cats'].forEach(k=>v[k]=lines(f.elements[k].value).join('\n'));v.drv=f.elements.drv.value.trim();v.drvc=v.drv?num(f.elements.drvc.value):0;if(v.drv&&!lines(v.ships).includes(v.drv))return toast('Add '+v.drv+' to the Delivery by list first');await put(v);toast('Lists saved for '+co);render()}
- else if(a==='saveset'){const f=$('#setf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['ctype','ssm','fye','cp204new','reg','sstno','etin','epfno','socsono','phone','email','addr','ph'].forEach(k=>v[k]=f.elements[k].value.trim());if(v.ctype==='SDN BHD')v.ssm='';v.bankOpen=num(f.elements.bankOpen.value);v.cashOpen=num(f.elements.cashOpen.value);v.ccRate=num(f.elements.ccRate.value);v.cp204amt=num(f.elements.cp204amt.value);if(v.ctype!=='SDN BHD'){v.fye='';v.cp204amt=0;v.cp204new=''}else if(v.fye&&!v.cpFrom)v.cpFrom=today();v.dcRate=num(f.elements.dcRate.value);v.capital=v.bankOpen+v.cashOpen;await put(v);toast('Company details saved');const em=String(v.email||'').trim().toLowerCase();if(ADMIN&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)&&!ACC.some(x=>x.email===em&&x.company===co)){const {error}=await sb.from('company_access').upsert({email:em,company:co,role:'editor'});if(!error){toast(em+' can now sign in to '+co);await refreshMeta()}}}
+ else if(a==='hist'){if(F&&F.rec&&F.rec.id)showHistory(F.rec.id)}
+ else if(a==='audit'){showAudit()}
+ else if(a==='einv'){if(F&&F.rec&&F.rec.id)einvBox(byId(F.rec.id)||F.rec)}
+ else if(a==='einvdl'){const x=F&&F.einv;if(x)saveFile(x.name,JSON.stringify(x.doc,null,1))}
+ else if(a==='fretry'){const fl=getFailed();ls.set(FK(),[]);fl.forEach(x=>{delete x.why;delete x.at;queue(x)});await flushQueue();if(co)await loadCo(co,true);render()}
+ else if(a==='fdl'){saveFile('unsynced changes '+today()+'.json',JSON.stringify(getFailed(),null,1))}
+ else if(a==='fdisc'){confirmBox('Discard the changes that could not sync? Download them first if you may need them.',async()=>{ls.set(FK(),[]);setStatus(qStatus());if(co)await loadCo(co,true);closeM();render()})}
+ else if(a==='saveset'){const f=$('#setf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['ctype','ssm','fye','cp204new','reg','sstno','etin','epfno','socsono','phone','email','addr','ph','tin','msic','bizdesc','city','postcode','state','einvCls'].forEach(k=>v[k]=f.elements[k].value.trim());if(ADMIN)v.lockdt=f.elements.lockdt.value;if(v.ctype==='SDN BHD')v.ssm='';v.bankOpen=num(f.elements.bankOpen.value);v.cashOpen=num(f.elements.cashOpen.value);v.ccRate=num(f.elements.ccRate.value);v.cp204amt=num(f.elements.cp204amt.value);if(v.ctype!=='SDN BHD'){v.fye='';v.cp204amt=0;v.cp204new=''}else if(v.fye&&!v.cpFrom)v.cpFrom=today();v.dcRate=num(f.elements.dcRate.value);v.capital=v.bankOpen+v.cashOpen;await put(v);toast('Company details saved');const em=String(v.email||'').trim().toLowerCase();if(ADMIN&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)&&!ACC.some(x=>x.email===em&&x.company===co)){const {error}=await sb.from('company_access').upsert({email:em,company:co,role:'editor'});if(!error){toast(em+' can now sign in to '+co);await refreshMeta()}}}
  else if(a==='signout'){await sb.auth.signOut();R=[];COMP=[];ACC=[];showAuth();setAM('in')}
  else if(a==='sus'){const em=b.dataset.e;if(em===myEmail())return toast('You cannot suspend your own admin account');F={t:'confirm',fn:null};$('#mf').innerHTML=`<h3>Suspend ${esc(em)}?</h3><p class="mute">They will be blocked from all their companies until you reactivate them. Their records are kept.</p><label class="f"><span>Reason (optional, only you see it)</span><input name="sr" placeholder="e.g. Invoice Dec 2026 unpaid"></label><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="susok" data-e="${esc(em)}">Suspend</button></div>`;$('#modal').hidden=false}
  else if(a==='susok'){const em=b.dataset.e,rs=($('#mf').elements.sr.value||'').trim();const {error}=await sb.from('suspended').upsert({email:em,reason:rs});closeM();if(error)return toast(/relation|does not exist|schema cache/i.test(error.message)?'Run the suspension SQL in Supabase first':'Could not suspend: '+error.message);toast(em+' suspended');await refreshMeta()}
@@ -997,7 +1091,7 @@ $('#mf').addEventListener('change',e=>{if(F&&DEF[F.t]&&e.target.tagName==='SELEC
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeM()});
 $('#main').addEventListener('input',e=>{if(e.target.id==='q'){Q[view]=e.target.value;render()}});
-$('#co').addEventListener('change',e=>{co=e.target.value;ls.set('acc.co',co);Q={};render()});
+$('#co').addEventListener('change',e=>{co=e.target.value;ls.set('acc.co',co);Q={};if(LOADED.has(co))live();render()});
 $('#from').addEventListener('change',e=>{if(e.target.value){from=e.target.value;render()}});
 $('#to').addEventListener('change',e=>{if(e.target.value){to=e.target.value;render()}});
 window.addEventListener('hashchange',render);
