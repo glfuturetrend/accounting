@@ -1,0 +1,59 @@
+-- GL Accounting — company activity report for the scheduled reminders (8am, 1pm, 5pm).
+-- Run in Supabase: SQL Editor → New query → paste → Run. Safe to run more than once.
+--
+-- It creates a report that a scheduled Claude task can read, and nobody else:
+-- the caller must send a secret report key in the "X-Report-Key" header.
+-- The report shows only company names, when each last changed a transaction, and how many
+-- changes today. It cannot read or change any records.
+--
+-- The last line shows the report key. Copy it into the Claude environment "accounting":
+--   Network secrets → host lkapftrwbwextflfysyv.supabase.co → header X-Report-Key → the key.
+-- To change the key later: delete from gl_secrets where name = 'report_key'; then run this again.
+
+begin;
+
+create table if not exists public.gl_secrets (name text primary key, value text not null);
+alter table public.gl_secrets enable row level security;          -- no rules = no access from the website
+revoke all on public.gl_secrets from anon, authenticated;
+insert into public.gl_secrets (name, value)
+  values ('report_key', replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''))
+  on conflict (name) do nothing;
+
+create or replace function public.gl_activity_report() returns jsonb
+  language plpgsql stable security definer set search_path = public as $$
+declare
+  hdr jsonb; k text;
+  tx text[] := array['sale','pur','exp','loan','stat','pay','claim','appt'];
+  day0 bigint := (extract(epoch from (date_trunc('day', now() at time zone 'Asia/Kuala_Lumpur') at time zone 'Asia/Kuala_Lumpur')) * 1000)::bigint;
+begin
+  begin hdr := nullif(current_setting('request.headers', true), '')::jsonb; exception when others then hdr := null; end;
+  k := coalesce(hdr ->> 'x-report-key', '');
+  if k = '' or k is distinct from (select value from gl_secrets where name = 'report_key') then
+    raise exception 'Not allowed' using errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'generated_at', to_char(now() at time zone 'Asia/Kuala_Lumpur', 'YYYY-MM-DD HH24:MI'),
+    'time_zone', 'Asia/Kuala_Lumpur',
+    'companies', coalesce((
+      select jsonb_agg(x order by x ->> 'company') from (
+        select jsonb_build_object(
+          'company', c.name,
+          'reminders', not coalesce((c.perms ->> 'noRemind')::boolean, false),
+          'last_update', to_char(to_timestamp(a.last_ms / 1000.0) at time zone 'Asia/Kuala_Lumpur', 'YYYY-MM-DD HH24:MI'),
+          'changes_today', a.today) as x
+        from companies c
+        left join lateral (
+          select max((r.data ->> 'u')::bigint) as last_ms,
+                 count(*) filter (where (r.data ->> 'u')::bigint >= day0) as today
+          from recs r
+          where r.co = c.name and r.t = any (tx) and r.data ->> 'u' ~ '^\d{10,15}$') a on true
+      ) s), '[]'::jsonb),
+    'records_total', (select count(*) from recs));
+end $$;
+
+revoke all on function public.gl_activity_report() from public;
+grant execute on function public.gl_activity_report() to anon, authenticated;
+
+commit;
+
+select value as report_key from public.gl_secrets where name = 'report_key';

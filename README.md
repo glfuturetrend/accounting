@@ -28,7 +28,13 @@ Run these in Supabase → **SQL Editor**, in this order. Each one is safe to run
 
    If some numbers are already used twice, it stops and lists them. Renumber those in the app and run it again.
 
+3. **`sql/03-activity-report.sql`** (optional) lets the scheduled 8am / 1pm / 5pm reminder read when each company last updated. The report shows only company names and times. The last line shows a report key. Save it in the Claude environment **accounting** under Network secrets, for host `lkapftrwbwextflfysyv.supabase.co`, header `X-Report-Key`.
+
 Also check in Supabase → Authentication → Email that **Confirm email** is on.
+
+## Company activity (admin)
+
+**Company activity** in the menu shows when each company last added or changed a transaction. At 8am, 1pm and 5pm (Monday to Saturday) admins get a reminder listing companies with nothing new. At 8am that means nothing since the start of the previous working day; at 1pm and 5pm, nothing since midnight. The reminder shows in the app if it's open, and on your phone through the Claude scheduled task. Switch reminders off for a company that doesn't trade daily.
 
 ## Updating rates
 

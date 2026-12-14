@@ -203,7 +203,7 @@ const APST=['Pending','Confirmed','Completed','Cancelled','No-show'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const CTYPES={'Medical':{},'Dental':{},'Optical':{},'Safety shoes':{},'Accommodation':{},'Travel / mileage':{},'Parking & toll':{},'Others':{}};
 const TIERS={A:{al:[12,14,16],ml:[14,18,22]},B:{al:[14,16,20],ml:[14,18,22]}};
-const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['sales','Sales Invoice'],['purchase','Purchase Invoice'],['expenses','Expenses'],['loans','Director Loans'],['payroll','Payroll'],['leave','Staff Leave'],['claims','Staff Claim'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['tax','Tax Estimation'],['formea','Form E / EA'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['setup','Staff & Setup']];
+const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['sales','Sales Invoice'],['purchase','Purchase Invoice'],['expenses','Expenses'],['loans','Director Loans'],['payroll','Payroll'],['leave','Staff Leave'],['claims','Staff Claim'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['tax','Tax Estimation'],['formea','Form E / EA'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['setup','Staff & Setup'],['activity','Company activity']];
 const BK=['Current','1–30 days','31–60 days','61–90 days','Over 90 days'];
 
 const $=s=>document.querySelector(s);
@@ -323,7 +323,7 @@ function msg(t,err){const e=$('#amsg');e.textContent=t;e.classList.toggle('err',
 function showAuth(){inApp=false;$('#auth').hidden=false;$('#top').hidden=true;$('#app').hidden=true;if(chan){sb.removeChannel(chan);chan=null}}
 async function enter(user){ME=user;if(inApp)return;inApp=true;$('#auth').hidden=true;$('#top').hidden=false;$('#app').hidden=false;
  $('#who').innerHTML='';const sp=document.createElement('span');sp.textContent=user.email;const b=document.createElement('button');b.className='btn s';b.textContent='Sign out';b.dataset.a='signout';$('#who').append(sp,b);
- try{await loadAll();live();flushQueue().then(()=>{if(co&&getQ().length===0)render()})}catch(e){setStatus((isNet(e)?'Offline — could not load data. ':'Could not load data: ')+(e.message||e))}}
+ try{await loadAll();live();setTimeout(remTick,3000);flushQueue().then(()=>{if(co&&getQ().length===0)render()})}catch(e){setStatus((isNet(e)?'Offline — could not load data. ':'Could not load data: ')+(e.message||e))}}
 $('#af').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;const f=e.target,email=f.elements.email.value.trim().toLowerCase(),pw=f.elements.pw.value;if(AM!=='newpw'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg('Please enter a valid email address.',true);return}if(AM!=='reset'&&!pw){msg('Please enter your password.',true);return}$('#ago').disabled=true;
  try{let r;
   if(AM==='in'){r=await sb.auth.signInWithPassword({email,password:pw});if(r.error)throw r.error}
@@ -827,6 +827,39 @@ V.setup=()=>{const s=sets(),y=to.slice(0,4),bk=BKS();
  ${ADMIN?adminPanel():''}
  <h2>Data</h2><div class="card acts"><button class="btn" data-a="demo">Load sample transactions</button><button class="btn" data-a="democlr">Remove sample transactions</button><button class="btn" data-a="backup">Download this company’s backup (.json)</button>${!ADMIN?'':'<label class="btn" style="display:inline-flex;align-items:center">Import backup (.json)<input type="file" id="imp" accept=".json,application/json" hidden></label>'}<span class="note">${mode==='db'?'Records save to the cloud and update live for everyone you share this with.':'Records are saved in this browser only right now.'}</span></div>`};
 
+/* ---------- company activity (admin) ----------
+ When did each company last add or change a transaction? Reminders at 8am, 1pm and 5pm (Mon–Sat)
+ list companies with nothing new: at 8am since the start of the previous working day, at 1pm and 5pm since midnight today. */
+const TXT=['sale','pur','exp','loan','stat','pay','claim','appt'],REM_SLOTS=[8,13,17];
+let ACT=null;
+const ms0=d=>pd(d).getTime();
+function remSince(slot){const t=today();if(slot!==8)return ms0(t);let y=addD(t,-1);if(pd(y).getDay()===0)y=addD(y,-1);return ms0(y)}
+async function actLoad(){const t0=String(ms0(today()));
+ const rows=await Promise.all(COMP.map(async c=>{
+  const [a,b]=await Promise.all([sb.from('recs').select('u:data->u').eq('co',c.name).in('t',TXT).not('data->u','is',null).order('data->u',{ascending:false}).limit(1),
+   sb.from('recs').select('id',{count:'exact',head:true}).eq('co',c.name).in('t',TXT).gte('data->>u',t0)]);
+  const err=a.error||b.error;return {name:c.name,i:COMP.indexOf(c),remind:!(c.perms||{}).noRemind,last:a.data&&a.data[0]?num(a.data[0].u):0,today:b.count||0,err:err?String(err.message||err):''}}));
+ ACT={at:Date.now(),rows};return ACT}
+const agoTxt=ms=>{if(!ms)return 'never';const m=Math.round((Date.now()-ms)/60000);if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<36)return h+' h ago';return Math.round(h/24)+' days ago'};
+const stale=(r,since)=>r.remind&&!r.err&&r.last<since;
+V.activity=()=>{const hr=new Date().getHours(),since=remSince(hr<13?8:13);
+ if(!ACT||Date.now()-ACT.at>60000){if(!actLoad.p)actLoad.p=actLoad().catch(e=>toast('Could not check activity: '+(e.message||e))).finally(()=>{actLoad.p=null;if(view==='activity')render()});
+  if(!ACT)return head('Company activity','',false)+'<p class="mute">Checking every company…</p>'}
+ const rows=ACT.rows.slice().sort((a,b)=>a.last-b.last),late=rows.filter(r=>stale(r,ms0(today())));
+ const notif=('Notification' in window)?Notification.permission:'unsupported';
+ return head('Company activity',`<button class="btn" data-a="actrefresh">Refresh</button>${notif==='default'?'<button class="btn p" data-a="notifon">Turn on reminders on this device</button>':''}`,false)
+ +`<p class="mute" style="margin-top:-8px">When each company last added or changed a sales or purchase invoice, expense, payment, payroll, claim, loan or appointment. Checked ${esc(new Date(ACT.at).toLocaleTimeString('en-MY',{hour:'2-digit',minute:'2-digit'}))}.</p>
+ <div class="kp"><div class="card"><small>Companies</small><strong>${rows.length}</strong></div><div class="card"><small>Updated today</small><strong class="g">${rows.filter(r=>r.today>0).length}</strong></div><div class="card"><small>No update today</small><strong class="${late.length?'r':''}">${late.length}</strong><em class="mute">reminders on only</em></div></div>
+ ${tbl([{h:'Company',v:r=>r.name,x:r=>`<b>${esc(r.name)}</b>`},{h:'Last update',v:r=>r.last,x:r=>r.err?`<span class="r">${esc(r.err)}</span>`:r.last?`${esc(new Date(r.last).toLocaleString('en-MY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}<br><small class="mute">${agoTxt(r.last)}</small>`:'<span class="mute">never</span>'},
+  {h:'Changes today',n:1,v:r=>r.today,x:r=>String(r.today)},{h:'Status',v:r=>r.today?'Updated today':'No update today',x:r=>r.today?'<span class="pill g">Updated today</span>':`<span class="pill ${r.last<since&&hr>=13?'r':'w'}">No update today</span>`},
+  {h:'Reminders',v:r=>r.remind?'On':'Off',x:r=>`<button class="btn s ${r.remind?'p':''}" data-a="remsw" data-i="${r.i}">${r.remind?'✓ On':'Off'}</button>`}],rows,{empty:'No companies yet.'})}
+ <p class="note">At 8am, 1pm and 5pm (Monday to Saturday) you get a reminder listing companies with reminders on and no update — at 8am since the start of the previous working day, at 1pm and 5pm since midnight. With this page open on your phone or computer, it shows here${notif==='granted'?' and as a notification':''}. Turn reminders off for a company that doesn’t trade daily.</p>`};
+async function remTick(){if(!ADMIN||!inApp||!sb||!navigator.onLine)return;const now=new Date();if(now.getDay()===0)return;
+ const slot=[...REM_SLOTS].reverse().find(h=>now.getHours()>=h);if(!slot)return;const key='acc.rem.'+today()+'.'+slot;if(ls.get(key,0))return;ls.set(key,1);
+ try{await actLoad()}catch(e){return}const since=remSince(slot),late=ACT.rows.filter(r=>stale(r,since));if(view==='activity')render();if(!late.length)return;
+ const when=slot===8?'since yesterday':slot===13?'this morning':'today';const msg=`${late.length} compan${late.length>1?'ies have':'y has'} no transactions ${when}: ${late.map(r=>r.name).join(', ')}`;
+ toast(msg);if('Notification' in window&&Notification.permission==='granted'){try{new Notification('GL Accounting reminder',{body:msg,icon:'gl-icon.png',tag:key})}catch(e){}}}
+setInterval(remTick,60000);
 function adminPanel(){
  const rows=COMP.map((c,i)=>Object.assign({},c,{i}));
  const emails=[...new Set(ACC.map(a=>String(a.email).toLowerCase()))].sort().map(e=>({e,cos:ACC.filter(a=>String(a.email).toLowerCase()===e).map(a=>a.company+' ('+a.role+')').join(', '),s:SUS.find(x=>String(x.email).toLowerCase()===e)}));
@@ -858,7 +891,7 @@ function render(){
  $('#co').innerHTML=cos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');
  $('#from').value=from;$('#to').value=to;
  $('#bname').textContent=ADMIN?'GL Accounting':co;
- const okV=k=>!((k==='tax'||k==='formea')&&(!ADMIN))&&!(k==='appt'&&!apptOn());const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)&&okV(h)?h:'dashboard';
+ const okV=k=>!((k==='tax'||k==='formea'||k==='activity')&&(!ADMIN))&&!(k==='appt'&&!apptOn());const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)&&okV(h)?h:'dashboard';
  const al=alerts().length;
  $('#nav').innerHTML=VIEWS.filter(v=>okV(v[0])).map(v=>v[0]==='-'?'<div class="sep"></div>':`<a href="#${v[0]}" class="${v[0]===view?'on':''}">${v[1]}${v[0]==='dashboard'&&al?`<b>${al}</b>`:''}</a>`).join('');
  $('#dl-cust').innerHTML=[...new Set([...L('cust').map(c=>c.name),...L('sale').map(s=>s.cust)])].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('');
@@ -1075,6 +1108,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='fretry'){const fl=getFailed();ls.set(FK(),[]);fl.forEach(x=>{delete x.why;delete x.at;queue(x)});await flushQueue();if(co)await loadCo(co,true);render()}
  else if(a==='fdl'){saveFile('unsynced changes '+today()+'.json',JSON.stringify(getFailed(),null,1))}
  else if(a==='fdisc'){confirmBox('Discard the changes that could not sync? Download them first if you may need them.',async()=>{ls.set(FK(),[]);setStatus(qStatus());if(co)await loadCo(co,true);closeM();render()})}
+ else if(a==='actrefresh'){ACT=null;render()}
+ else if(a==='notifon'){if('Notification' in window){const p=await Notification.requestPermission();toast(p==='granted'?'Reminders will also show as notifications on this device':'Notifications are blocked — allow them in the browser settings');render()}}
+ else if(a==='remsw'){const c=COMP[+b.dataset.i];if(!c)return;const pm=Object.assign({},c.perms||{});pm.noRemind=!pm.noRemind;if(!pm.noRemind)delete pm.noRemind;const {error}=await sb.from('companies').update({perms:pm}).eq('name',c.name);if(error)return toast('Could not change: '+error.message);c.perms=pm;if(ACT){const r=ACT.rows.find(x=>x.name===c.name);if(r)r.remind=!pm.noRemind}render()}
  else if(a==='saveset'){const f=$('#setf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['ctype','ssm','fye','cp204new','reg','sstno','etin','epfno','socsono','phone','email','addr','ph','tin','msic','bizdesc','city','postcode','state','einvCls'].forEach(k=>v[k]=f.elements[k].value.trim());if(ADMIN)v.lockdt=f.elements.lockdt.value;if(v.ctype==='SDN BHD')v.ssm='';v.bankOpen=num(f.elements.bankOpen.value);v.cashOpen=num(f.elements.cashOpen.value);v.ccRate=num(f.elements.ccRate.value);v.cp204amt=num(f.elements.cp204amt.value);if(v.ctype!=='SDN BHD'){v.fye='';v.cp204amt=0;v.cp204new=''}else if(v.fye&&!v.cpFrom)v.cpFrom=today();v.dcRate=num(f.elements.dcRate.value);v.capital=v.bankOpen+v.cashOpen;await put(v);toast('Company details saved');const em=String(v.email||'').trim().toLowerCase();if(ADMIN&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)&&!ACC.some(x=>x.email===em&&x.company===co)){const {error}=await sb.from('company_access').upsert({email:em,company:co,role:'editor'});if(!error){toast(em+' can now sign in to '+co);await refreshMeta()}}}
  else if(a==='signout'){await sb.auth.signOut();R=[];COMP=[];ACC=[];showAuth();setAM('in')}
  else if(a==='sus'){const em=b.dataset.e;if(em===myEmail())return toast('You cannot suspend your own admin account');F={t:'confirm',fn:null};$('#mf').innerHTML=`<h3>Suspend ${esc(em)}?</h3><p class="mute">They will be blocked from all their companies until you reactivate them. Their records are kept.</p><label class="f"><span>Reason (optional, only you see it)</span><input name="sr" placeholder="e.g. Invoice Dec 2026 unpaid"></label><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="susok" data-e="${esc(em)}">Suspend</button></div>`;$('#modal').hidden=false}
