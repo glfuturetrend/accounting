@@ -147,7 +147,7 @@ function upd(){const ready=S.svc&&S.date&&S.time!=null;$('#sum').hidden=!ready;i
 
 $('#f').addEventListener('submit',async e=>{e.preventDefault();upd();if($('#go').disabled)return;
  $('#go').disabled=true;$('#go').textContent='Booking…';$('#err').textContent='';
- const b={service:S.svc.n,staff:S.staff,date:S.date,time:hm(S.time),name:$('#nm').value.trim(),phone:$('#ph').value.trim(),email:$('#em').value.trim(),note:$('#nt').value.trim()};
+ const b={service:S.svc.n,staff:S.staff,date:S.date,time:hm(S.time),name:$('#nm').value.trim().toUpperCase(),phone:$('#ph').value.trim(),email:$('#em').value.trim(),note:$('#nt').value.trim()};
  const {data,error}=await sb.rpc('book_online',{slug,b});
  $('#go').textContent='Book appointment';
  if(error){$('#err').textContent=(error.message||'Sorry, something went wrong. Please try again.').replace(/^.*?:\s*(?=[A-Z])/,'');busyFor='';S.time=null;await slots();return}
