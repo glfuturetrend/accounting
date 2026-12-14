@@ -75,7 +75,8 @@ footer img{height:22px}
   </div>
 
   <section class="step" data-step="1">
-   <h2>Choose a service</h2>
+   <h2>Choose your services</h2>
+   <p class="empty" id="svchint">Tap one or more services.</p>
    <div id="svcs" class="grid"></div>
    <div class="nav"><button class="go" id="next1" type="button" disabled>Continue</button></div>
   </section>
@@ -127,14 +128,17 @@ const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const nice=m=>{const h=Math.floor(m/60),mm=m%60;return (h%12||12)+(mm?':'+pad(mm):'')+(h<12?' am':' pm')};
 const RM=n=>'RM '+Number(n||0).toFixed(2);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
-let P=null,S={svc:null,staff:'',date:'',time:null},busy=[],busyFor='',step=1;
+let P=null,S={svcs:[],staff:'',date:'',time:null},busy=[],busyFor='',step=1;
+const svcMins=()=>S.svcs.reduce((t,x)=>t+(Number(x.m)||60),0);
+const svcName=()=>S.svcs.map(x=>x.n).join(' + ');
 const today=()=>iso(new Date());
 const openDay=d=>String(P.days).split(',').includes(String(pd(d).getDay()));
 const dayState=d=>(P.dayst&&P.dayst[d])||'';
 
+function svcHint(){const h=$('#svchint');if(h)h.textContent=S.svcs.length?(S.svcs.length+' selected \u00b7 '+svcMins()+' min total'):'Tap one or more services.';$('#next1').disabled=!S.svcs.length}
 function goStep(n){step=n;document.querySelectorAll('.step').forEach(s=>s.hidden=(+s.dataset.step!==n));
  document.querySelectorAll('#prog .st').forEach(s=>{const k=+s.dataset.s;s.classList.toggle('on',k===n);s.classList.toggle('done',k<n)});
- if(n===2){const pb=$('#svcPick');pb.hidden=false;pb.replaceChildren(el('span',null,'Service:'),el('b',null,S.svc?S.svc.n:''),(()=>{const c=el('button','chg','Change');c.type='button';c.onclick=()=>goStep(1);return c})());slots()}
+ if(n===2){const pb=$('#svcPick');pb.hidden=false;pb.replaceChildren(el('span',null,(S.svcs.length>1?'Services: ':'Service: ')),el('b',null,svcName()+' \u00b7 '+svcMins()+' min'),(()=>{const c=el('button','chg','Change');c.type='button';c.onclick=()=>goStep(1);return c})());slots()}
  if(n===3){summary($('#sum'));$('#sum').hidden=false;upd()}
  window.scrollTo(0,0)}
 
@@ -150,10 +154,11 @@ async function init(){
  svs.forEach(s=>{const g=(s.g||'').trim();let bucket=groups.find(x=>x.g===g);if(!bucket){bucket={g,items:[]};groups.push(bucket)}bucket.items.push(s)});
  const multi=groups.length>1||(groups.length===1&&groups[0].g);
  groups.forEach(bucket=>{if(multi&&bucket.g)sv.append(el('h3','cat',bucket.g));
-  bucket.items.forEach(s=>{const b=el('button','opt');b.type='button';b.setAttribute('aria-pressed','false');
-   const l=el('span');l.append(el('span',null,s.n),el('small',null,(Number(s.m)||60)+' minutes'));b.append(l);
-   b.onclick=()=>{S.svc=s;S.time=null;sv.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#next1').disabled=false};sv.append(b)})});
- $('#next1').onclick=()=>{if(S.svc)goStep(2)};
+  bucket.items.forEach(s=>{const b=el('button','opt');b.type='button';b.setAttribute('aria-pressed','false');b.dataset.n=s.n;
+   const l=el('span');l.append(el('span',null,s.n),el('small',null,(Number(s.m)||60)+' minutes'));b.append(l);b.append(el('span','pr','+'));
+   b.onclick=()=>{const i=S.svcs.findIndex(x=>x.n===s.n);if(i>=0)S.svcs.splice(i,1);else S.svcs.push(s);S.time=null;b.setAttribute('aria-pressed',String(i<0));b.querySelector('.pr').textContent=i<0?'\u2713':'+';svcHint()};sv.append(b)})});
+ svcHint();
+ $('#next1').onclick=()=>{if(S.svcs.length)goStep(2)};
  // Step 2 — therapist
  const st=P.staff||[];if(st.length){$('#stS').hidden=false;const box=$('#staff');['',...st].forEach(n=>{const b=el('button','chip',n||'Any available');b.type='button';b.setAttribute('aria-pressed',String(n===''));
    b.onclick=()=>{S.staff=n;S.time=null;box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));slots()};box.append(b)})}
@@ -173,10 +178,10 @@ $('#pick').addEventListener('change',e=>{const v=e.target.value;if(!v)return;if(
 async function loadBusy(force){if(!S.date)return;if(busyFor===S.date&&!force)return;const {data,error}=await sb.rpc('booking_busy',{slug,d:S.date});busy=error?[]:(data||[]);busyFor=S.date}
 
 async function slots(){upd();const box=$('#times');
- if(!S.svc){box.replaceChildren(el('div','empty','Choose a service first.'));return}
+ if(!S.svcs.length){box.replaceChildren(el('div','empty','Choose a service first.'));return}
  if(!S.date){box.replaceChildren(el('div','empty','Choose a date.'));return}
  box.replaceChildren(el('div','empty','Checking free times…'));await loadBusy();
- const len=Number(S.svc.m)||60,step2=Number(P.step)||30,op=tmin(P.open)??600,cl=tmin(P.close)??1140,st=P.staff||[];
+ const len=svcMins()||60,step2=Number(P.step)||30,op=tmin(P.open)??600,cl=tmin(P.close)??1140,st=P.staff||[];
  const now=new Date(),nowM=S.date===today()?now.getHours()*60+now.getMinutes()+30:-1;
  const free=(who,s)=>!busy.some(b=>(st.length?b.staff===who:true)&&b.start_min<s+len&&b.start_min+b.mins>s);
  const out=[];for(let s=op;s+len<=cl;s+=step2){if(s<=nowM)continue;const ok=st.length?(S.staff?free(S.staff,s):st.some(w=>free(w,s))):free('',s);out.push([s,ok])}
@@ -184,24 +189,24 @@ async function slots(){upd();const box=$('#times');
  box.replaceChildren(...out.map(([s,ok])=>{const b=el('button','chip',nice(s));b.type='button';b.disabled=!ok;b.setAttribute('aria-pressed',String(S.time===s));if(!ok)b.setAttribute('aria-label',nice(s)+' taken');
   b.onclick=()=>{S.time=s;box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));upd()};return b}))}
 
-function summary(box){const d=pd(S.date);const rows=[['Service',S.svc.n],['Date',DOW[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()],['Time',nice(S.time)+' ('+(Number(S.svc.m)||60)+' min)']];
+function summary(box){const d=pd(S.date);const rows=[[S.svcs.length>1?'Services':'Service',svcName()],['Date',DOW[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()],['Time',nice(S.time)+' ('+(svcMins()||60)+' min)']];
  if((P.staff||[]).length)rows.push(['Therapist',S.staff||'Any available']);
  box.replaceChildren(...rows.map(([k,v])=>{const r=el('div');r.append(el('span',null,k),el('b',null,v));return r}))}
-function upd(){const timed=S.svc&&S.date&&S.time!=null;$('#next2').disabled=!timed;
+function upd(){const timed=S.svcs.length&&S.date&&S.time!=null;$('#next2').disabled=!timed;
  $('#go').disabled=!timed||$('#nm').value.trim().length<2||$('#ph').value.replace(/\D/g,'').length<9}
 ['nm','ph'].forEach(id=>$('#'+id).addEventListener('input',upd));
 
 $('#f').addEventListener('submit',async e=>{e.preventDefault();upd();if($('#go').disabled)return;
  $('#go').disabled=true;$('#go').textContent='Booking…';$('#err').textContent='';
- const b={service:S.svc.n,staff:S.staff,date:S.date,time:hm(S.time),name:$('#nm').value.trim().toUpperCase(),phone:$('#ph').value.trim(),email:$('#em').value.trim(),note:$('#nt').value.trim()};
+ const b={service:svcName(),services:S.svcs.map(x=>x.n),staff:S.staff,date:S.date,time:hm(S.time),name:$('#nm').value.trim().toUpperCase(),phone:$('#ph').value.trim(),email:$('#em').value.trim(),note:$('#nt').value.trim()};
  const {data,error}=await sb.rpc('book_online',{slug,b});
  $('#go').textContent='Book appointment';
  if(error){$('#err').textContent=(error.message||'Sorry, something went wrong. Please try again.').replace(/^.*?:\s*(?=[A-Z])/,'');busyFor='';S.time=null;goStep(2);await slots();return}
  $('#ref').textContent=data;summary($('#okSum'));
  const shop=String(P.phone||'').replace(/\D/g,'');if(shop.length>=9){const n=shop.startsWith('0')?'6'+shop:shop;const d=pd(S.date);
-  $('#wa').href='https://wa.me/'+n+'?text='+encodeURIComponent('Hi '+P.name+', I just booked '+S.svc.n+' on '+d.getDate()+' '+MON[d.getMonth()]+' at '+nice(S.time)+'. Booking no. '+data+'. Name: '+b.name+'.');$('#wa').hidden=false}
+  $('#wa').href='https://wa.me/'+n+'?text='+encodeURIComponent('Hi '+P.name+', I just booked '+svcName()+' on '+d.getDate()+' '+MON[d.getMonth()]+' at '+nice(S.time)+'. Booking no. '+data+'. Name: '+b.name+'.');$('#wa').hidden=false}
  $('#f').hidden=true;$('#ok').hidden=false;window.scrollTo(0,0)});
-$('#again').onclick=()=>{busyFor='';S.svc=null;S.time=null;S.date='';document.querySelectorAll('#svcs .opt').forEach(x=>x.setAttribute('aria-pressed','false'));$('#next1').disabled=true;$('#nm').value='';$('#ph').value='';$('#em').value='';$('#nt').value='';$('#ok').hidden=true;$('#f').hidden=false;const first=$('#days .day:not(.off)');if(first)setDate(first.dataset.d,true);goStep(1)};
+$('#again').onclick=()=>{busyFor='';S.svcs=[];S.time=null;S.date='';document.querySelectorAll('#svcs .opt').forEach(x=>{x.setAttribute('aria-pressed','false');const pr=x.querySelector('.pr');if(pr)pr.textContent='+'});svcHint();$('#next1').disabled=true;$('#nm').value='';$('#ph').value='';$('#em').value='';$('#nt').value='';$('#ok').hidden=true;$('#f').hidden=false;const first=$('#days .day:not(.off)');if(first)setDate(first.dataset.d,true);goStep(1)};
 init().catch(()=>{$('#load').hidden=true;$('#gone').hidden=false});
 }
 </script>
