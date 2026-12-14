@@ -110,7 +110,7 @@ async function init(){
  P=data;document.title='Book · '+P.name;$('#bname').textContent=P.name;$('#baddr').textContent=P.addr||'';
  if(P.note){$('#bnote').textContent=P.note;$('#bnote').hidden=false}
  const sv=$('#svcs');(P.services||[]).forEach((s,i)=>{const b=el('button','opt');b.type='button';b.setAttribute('aria-pressed','false');
-  const l=el('span');l.append(el('span',null,s.n),el('small',null,(Number(s.m)||60)+' minutes'));b.append(l,el('span','pr',RM(s.p)));
+  const l=el('span');l.append(el('span',null,s.n),el('small',null,(Number(s.m)||60)+' minutes'));b.append(l);
   b.onclick=()=>{S.svc=s;sv.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));S.time=null;slots()};sv.append(b)});
  const st=P.staff||[];if(st.length){$('#stS').hidden=false;const box=$('#staff');['',...st].forEach(n=>{const b=el('button','chip',n||'Any available');b.type='button';b.setAttribute('aria-pressed',String(n===''));
    b.onclick=()=>{S.staff=n;box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));S.time=null;slots()};box.append(b)})}
@@ -139,7 +139,7 @@ async function slots(){upd();const box=$('#times');
   b.onclick=()=>{S.time=s;$('#err').textContent='';box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));upd()};return b}))}
 
 function summary(box){const d=pd(S.date);const rows=[['Service',S.svc.n],['Date',DOW[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()],['Time',nice(S.time)+' ('+(Number(S.svc.m)||60)+' min)']];
- if((P.staff||[]).length)rows.push(['Therapist',S.staff||'Any available']);rows.push(['Price',RM(S.svc.p)]);
+ if((P.staff||[]).length)rows.push(['Therapist',S.staff||'Any available']);
  box.replaceChildren(...rows.map(([k,v])=>{const r=el('div');r.append(el('span',null,k),el('b',null,v));return r}))}
 function upd(){const ready=S.svc&&S.date&&S.time!=null;$('#sum').hidden=!ready;if(ready)summary($('#sum'));
  $('#go').disabled=!ready||$('#nm').value.trim().length<2||$('#ph').value.replace(/\D/g,'').length<9}
