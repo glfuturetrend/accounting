@@ -11,14 +11,21 @@
 :root{--bg:#f7f2ec;--card:#fffdfa;--ink:#2a1d25;--mute:#7a6a72;--line:#e7ddd3;--acc:#b4546f;--acc2:#3b2333;--ok:#2f7a55;--bad:#b3261e}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 .wrap{max-width:640px;margin:0 auto;padding:0 18px 48px}
 header{background:var(--acc2);color:#f7ece6;padding:34px 18px 30px;text-align:center}
 header h1{font:600 clamp(28px,7vw,40px)/1.1 Fraunces,Georgia,serif;margin:0 0 6px;letter-spacing:-.01em}
 header p{margin:0;color:#d9c5cc;font-size:14px}
 .note{background:#fbeef1;border:1px solid #f0d3db;border-radius:12px;padding:12px 14px;margin:18px 0 0;font-size:14px;white-space:pre-line}
-h2{font:600 21px/1.2 Fraunces,Georgia,serif;margin:30px 0 12px;display:flex;gap:10px;align-items:center}
-h2 b{width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font:600 14px Geist,sans-serif;display:inline-grid;place-items:center;flex:none}
+/* progress */
+.steps{display:flex;gap:8px;margin:20px 0 4px}
+.steps .st{flex:1;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mute);text-align:center}
+.steps .bar{height:5px;border-radius:999px;background:var(--line)}
+.steps .st.on .bar,.steps .st.done .bar{background:var(--acc)}
+.steps .st.on{color:var(--acc);font-weight:600}
+h2{font:600 21px/1.2 Fraunces,Georgia,serif;margin:24px 0 12px}
+h3.cat{font:600 13px/1 Geist,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:22px 0 10px}
+h3.cat:first-of-type{margin-top:8px}
 .grid{display:grid;gap:10px}
 .opt{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;min-height:56px}
 .opt:hover{border-color:#d7b9c3}.opt[aria-pressed=true]{border-color:var(--acc);background:#fdf3f5;box-shadow:0 0 0 3px #f3dbe2}
@@ -38,13 +45,17 @@ input,textarea{background:var(--card);border:1.5px solid var(--line);border-radi
 input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .sum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:22px;font-size:15px}
 .sum div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.sum span{color:var(--mute)}
-.go{width:100%;margin-top:16px;min-height:54px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;font-size:17px;cursor:pointer}
+.pickbar{display:flex;align-items:center;gap:10px;background:#fdf3f5;border:1px solid #f0d3db;border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:14px}
+.pickbar b{color:var(--ink)}.pickbar .chg{margin-left:auto;color:var(--acc);background:none;border:0;cursor:pointer;font-weight:600;text-decoration:underline}
+.nav{display:flex;gap:10px;margin-top:20px}
+.go{flex:1;min-height:54px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;font-size:17px;cursor:pointer}
 .go:disabled{opacity:.5;cursor:not-allowed}
+.back{min-height:54px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:0 20px;cursor:pointer;font-weight:500}
 .err{color:var(--bad);font-size:14px;margin-top:10px;min-height:1em}
 .empty{color:var(--mute);font-size:14px;padding:6px 0}
 .done{text-align:center;padding:30px 0}
 .done .tick{width:64px;height:64px;border-radius:50%;background:#e4f2ea;color:var(--ok);display:inline-grid;place-items:center;font-size:32px}
-.done h2{justify-content:center;font-size:28px}
+.done h2{text-align:center;font-size:28px}
 .wa{display:inline-flex;gap:8px;align-items:center;justify-content:center;background:#25d366;color:#fff;text-decoration:none;font-weight:600;border-radius:14px;padding:14px 20px;margin-top:14px}
 footer{text-align:center;color:var(--mute);font-size:12px;padding:20px 18px 30px;display:flex;gap:8px;justify-content:center;align-items:center}
 footer img{height:22px}
@@ -57,21 +68,39 @@ footer img{height:22px}
  <div id="gone" class="load" hidden>This booking page isn’t available. Please contact the shop directly.</div>
  <form id="f" hidden novalidate>
   <div id="bnote" class="note" hidden></div>
-  <h2><b>1</b>Choose a service</h2><div id="svcs" class="grid"></div>
-  <section id="stS" hidden><h2><b>2</b>Therapist</h2><div id="staff" class="chips"></div></section>
-  <h2><b id="nD">3</b>Date</h2><div id="days" class="days"></div>
-  <div class="other"><span>Another date:</span><input type="date" id="pick" aria-label="Another date"></div>
-  <h2><b id="nT">4</b>Time</h2><div id="times" class="chips"><div class="empty">Choose a service first.</div></div>
-  <h2><b id="nY">5</b>Your details</h2>
-  <div class="grid">
-   <label>Name<input id="nm" autocomplete="name" maxlength="80" required></label>
-   <label>Phone (WhatsApp)<input id="ph" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. 012-345 6789" maxlength="20" required></label>
-   <label>Email (optional)<input id="em" type="email" autocomplete="email" maxlength="120"></label>
-   <label>Anything we should know? (optional)<textarea id="nt" rows="2" maxlength="500"></textarea></label>
+  <div class="steps" id="prog">
+   <div class="st" data-s="1"><div class="bar"></div><span>Service</span></div>
+   <div class="st" data-s="2"><div class="bar"></div><span>Date &amp; time</span></div>
+   <div class="st" data-s="3"><div class="bar"></div><span>Your details</span></div>
   </div>
-  <div id="sum" class="sum" hidden></div>
-  <button class="go" id="go" type="submit" disabled>Book appointment</button>
-  <div class="err" id="err" role="alert"></div>
+
+  <section class="step" data-step="1">
+   <h2>Choose a service</h2>
+   <div id="svcs" class="grid"></div>
+   <div class="nav"><button class="go" id="next1" type="button" disabled>Continue</button></div>
+  </section>
+
+  <section class="step" data-step="2" hidden>
+   <div id="svcPick" class="pickbar" hidden></div>
+   <section id="stS" hidden><h2>Therapist</h2><div id="staff" class="chips"></div></section>
+   <h2>Choose a date</h2><div id="days" class="days"></div>
+   <div class="other"><span>Another date:</span><input type="date" id="pick" aria-label="Another date"></div>
+   <h2>Choose a time</h2><div id="times" class="chips"><div class="empty">Choose a date.</div></div>
+   <div class="nav"><button class="back" id="back2" type="button">Back</button><button class="go" id="next2" type="button" disabled>Continue</button></div>
+  </section>
+
+  <section class="step" data-step="3" hidden>
+   <h2>Your details</h2>
+   <div class="grid">
+    <label>Name<input id="nm" autocomplete="name" maxlength="80" required></label>
+    <label>Phone (WhatsApp)<input id="ph" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. 012-345 6789" maxlength="20" required></label>
+    <label>Email (optional)<input id="em" type="email" autocomplete="email" maxlength="120"></label>
+    <label>Anything we should know? (optional)<textarea id="nt" rows="2" maxlength="500"></textarea></label>
+   </div>
+   <div id="sum" class="sum" hidden></div>
+   <div class="nav"><button class="back" id="back3" type="button">Back</button><button class="go" id="go" type="submit" disabled>Book appointment</button></div>
+   <div class="err" id="err" role="alert"></div>
+  </section>
  </form>
  <div id="ok" class="done" hidden>
   <div class="tick">✓</div><h2>Booking received</h2>
@@ -98,10 +127,16 @@ const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const nice=m=>{const h=Math.floor(m/60),mm=m%60;return (h%12||12)+(mm?':'+pad(mm):'')+(h<12?' am':' pm')};
 const RM=n=>'RM '+Number(n||0).toFixed(2);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
-let P=null,S={svc:null,staff:'',date:'',time:null},busy=[],busyFor='';
+let P=null,S={svc:null,staff:'',date:'',time:null},busy=[],busyFor='',step=1;
 const today=()=>iso(new Date());
 const openDay=d=>String(P.days).split(',').includes(String(pd(d).getDay()));
 const dayState=d=>(P.dayst&&P.dayst[d])||'';
+
+function goStep(n){step=n;document.querySelectorAll('.step').forEach(s=>s.hidden=(+s.dataset.step!==n));
+ document.querySelectorAll('#prog .st').forEach(s=>{const k=+s.dataset.s;s.classList.toggle('on',k===n);s.classList.toggle('done',k<n)});
+ if(n===2){const pb=$('#svcPick');pb.hidden=false;pb.replaceChildren(el('span',null,'Service:'),el('b',null,S.svc?S.svc.n:''),(()=>{const c=el('button','chg','Change');c.type='button';c.onclick=()=>goStep(1);return c})());slots()}
+ if(n===3){summary($('#sum'));$('#sum').hidden=false;upd()}
+ window.scrollTo(0,0)}
 
 async function init(){
  if(!slug){$('#load').hidden=true;$('#gone').hidden=false;return}
@@ -110,17 +145,27 @@ async function init(){
  if(error||!data){$('#gone').hidden=false;return}
  P=data;document.title='Book · '+P.name;$('#bname').textContent=P.name;$('#baddr').textContent=P.addr||'';
  if(P.note){$('#bnote').textContent=P.note;$('#bnote').hidden=false}
- const sv=$('#svcs');(P.services||[]).forEach((s,i)=>{const b=el('button','opt');b.type='button';b.setAttribute('aria-pressed','false');
-  const l=el('span');l.append(el('span',null,s.n),el('small',null,(Number(s.m)||60)+' minutes'));b.append(l);
-  b.onclick=()=>{S.svc=s;sv.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));S.time=null;slots()};sv.append(b)});
+ // Step 1 — services, grouped by category when provided
+ const sv=$('#svcs'),svs=P.services||[];const groups=[];
+ svs.forEach(s=>{const g=(s.g||'').trim();let bucket=groups.find(x=>x.g===g);if(!bucket){bucket={g,items:[]};groups.push(bucket)}bucket.items.push(s)});
+ const multi=groups.length>1||(groups.length===1&&groups[0].g);
+ groups.forEach(bucket=>{if(multi&&bucket.g)sv.append(el('h3','cat',bucket.g));
+  bucket.items.forEach(s=>{const b=el('button','opt');b.type='button';b.setAttribute('aria-pressed','false');
+   const l=el('span');l.append(el('span',null,s.n),el('small',null,(Number(s.m)||60)+' minutes'));b.append(l);
+   b.onclick=()=>{S.svc=s;S.time=null;sv.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#next1').disabled=false};sv.append(b)})});
+ $('#next1').onclick=()=>{if(S.svc)goStep(2)};
+ // Step 2 — therapist
  const st=P.staff||[];if(st.length){$('#stS').hidden=false;const box=$('#staff');['',...st].forEach(n=>{const b=el('button','chip',n||'Any available');b.type='button';b.setAttribute('aria-pressed',String(n===''));
-   b.onclick=()=>{S.staff=n;box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));S.time=null;slots()};box.append(b)})}
- else{$('#nD').textContent='2';$('#nT').textContent='3';$('#nY').textContent='4'}
+   b.onclick=()=>{S.staff=n;S.time=null;box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));slots()};box.append(b)})}
+ // Step 2 — dates
  const dz=$('#days');let d=new Date(),n=0;const max=new Date();max.setDate(max.getDate()+90);
  $('#pick').min=today();$('#pick').max=iso(max);
  for(let i=0;i<60&&n<14;i++){const ds=iso(d);if(openDay(ds)){const stt=dayState(ds);const b=el('button','day');b.type='button';b.dataset.d=ds;b.setAttribute('aria-pressed','false');b.append(el('small',null,i===0?'Today':DOW[d.getDay()]),el('strong',null,String(d.getDate())),el('small',null,stt==='closed'?'Closed':stt==='full'?'Full':MON[d.getMonth()]));if(stt==='closed'||stt==='full'){b.classList.add('off');b.disabled=true}else b.onclick=()=>setDate(ds);dz.append(b);n++}d.setDate(d.getDate()+1)}
- const first=dz.querySelector('.day');if(first)setDate(first.dataset.d,true);
- $('#f').hidden=false}
+ const first=dz.querySelector('.day:not(.off)');if(first)setDate(first.dataset.d,true);
+ $('#back2').onclick=()=>goStep(1);
+ $('#next2').onclick=()=>{if(S.date&&S.time!=null)goStep(3)};
+ $('#back3').onclick=()=>goStep(2);
+ $('#f').hidden=false;goStep(1)}
 
 function setDate(ds,quiet){S.date=ds;S.time=null;document.querySelectorAll('.day').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.d===ds)));if(!document.querySelector('.day[data-d="'+ds+'"]'))$('#pick').value=ds;else $('#pick').value='';slots()}
 $('#pick').addEventListener('change',e=>{const v=e.target.value;if(!v)return;if(!openDay(v)){$('#times').replaceChildren(el('div','empty','We are closed on '+DOW[pd(v).getDay()]+'s. Please choose another day.'));S.date='';S.time=null;upd();return}const stt=dayState(v);if(stt==='closed'||stt==='full'){$('#times').replaceChildren(el('div','empty',stt==='closed'?'We are closed on that date. Please choose another day.':'Fully booked on that date. Please choose another day.'));S.date='';S.time=null;upd();return}setDate(v)});
@@ -131,19 +176,19 @@ async function slots(){upd();const box=$('#times');
  if(!S.svc){box.replaceChildren(el('div','empty','Choose a service first.'));return}
  if(!S.date){box.replaceChildren(el('div','empty','Choose a date.'));return}
  box.replaceChildren(el('div','empty','Checking free times…'));await loadBusy();
- const len=Number(S.svc.m)||60,step=Number(P.step)||30,op=tmin(P.open)??600,cl=tmin(P.close)??1140,st=P.staff||[];
+ const len=Number(S.svc.m)||60,step2=Number(P.step)||30,op=tmin(P.open)??600,cl=tmin(P.close)??1140,st=P.staff||[];
  const now=new Date(),nowM=S.date===today()?now.getHours()*60+now.getMinutes()+30:-1;
  const free=(who,s)=>!busy.some(b=>(st.length?b.staff===who:true)&&b.start_min<s+len&&b.start_min+b.mins>s);
- const out=[];for(let s=op;s+len<=cl;s+=step){if(s<=nowM)continue;const ok=st.length?(S.staff?free(S.staff,s):st.some(w=>free(w,s))):free('',s);out.push([s,ok])}
+ const out=[];for(let s=op;s+len<=cl;s+=step2){if(s<=nowM)continue;const ok=st.length?(S.staff?free(S.staff,s):st.some(w=>free(w,s))):free('',s);out.push([s,ok])}
  if(!out.some(x=>x[1])){box.replaceChildren(el('div','empty','No free times on this day. Please try another date'+(S.staff?' or therapist':'')+'.'));return}
  box.replaceChildren(...out.map(([s,ok])=>{const b=el('button','chip',nice(s));b.type='button';b.disabled=!ok;b.setAttribute('aria-pressed',String(S.time===s));if(!ok)b.setAttribute('aria-label',nice(s)+' taken');
-  b.onclick=()=>{S.time=s;$('#err').textContent='';box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));upd()};return b}))}
+  b.onclick=()=>{S.time=s;box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));upd()};return b}))}
 
 function summary(box){const d=pd(S.date);const rows=[['Service',S.svc.n],['Date',DOW[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()],['Time',nice(S.time)+' ('+(Number(S.svc.m)||60)+' min)']];
  if((P.staff||[]).length)rows.push(['Therapist',S.staff||'Any available']);
  box.replaceChildren(...rows.map(([k,v])=>{const r=el('div');r.append(el('span',null,k),el('b',null,v));return r}))}
-function upd(){const ready=S.svc&&S.date&&S.time!=null;$('#sum').hidden=!ready;if(ready)summary($('#sum'));
- $('#go').disabled=!ready||$('#nm').value.trim().length<2||$('#ph').value.replace(/\D/g,'').length<9}
+function upd(){const timed=S.svc&&S.date&&S.time!=null;$('#next2').disabled=!timed;
+ $('#go').disabled=!timed||$('#nm').value.trim().length<2||$('#ph').value.replace(/\D/g,'').length<9}
 ['nm','ph'].forEach(id=>$('#'+id).addEventListener('input',upd));
 
 $('#f').addEventListener('submit',async e=>{e.preventDefault();upd();if($('#go').disabled)return;
@@ -151,12 +196,12 @@ $('#f').addEventListener('submit',async e=>{e.preventDefault();upd();if($('#go')
  const b={service:S.svc.n,staff:S.staff,date:S.date,time:hm(S.time),name:$('#nm').value.trim().toUpperCase(),phone:$('#ph').value.trim(),email:$('#em').value.trim(),note:$('#nt').value.trim()};
  const {data,error}=await sb.rpc('book_online',{slug,b});
  $('#go').textContent='Book appointment';
- if(error){$('#err').textContent=(error.message||'Sorry, something went wrong. Please try again.').replace(/^.*?:\s*(?=[A-Z])/,'');busyFor='';S.time=null;await slots();return}
+ if(error){$('#err').textContent=(error.message||'Sorry, something went wrong. Please try again.').replace(/^.*?:\s*(?=[A-Z])/,'');busyFor='';S.time=null;goStep(2);await slots();return}
  $('#ref').textContent=data;summary($('#okSum'));
  const shop=String(P.phone||'').replace(/\D/g,'');if(shop.length>=9){const n=shop.startsWith('0')?'6'+shop:shop;const d=pd(S.date);
   $('#wa').href='https://wa.me/'+n+'?text='+encodeURIComponent('Hi '+P.name+', I just booked '+S.svc.n+' on '+d.getDate()+' '+MON[d.getMonth()]+' at '+nice(S.time)+'. Booking no. '+data+'. Name: '+b.name+'.');$('#wa').hidden=false}
  $('#f').hidden=true;$('#ok').hidden=false;window.scrollTo(0,0)});
-$('#again').onclick=()=>{busyFor='';S.time=null;$('#ok').hidden=true;$('#f').hidden=false;slots()};
+$('#again').onclick=()=>{busyFor='';S.svc=null;S.time=null;S.date='';document.querySelectorAll('#svcs .opt').forEach(x=>x.setAttribute('aria-pressed','false'));$('#next1').disabled=true;$('#nm').value='';$('#ph').value='';$('#em').value='';$('#nt').value='';$('#ok').hidden=true;$('#f').hidden=false;const first=$('#days .day:not(.off)');if(first)setDate(first.dataset.d,true);goStep(1)};
 init().catch(()=>{$('#load').hidden=true;$('#gone').hidden=false});
 }
 </script>
