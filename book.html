@@ -30,7 +30,7 @@ h2 b{width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;f
 .days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory}
 .day{flex:none;width:66px;scroll-snap-align:start;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 0;text-align:center;cursor:pointer}
 .day small{display:block;font-size:12px;color:var(--mute)}.day strong{display:block;font-size:20px;font-weight:600}
-.day[aria-pressed=true]{background:var(--acc2);border-color:var(--acc2);color:#fff}.day[aria-pressed=true] small{color:#d9c5cc}
+.day[aria-pressed=true]{background:var(--acc2);border-color:var(--acc2);color:#fff}.day.off{opacity:.45;cursor:not-allowed}.day.off strong{text-decoration:line-through}.day[aria-pressed=true] small{color:#d9c5cc}
 .other{margin-top:8px;font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center}
 .other input{width:auto}
 label{display:grid;gap:5px;font-size:14px;color:var(--mute)}
@@ -101,6 +101,7 @@ const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=
 let P=null,S={svc:null,staff:'',date:'',time:null},busy=[],busyFor='';
 const today=()=>iso(new Date());
 const openDay=d=>String(P.days).split(',').includes(String(pd(d).getDay()));
+const dayState=d=>(P.dayst&&P.dayst[d])||'';
 
 async function init(){
  if(!slug){$('#load').hidden=true;$('#gone').hidden=false;return}
@@ -117,12 +118,12 @@ async function init(){
  else{$('#nD').textContent='2';$('#nT').textContent='3';$('#nY').textContent='4'}
  const dz=$('#days');let d=new Date(),n=0;const max=new Date();max.setDate(max.getDate()+90);
  $('#pick').min=today();$('#pick').max=iso(max);
- for(let i=0;i<60&&n<14;i++){const ds=iso(d);if(openDay(ds)){const b=el('button','day');b.type='button';b.dataset.d=ds;b.setAttribute('aria-pressed','false');b.append(el('small',null,i===0?'Today':DOW[d.getDay()]),el('strong',null,String(d.getDate())),el('small',null,MON[d.getMonth()]));b.onclick=()=>setDate(ds);dz.append(b);n++}d.setDate(d.getDate()+1)}
+ for(let i=0;i<60&&n<14;i++){const ds=iso(d);if(openDay(ds)){const stt=dayState(ds);const b=el('button','day');b.type='button';b.dataset.d=ds;b.setAttribute('aria-pressed','false');b.append(el('small',null,i===0?'Today':DOW[d.getDay()]),el('strong',null,String(d.getDate())),el('small',null,stt==='closed'?'Closed':stt==='full'?'Full':MON[d.getMonth()]));if(stt==='closed'||stt==='full'){b.classList.add('off');b.disabled=true}else b.onclick=()=>setDate(ds);dz.append(b);n++}d.setDate(d.getDate()+1)}
  const first=dz.querySelector('.day');if(first)setDate(first.dataset.d,true);
  $('#f').hidden=false}
 
 function setDate(ds,quiet){S.date=ds;S.time=null;document.querySelectorAll('.day').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.d===ds)));if(!document.querySelector('.day[data-d="'+ds+'"]'))$('#pick').value=ds;else $('#pick').value='';slots()}
-$('#pick').addEventListener('change',e=>{const v=e.target.value;if(!v)return;if(!openDay(v)){$('#times').replaceChildren(el('div','empty','We are closed on '+DOW[pd(v).getDay()]+'s. Please choose another day.'));S.date='';S.time=null;upd();return}setDate(v)});
+$('#pick').addEventListener('change',e=>{const v=e.target.value;if(!v)return;if(!openDay(v)){$('#times').replaceChildren(el('div','empty','We are closed on '+DOW[pd(v).getDay()]+'s. Please choose another day.'));S.date='';S.time=null;upd();return}const stt=dayState(v);if(stt==='closed'||stt==='full'){$('#times').replaceChildren(el('div','empty',stt==='closed'?'We are closed on that date. Please choose another day.':'Fully booked on that date. Please choose another day.'));S.date='';S.time=null;upd();return}setDate(v)});
 
 async function loadBusy(force){if(!S.date)return;if(busyFor===S.date&&!force)return;const {data,error}=await sb.rpc('booking_busy',{slug,d:S.date});busy=error?[]:(data||[]);busyFor=S.date}
 
