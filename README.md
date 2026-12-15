@@ -32,6 +32,16 @@ Run these in Supabase → **SQL Editor**, in this order. Each one is safe to run
 
 Also check in Supabase → Authentication → Email that **Confirm email** is on.
 
+## Opening balances
+
+When a company starts using the system, open Staff & Setup → **Opening balances** and enter:
+- the start date
+- what customers still owed you and what you still owed suppliers, one line per invoice
+- SST and EPF/SOCSO/EIS/PCB still owing
+- paid-up share capital
+
+Opening cash and bank go in Company details, and money owed to directors goes in Director Loans as "Opening balance owed". Opening balances appear in aging, statements and the balance sheet, and can be paid as usual. They are not counted in profit & loss, tax or commission. Enter them before setting a lock date.
+
 ## Company activity (admin)
 
 **Company activity** in the menu shows when each company last added or changed a transaction. At 8am, 1pm and 5pm (Monday to Saturday) admins get a reminder listing companies with nothing new. At 8am that means nothing since the start of the previous working day; at 1pm and 5pm, nothing since midnight. The reminder shows in the app if it's open, and on your phone through the Claude scheduled task. Switch reminders off for a company that doesn't trade daily.
