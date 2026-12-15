@@ -182,3 +182,19 @@ Each company has a tier, set by the admin in **Staff & Setup → Companies & cus
 | 💎 Diamond | Platinum + priority team | 10 |
 
 Each tier has its own colour theme (top bar, buttons, badge), a dashboard greeting, and a welcome pop-up the first time a client opens the company each day. Bronze clients see a lock on Silver pages with an "Ask us to upgrade on WhatsApp" button; records are never deleted. Companies with no tier ("Not set") get every page and the normal orange look. The admin and demo accounts see every page, the selected company's theme, and no pop-up.
+
+## Stock add-on (draft)
+
+Turned on per company by the admin in **Staff & Setup → Membership → Stock: Off / Basic / Construction**. Off for every company until switched on.
+
+**Basic**
+- **Stock items**: brand, description, size, UOM, quantity (opening quantity + movements), optional photo, reorder level and unit cost.
+- **Stock movements**: + In / − Out / count adjustment, with date, reference and notes. Every change is listed.
+
+**Construction** (everything in Basic, plus)
+- **Fabrication**: a recipe says which items make one finished product (A + B + C + D → 1 unit). **Build** takes the components out of stock and adds the finished product.
+- **Projects & cutting**: per project, record the panel sheets ordered (e.g. 100 × ACP 1250 × 3560 mm, optionally taken out of stock). For each drawing, the panel sizes are read automatically from a **DXF** file (closed rectangles), pasted as a list, or typed. A PDF or photo can be attached. The fold/return on each side and the saw cut are added. The system then:
+  - works out a guillotine cutting plan, using earlier offcuts first, then new sheets;
+  - shows sheets ordered / used / left and the usable offcut balance across the whole project;
+  - shows a cutting plan picture for each drawing;
+  - warns on the dashboard when sheets are running low or short, so you remind the customer to place a new order before the next drawing.
