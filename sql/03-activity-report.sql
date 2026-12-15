@@ -3,8 +3,8 @@
 --
 -- It creates a report that a scheduled Claude task can read, and nobody else:
 -- the caller must send a secret report key in the "X-Report-Key" header.
--- The report shows only company names, when each last changed a transaction, and how many
--- changes today. It cannot read or change any records.
+-- The report shows only company names, when each last changed a transaction, how many
+-- changes today, and important dates that are due or overdue. It cannot read or change any records.
 --
 -- The last line shows the report key. Copy it into the Claude environment "accounting":
 --   Network secrets → host lkapftrwbwextflfysyv.supabase.co → header X-Report-Key → the key.
@@ -24,6 +24,7 @@ create or replace function public.gl_activity_report() returns jsonb
 declare
   hdr jsonb; k text;
   tx text[] := array['sale','pur','exp','loan','stat','pay','claim','appt','mem'];
+  today_myt date := (now() at time zone 'Asia/Kuala_Lumpur')::date;
   day0 bigint := (extract(epoch from (date_trunc('day', now() at time zone 'Asia/Kuala_Lumpur') at time zone 'Asia/Kuala_Lumpur')) * 1000)::bigint;
 begin
   begin hdr := nullif(current_setting('request.headers', true), '')::jsonb; exception when others then hdr := null; end;
@@ -40,13 +41,22 @@ begin
           'company', c.name,
           'reminders', not coalesce((c.perms ->> 'noRemind')::boolean, false),
           'last_update', to_char(to_timestamp(a.last_ms / 1000.0) at time zone 'Asia/Kuala_Lumpur', 'YYYY-MM-DD HH24:MI'),
-          'changes_today', a.today) as x
+          'changes_today', a.today,
+          'dates_due', coalesce(d.due, '[]'::jsonb)) as x
         from companies c
         left join lateral (
           select max((r.data ->> 'u')::bigint) as last_ms,
                  count(*) filter (where (r.data ->> 'u')::bigint >= day0) as today
           from recs r
           where r.co = c.name and r.t = any (tx) and r.data ->> 'u' ~ '^\d{10,15}$') a on true
+        left join lateral (
+          -- Important dates that are overdue or inside their reminder window
+          select jsonb_agg(jsonb_build_object('title', coalesce(nullif(i.data ->> 'title', ''), i.data ->> 'kind'),
+                   'due', i.data ->> 'date', 'days_left', (i.data ->> 'date')::date - today_myt) order by i.data ->> 'date') as due
+          from recs i
+          where i.co = c.name and i.t = 'idate' and coalesce((i.data ->> 'done')::boolean, false) = false
+            and i.data ->> 'date' ~ '^\d{4}-\d{2}-\d{2}$'
+            and (i.data ->> 'date')::date - today_myt <= coalesce(nullif(i.data ->> 'remind', '')::numeric, 30)) d on true
       ) s), '[]'::jsonb),
     'records_total', (select count(*) from recs));
 end $$;

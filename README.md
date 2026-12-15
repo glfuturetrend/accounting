@@ -42,6 +42,14 @@ When a company starts using the system, open Staff & Setup → **Opening balance
 
 Opening cash and bank go in Company details, and money owed to directors goes in Director Loans as "Opening balance owed". Opening balances appear in aging, statements and the balance sheet, and can be paid as usual. They are not counted in profit & loss, tax or commission. Enter them before setting a lock date.
 
+## Important dates
+
+Each company has an **Important dates** tab (licence and permit renewals, insurance, tenancy, SSM annual return, tax deadlines and so on). Clients see it in their own login too; view-only users can see the dates but not change them.
+
+- A date shows under **Needs attention** on the dashboard from its reminder window (default 30 days before). It is red when 7 days or less remain or it is overdue, and yellow before that.
+- **Done** marks a one-off date as handled. A repeating date (monthly, every 2/3/6 months, yearly) moves to its next due date.
+- The admin reminder at 8am, 1pm and 5pm also lists overdue and upcoming dates for every company. Re-run `sql/03-activity-report.sql` to turn this on, and `sql/02-upgrade.sql` so important dates are never blocked by the lock date.
+
 ## Company activity (admin)
 
 **Company activity** in the menu shows when each company last added or changed a transaction. At 8am, 1pm and 5pm (Monday to Saturday) admins get a reminder listing companies with nothing new. At 8am that means nothing since the start of the previous working day; at 1pm and 5pm, nothing since midnight. The reminder shows in the app if it's open, and on your phone through the Claude scheduled task. Switch reminders off for a company that doesn't trade daily.

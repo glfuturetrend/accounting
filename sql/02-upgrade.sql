@@ -36,7 +36,7 @@ create or replace function public.gl_rec_date(t text, d jsonb) returns text
     when t in ('pay','stat') then case when coalesce(d->>'month','') <> '' then left(d->>'month', 7) || '-31' end
     when t = 'leave' then nullif(d->>'from', '')
     when t = 'claim' then coalesce(nullif(d->>'date', ''), nullif(d->>'from', ''))
-    when t in ('cust','sup','staff','set','cp204') then null
+    when t in ('cust','sup','staff','set','cp204','idate','mem') then null
     else nullif(d->>'date', '') end $$;
 
 create or replace function public.gl_lock_of(c text) returns text

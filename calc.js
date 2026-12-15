@@ -165,7 +165,7 @@
     if (r.t === 'pay' || r.t === 'stat') return r.month ? String(r.month).slice(0, 7) + '-31' : '';
     if (r.t === 'leave') return String(r.from || '');
     if (r.t === 'claim') return String(r.date || r.from || '');
-    if (['cust', 'sup', 'staff', 'set', 'cp204'].includes(r.t)) return '';
+    if (['cust', 'sup', 'staff', 'set', 'cp204', 'idate', 'mem'].includes(r.t)) return '';
     return String(r.date || '');
   }
   const isLocked = (r, lockDate) => { const d = recDate(r); return !!(d && lockDate && /^\d{4}-\d{2}-\d{2}$/.test(lockDate) && d <= lockDate); };
