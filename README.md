@@ -168,3 +168,13 @@ Government rates live in `calc.js`. When one changes:
 - **Leave** is never below the Employment Act minimums: annual 8/12/16 and medical 14/18/22 days (under 2, 2–5, 5+ years), hospitalisation 60 days including medical days, maternity 98 days, paternity 7 days. Medical leave applies from the first day of work.
 - **e-Invoice**: the app produces the MyInvois JSON (UBL 2.1, version 1.0, unsigned) and checks the required details. It doesn't submit to LHDN, which needs MyInvois API credentials, usually through an e-Invoice service provider. Once LHDN validates an invoice, paste its UUID and long ID into the invoice, and the PDF will carry the QR code.
 - **Offline**: changes made without internet are kept in that browser and sent when it reconnects. Anything that can't be saved then is listed in Staff & Setup.
+
+## Packages (Starter / Business / Done for you)
+
+Each company has a package, set by the admin in **Staff & Setup → Companies & customer log-ins → Package**.
+
+- **Starter** (2 users): quotations, invoices, credit notes, purchases, expenses, recurring entries, director loans, important dates, P&L, balance sheet, aging and statements.
+- **Business** (5 users): everything in Starter plus payroll, EPF/SOCSO/PCB files, staff leave and the staff leave link, staff claims, staff letters and e-Invoice.
+- **Done for you**: same features as Business; our team keeps the books.
+
+Companies with no package chosen get everything (as before). On Starter, the Business pages show a lock and an "Ask us to upgrade on WhatsApp" button; records are never deleted. The admin and demo accounts always see every page. Adding a log-in beyond the package's user count asks for confirmation.
