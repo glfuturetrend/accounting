@@ -196,11 +196,11 @@
     const lv = (leaves || []).filter(l => l.staff === st.name && l.status === 'Approved' && String(l.from).startsWith(String(year)));
     const sumD = a => a.reduce((s, l) => s + num(l.days), 0);
     const tA = sumD(lv.filter(l => l.type === 'Annual')), tM = sumD(lv.filter(l => l.type === 'Medical')), tH = sumD(lv.filter(l => l.type === 'Hospitalisation')), cf = Math.min(5, num(st.cf));
-    const yS = year + '-01-01', yE = year + '-12-31', start = st.confirm || st.join || yS, from_ = start > yS ? start : yS;
+    const yS = year + '-01-01', yE = year + '-12-31', start = st.confirm || '', from_ = start > yS ? start : yS; // annual leave is earned only from the confirmation date
     let end = String(year) === td.slice(0, 4) ? td : yE; if (st.resign && st.resign < end) end = st.resign;
     const e = pd(addD(end, 1)), a = pd(from_);
-    const months = end < from_ ? 0 : Math.max(0, Math.min(12, (e.getFullYear() - a.getFullYear()) * 12 + (e.getMonth() - a.getMonth()) - (e.getDate() < a.getDate() ? 1 : 0)));
-    const confirmed = !!st.confirm && st.confirm <= td, earned = start > end ? 0 : Math.floor(al * months / 12 * 2) / 2, mlE = (st.join || yS) > end ? 0 : ml; // medical leave from the first day of work
+    const months = !start || end < from_ ? 0 : Math.max(0, Math.min(12, (e.getFullYear() - a.getFullYear()) * 12 + (e.getMonth() - a.getMonth()) - (e.getDate() < a.getDate() ? 1 : 0)));
+    const confirmed = !!st.confirm && st.confirm <= td, earned = !start || start > end ? 0 : Math.floor(al * months / 12 * 2) / 2, mlE = (st.join || yS) > end ? 0 : ml; // medical leave from the first day of work
     const status = st.resign && st.resign <= td ? 'Resigned ' + st.resign : !st.confirm ? 'No confirm date' : st.confirm > td ? 'Probation until ' + st.confirm : 'Confirmed';
     return { al, ml, raised, cf, tA, tM, tH, months, earned, mlE, status, confirmed, aBal: r2(earned + cf - tA), mBal: r2(mlE - tM),
       hBal: (st.join || yS) > end ? 0 : r2(LEAVE_MIN.hosp - tM - tH), unpaid: sumD(lv.filter(l => l.type === 'Unpaid')) };

@@ -95,7 +95,7 @@ async function load(){
  $('#who').textContent=(D.staff.name||'')+' · '+D.company;$('#yr').textContent='Balance '+y;
  $('#bA').textContent=b.aBal;$('#bAx').textContent=`earned ${b.earned}${b.cf?' + '+b.cf+' carried':''} · taken ${b.tA}`;
  $('#bM').textContent=b.mBal;$('#bMx').textContent=`${b.mlE} a year · taken ${b.tM}`;$('#bH').textContent=b.hBal;
- $('#stt').textContent=b.status.startsWith('Probation')?b.status+'. Annual leave is earned month by month from your confirmation date.':'Annual leave is earned month by month ('+b.al+' days a full year). Pending leave is not taken off until approved.';
+ $('#stt').textContent=b.status.startsWith('Probation')?b.status+'. Annual leave is earned month by month from your confirmation date.':b.status==='No confirm date'?'Annual leave starts from your confirmation date. Ask your employer if you have been confirmed.':'Annual leave is earned month by month ('+b.al+' days a full year). Pending leave is not taken off until approved.';
  const L=(D.leave||[]).slice().sort((p,q)=>String(q.from).localeCompare(p.from));
  $('#mine').innerHTML=L.length?L.map(l=>`<li><div><b>${esc(l.type)}</b> · ${esc(l.days)} day${+l.days===1?'':'s'}<br><span class="small mute">${esc(fmD(l.from))}${l.to&&l.to!==l.from?' – '+esc(fmD(l.to)):''}${l.reason?' · '+esc(l.reason):''}</span></div><div style="text-align:right"><span class="pill ${l.status==='Approved'?'g':l.status==='Rejected'?'r':'w'}">${esc(l.status)}</span>${l.status==='Pending'?`<br><button class="btn s" data-x="${esc(l.id)}" type="button" style="margin-top:4px">Withdraw</button>`:''}</div></li>`).join(''):'<li class="mute">No applications yet.</li>';
  $('#app').hidden=false;$('#bad').hidden=true}

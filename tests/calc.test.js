@@ -150,3 +150,13 @@ test('leave balance: earned monthly from confirmation, legal minimum, approved l
   assert.strictEqual(b.tA, 2); assert.strictEqual(b.aBal, 2);
   assert.strictEqual(b.mlE, 14); assert.strictEqual(b.mBal, 13);
 });
+
+test('annual leave only after confirmation: none without a confirmation date or while on probation', () => {
+  const lv = [];
+  const noConf = C.leaveBal({ name: 'Nazirah', join: '2026-03-01' }, lv, 2026, '2026-12-15');
+  assert.strictEqual(noConf.earned, 0); assert.strictEqual(noConf.months, 0); assert.strictEqual(noConf.mlE, 14); // medical still from day one
+  const prob = C.leaveBal({ name: 'N', join: '2026-03-01', confirm: '2027-01-01' }, lv, 2026, '2026-12-15');
+  assert.strictEqual(prob.earned, 0);
+  const conf = C.leaveBal({ name: 'N', join: '2026-03-01', confirm: '2026-09-01' }, lv, 2026, '2026-12-15');
+  assert.strictEqual(conf.months, 3); assert.strictEqual(conf.earned, 3); // 12 × 3/12
+});
