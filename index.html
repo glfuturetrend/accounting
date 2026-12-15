@@ -923,7 +923,7 @@ function ltrVals(st){const cd=sets().ltr||{},sv=st.ltr||{},prob=sv.prob||cd.prob
   confirm:sv.confirm||st.confirm||addMon(st.join,prob),csalary:sv.csalary||'',allow:sv.allow||'',report:sv.report||'',
   hours:sv.hours||cd.hours||'Monday to Friday, 9.00 am to 6.00 pm, with a one-hour lunch break',place:sv.place||cd.place||'',
   npro:sv.npro||cd.npro||'2 weeks',nconf:sv.nconf||cd.nconf||'1 month',payday:sv.payday||cd.payday||'7th',
-  signer:sv.signer||cd.signer||'',stitle:sv.stitle||cd.stitle||'Director'}}
+  signer:sv.signer||cd.signer||'',stitle:sv.stitle||cd.stitle||'Director',al:sv.al||String(lawAL(st)),ml:sv.ml||String(lawML(st))}}
 V.letters=()=>{const list=L('staff').filter(x=>!x.resign).sort((a,b)=>String(a.name).localeCompare(b.name));
  if(!list.length)return head('New staff letters','',false)+'<div class="card"><p class="mute">Add the staff member first in <a href="#setup">Staff &amp; Setup</a>, then come back here to print the Appointment Letter and Confirmation Letter.</p></div>';
  const st=list.find(x=>x.id===LTRS)||list[0];LTRS=st.id;const v=ltrVals(st),ro=myRole(co)==='viewer';
@@ -938,29 +938,31 @@ V.letters=()=>{const list=L('staff').filter(x=>!x.resign).sort((a,b)=>String(a.n
  ${F('salary','Basic salary during probation (RM / month)','number')}${F('allow','Allowances (optional, e.g. Transport RM200)')}
  ${F('report','Reports to (optional)')}${F('place','Place of work (blank = company address)')}
  ${F('hours','Working days &amp; hours','ta',true)}
+ ${F('al','Annual leave (days a year, after confirmation)','number')}${F('ml','Medical leave (days a year)','number')}
  ${F('payday','Salary paid by (day of next month)')}${F('npro','Notice during probation')}${F('nconf','Notice after confirmation')}
  <div class="f full" style="margin-top:6px"><b>Confirmation</b></div>
  ${F('confirm','Confirmation date','date')}${F('csalary','New basic salary from confirmation (blank = no change)','number')}
  <div class="f full" style="margin-top:6px"><b>Signed for the company by</b></div>
  ${F('signer','Name')}${F('stitle','Title')}
  <div class="f full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" type="button" data-a="ltrapp">Appointment Letter PDF</button><button class="btn p" type="button" data-a="ltrcon">Confirmation Letter PDF</button>${ro?'':'<button class="btn" type="button" data-a="ltrsave">Save details</button>'}</div>
- <p class="note f full" style="margin:0">${ro?'Letters you print download to your device (only the company’s editors can store them in the system).':'Every letter you print is also <b>saved in the system</b> (list below).'} Annual leave in the letters: ${lawAL(st)} days a year (from confirmation), medical leave ${lawML(st)} days — taken from this staff member’s leave settings. Details you type here are saved with the staff record${ro?'':' when you press Save or print'}. Please have the letter checked before signing.</p>
+ <p class="note f full" style="margin:0">${ro?'Letters you print download to your device (only the company’s editors can store them in the system).':'Every letter you print is also <b>saved in the system</b> (list below).'} Annual and medical leave are filled in from this staff member’s leave settings — change them above if this letter should say something different. Details you type here are saved with the staff record${ro?'':' when you press Save or print'}. Please have the letter checked before signing.</p>
  </form></div>${ltrList(ro)}`};
 function ltrList(ro){const rows=L('ltr').sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
  return `<div class="card" style="margin-top:14px"><b>Saved letters</b><p class="note" style="margin-top:2px">${rows.length?'Every printed letter is kept here. When the staff member has signed, upload the signed copy so it is stored too.':'No letters saved yet. Print an Appointment or Confirmation Letter above and it will be kept here.'}</p>${rows.length?`<div class="tw"><table><thead><tr><th>Printed</th><th>Staff</th><th>Letter</th><th>Letter date</th><th>By</th><th>Signed copy</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.at)}</td><td>${esc(r.staff)}</td><td>${esc(r.kind)}</td><td>${esc(ldate(r.ldate))}</td><td>${esc(r.by)}</td>
  <td>${r.signed?`<button class="btn s" type="button" data-a="ltrdls" data-i="${esc(r.id)}">Signed copy</button>`:(ro?'<span class="mute">—</span>':`<label class="btn s" style="cursor:pointer">Upload signed<input type="file" class="ltrsign" data-id="${esc(r.id)}" accept="application/pdf,image/png,image/jpeg" hidden></label>`)}</td>
  <td><div class="rowa"><button class="btn s" type="button" data-a="ltrdl" data-i="${esc(r.id)}">Download</button>${ro?'':`<button class="btn s" type="button" data-a="ltrdel" data-i="${esc(r.id)}">Delete</button>`}</div></td></tr>`).join('')}</tbody></table></div>`:''}</div>`}
-function ltrRead(){const f=$('#ltrf'),o={};['date','addr','pos','salary','join','prob','confirm','csalary','allow','report','hours','place','npro','nconf','payday','signer','stitle'].forEach(k=>o[k]=f.elements[k]?f.elements[k].value.trim():'');return o}
+function ltrRead(){const f=$('#ltrf'),o={};['date','addr','pos','salary','join','prob','confirm','csalary','allow','report','hours','place','npro','nconf','payday','signer','stitle','al','ml'].forEach(k=>o[k]=f.elements[k]?f.elements[k].value.trim():'');return o}
 async function ltrSave(st,o,quiet){if(myRole(co)==='viewer')return;try{await put(Object.assign({},st,{ltr:o}));const cs=sets();const cd={prob:o.prob,hours:o.hours,place:o.place,npro:o.npro,nconf:o.nconf,payday:o.payday,signer:o.signer,stitle:o.stitle};
  if(JSON.stringify(cs.ltr||{})!==JSON.stringify(cd))await put(Object.assign({},cs,{t:'set',co,id:cs.id||('set-'+uid()),ltr:cd}));if(!quiet)toast('Saved')}catch(x){toast(x.message)}}
 async function ltrPdf(kind){const st=byId(LTRS);if(!st)return;const o=ltrRead();if(kind==='app'&&(!o.join||!num(o.salary)))return toast('Please fill in the start date and basic salary');if(kind==='con'&&!o.confirm)return toast('Please fill in the confirmation date');
- await ltrSave(st,o,true);const S=sets(),nm=st.name||'',al=lawAL(st),ml=lawML(st),loc=st.cat==='Local',rm=v=>'RM '+fm(num(v));
+ await ltrSave(st,o,true);const S=sets(),nm=st.name||'',al=num(o.al)||lawAL(st),ml=num(o.ml)||lawML(st),flat=v=>String(v||'').split(/\s*\n\s*/).map(x=>x.replace(/,\s*$/,'')).filter(Boolean).join(', '),loc=st.cat==='Local',rm=v=>'RM '+fm(num(v));
  const title=kind==='app'?'LETTER OF APPOINTMENT':'CONFIRMATION OF EMPLOYMENT';
  MKSIGN=true;MKOUT={};try{await mk((kind==='app'?'Appointment Letter ':'Confirmation Letter ')+nm,title,[['Date',ldate(o.date)]],(d,y)=>{
   const X=14,TW=182;let n=0;
   const brk=h=>{if(y+h>268){d.addPage();y=20}};
   const P=(t,o2)=>{o2=o2||{};d.setFont('helvetica',o2.b?'bold':'normal');d.setFontSize(o2.fs||10);const ls=d.splitTextToSize(t,TW-(o2.ind||0));ls.forEach(l=>{brk(5);d.text(l,X+(o2.ind||0),y);y+=4.8});y+=o2.gap!=null?o2.gap:2.2};
-  const C=(h,t)=>{n++;brk(14);d.setFont('helvetica','bold');d.setFontSize(10);d.text(n+'.  '+h,X,y);y+=5;P(t,{ind:6})};
+  const C=(h,t)=>{n++;brk(14);d.setFont('helvetica','bold');d.setFontSize(10);d.text(n+'.  '+h,X,y);y+=5;if(t)P(t,{ind:6})};
+  const KV=(rows,note)=>{rows.filter(r=>r&&r[1]).forEach(([k,v])=>{d.setFontSize(10);const ls=d.splitTextToSize(String(v),TW-52);brk(ls.length*4.8+1);d.setFont('helvetica','bold');d.text(k,X+6,y);d.setFont('helvetica','normal');d.text(':',X+48,y);ls.forEach((l,i)=>d.text(l,X+52,y+i*4.8));y+=ls.length*4.8+1.2});y+=1.2;if(note)P(note,{ind:6})};
   P('PRIVATE & CONFIDENTIAL',{b:true,fs:9,gap:3});
   P(nm,{b:true,gap:0});if(st.nric)P('NRIC / Passport: '+st.nric,{gap:0});if(o.addr)P(o.addr,{gap:0});y+=4;
   P('Dear '+nm+',',{gap:3});
@@ -970,9 +972,9 @@ async function ltrPdf(kind){const st=byId(LTRS);if(!st)return;const o=ltrRead();
    C('Position','You are appointed as '+(o.pos||'staff')+(o.report?', reporting to '+o.report:'')+'. You will carry out the duties given to you by the Company from time to time.');
    C('Commencement date','Your employment starts on '+ldate(o.join)+'.');
    C('Probation','You will be on probation for '+num(o.prob)+' month'+(num(o.prob)===1?'':'s')+' from your start date'+(o.join&&num(o.prob)?' (until '+ldate(addMon(o.join,o.prob))+')':'')+'. The Company may extend the probation period. Your appointment will be confirmed in writing when you complete probation satisfactorily.');
-   C('Salary','Your basic salary is '+rm(o.salary)+' per month'+(o.allow?', plus '+o.allow:'')+'. Salary is paid by the '+o.payday+' day of the following month, after statutory deductions.');
-   C('Working hours',o.hours+'. Place of work: '+(o.place||S.addr||'the Company’s office')+'. You may be asked to work overtime when needed, paid according to the Employment Act 1955.');
-   C('Leave','Annual leave: '+al+' working days a year, given after confirmation and pro-rated for the year. Medical leave: '+ml+' days a year with a valid medical certificate, plus up to 60 days of hospitalisation leave. Public holidays: as gazetted, at least 11 days a year. Maternity and paternity leave are given as provided under the Employment Act 1955.');
+   C('Salary');KV([['Basic salary',rm(o.salary)+' per month'],['Allowances',o.allow],['Payment','By the '+o.payday+' day of the following month, after statutory deductions']]);
+   C('Working hours and place of work');KV([['Working days & hours',flat(o.hours).replace(/\.$/,'')],['Place of work',flat(o.place||S.addr)||'The Company’s office']],'You may be asked to work overtime when needed; overtime is paid according to the Employment Act 1955.');
+   C('Leave entitlement');KV([['Annual Leave',al+' working days a year — given after confirmation, pro-rated for the year'],['Medical Leave',ml+' days a year, with a valid medical certificate'],['Hospitalisation Leave','Up to 60 days a year, when hospitalisation is certified by a doctor'],['Public Holidays','As gazetted — at least 11 paid public holidays a year'],['Maternity Leave','98 days, as provided under the Employment Act 1955'],['Paternity Leave','7 days, as provided under the Employment Act 1955']]);
    if(loc)C('Statutory contributions','The Company and you will contribute to EPF (KWSP), SOCSO (PERKESO) and EIS (SIP) at the rates required by law. Monthly tax deduction (PCB) will be made where applicable.');
    else C('Statutory contributions','The Company will make the contributions required by law for foreign workers, including SOCSO (PERKESO) where applicable. Monthly tax deduction (PCB) will be made where applicable.');
    C('Termination','During probation, either party may end this employment by giving '+o.npro+' written notice or salary in lieu of notice. After confirmation, the notice period is '+o.nconf+' or salary in lieu of notice. The Company may end your employment without notice for misconduct, after due inquiry.');
@@ -983,7 +985,7 @@ async function ltrPdf(kind){const st=byId(LTRS);if(!st)return;const o=ltrRead();
    P('RE: CONFIRMATION OF EMPLOYMENT'+(o.pos?' — '+o.pos.toUpperCase():''),{b:true,gap:3});
    P('We are pleased to inform you that you have completed your probation period satisfactorily. Your employment as '+(o.pos||'staff')+' with '+co+' is confirmed with effect from '+ldate(o.confirm)+'.',{gap:4});
    C('Salary',num(o.csalary)?'Your basic salary is revised to '+rm(o.csalary)+' per month with effect from '+ldate(o.confirm)+'.':'Your basic salary remains at '+rm(o.salary||st.salary)+' per month.');
-   C('Annual leave','From your confirmation date you are entitled to '+al+' working days of annual leave a year, pro-rated for the current year.');
+   C('Leave entitlement from confirmation');KV([['Annual Leave',al+' working days a year (pro-rated for the current year)'],['Medical Leave',ml+' days a year, with a valid medical certificate']]);
    C('Notice period','From confirmation, either party may end the employment by giving '+o.nconf+' written notice or salary in lieu of notice.');
    C('Other terms','All other terms and conditions in your Letter of Appointment remain unchanged.');
    P('Congratulations, and thank you for your contribution. We look forward to your continued commitment to the Company.',{gap:3});
