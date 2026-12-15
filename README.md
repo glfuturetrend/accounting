@@ -109,6 +109,8 @@ Menu → New Staff Letters. Pick a staff member, check the details (most are fil
 
 Every printed letter is also saved in the system (stored with the receipt files) and listed under **Saved letters** on the same page, with who printed it and when. Download it again any time, and upload the signed copy once the staff member has signed. View-only log-ins can print letters but not store them.
 
+**Contract stamping reminder.** Employment contracts must be stamped at LHDN (MyTax e-Duti Setem) within 30 days. For each staff member who joined in the last 90 days, the dashboard reminds you until the stamped date is filled in (orange, red in the last 7 days and when late). Mark it on the New Staff Letters page or in the staff record ("Employment contract stamped on"). Staff who joined more than 90 days ago are not flagged.
+
 ## Demo accounts
 
 A demo login sees every screen an admin sees (tax, Form E/EA, company activity, lock dates, opening balances) but starts with no data. It can create its own sample companies and only ever sees those. It never sees real companies, customer log-ins or other demo accounts.
