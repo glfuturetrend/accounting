@@ -23,7 +23,7 @@ create or replace function public.gl_activity_report() returns jsonb
   language plpgsql stable security definer set search_path = public as $$
 declare
   hdr jsonb; k text;
-  tx text[] := array['sale','pur','exp','loan','stat','pay','claim','appt'];
+  tx text[] := array['sale','pur','exp','loan','stat','pay','claim','appt','mem'];
   day0 bigint := (extract(epoch from (date_trunc('day', now() at time zone 'Asia/Kuala_Lumpur') at time zone 'Asia/Kuala_Lumpur')) * 1000)::bigint;
 begin
   begin hdr := nullif(current_setting('request.headers', true), '')::jsonb; exception when others then hdr := null; end;
