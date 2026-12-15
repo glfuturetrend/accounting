@@ -133,6 +133,9 @@ Needs SQL steps 1, 2 and 3 re-run (in that order) after this update. Demo compan
 ## Recurring entries
 Press **Repeat** next to an expense or a sales invoice to repeat it every month, every 3 or 6 months, or every year, with an optional stop date. **Recurring entries** lists them. When a date comes, the dashboard shows a reminder; press **Create now** (or **Create all due**) and the entries are made with new numbers. Missed dates are caught up. Nothing is created without pressing the button. Repeated sales invoices start unpaid. The day of the month is kept: the 31st becomes the last day in shorter months.
 
+## Invoice sent to customer
+Sales Invoice has a **Sent to customer** column with two ticks, **Email** and **WhatsApp**. Press one after sending the invoice; it saves today's date (press again to untick). The dates can also be changed in the invoice form. A note above the list counts invoices in the period not yet sent.
+
 ## Quotations
 **Quotation** (before Sales Invoice) makes a quotation with a "valid until" date (default 30 days) and a status: Draft, Sent, Accepted, Rejected or Invoiced. **Make invoice** opens a new sales invoice with the same customer, items and SST. When that invoice is saved, the quotation is marked Invoiced with the invoice number. Quotations do not affect the accounts.
 
