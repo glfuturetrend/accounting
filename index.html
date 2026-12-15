@@ -703,7 +703,7 @@ function listView(title,t,rows,cols,extra='',newLabel){CUR={cols,rows,title};ret
 /* ---------- views ---------- */
 const V={};
 function taxCard(){const s=sets();if(s.ctype!=='SDN BHD')return '';const c=taxCal();
- if(!c)return `<div class="card" style="margin-bottom:14px"><b>Corporate tax calendar (CP204)</b><p class="mute" style="margin:6px 0 0">Set the <b>financial year end</b> in ${go('setup','','Staff &amp; Setup')} to get CP204, instalment, CP204A and Form e-C reminders.</p></div>`;
+ if(!c)return `<div class="card" style="margin-bottom:14px"><b>Corporate tax calendar (CP204)</b><p class="mute" style="margin:6px 0 0">Set the <b>financial year end</b> in ${go('setup','','Staff & Setup')} to get CP204, instalment, CP204A and Form e-C reminders.</p></div>`;
  const t=today(),show=c.tasks.filter(x=>x.rec?x.due>=addD(t,-45):(x.due<=addD(t,120)&&(x.opt?x.due>=t:true)));
  const st=x=>x.rec?`<span class="pill g">Done ${esc(x.rec.done||'')}</span>`:x.opt?(t>=x.from&&t<=x.due?'<span class="pill w">Open now</span>':'<span class="pill">Upcoming</span>'):x.due<t?'<span class="pill r">Overdue</span>':diff(t,x.due)<=(x.win||30)?'<span class="pill w">Due soon</span>':'<span class="pill">Upcoming</span>';
  return `<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><b>Corporate tax calendar (CP204)</b><span class="mute">Financial year ${fmD(c.start)} – ${fmD(c.end)}${c.amt?' · estimate '+RM(c.amt)+' ('+RM(r2(c.amt/12))+'/month)':''}</span></div>`
