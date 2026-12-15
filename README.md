@@ -107,6 +107,8 @@ Every page also carries the GL FUTURE TREND logo as a faint watermark in the cen
 
 Menu → New Staff Letters. Pick a staff member, check the details (most are filled from the staff record), then print the Appointment Letter or the Confirmation Letter. Address, salary after confirmation and similar details are saved with the staff record; working hours, notice periods and the signatory are remembered for the company. Annual and medical leave in the letters come from the staff member's leave settings. Have the wording checked before use.
 
+Every printed letter is also saved in the system (stored with the receipt files) and listed under **Saved letters** on the same page, with who printed it and when. Download it again any time, and upload the signed copy once the staff member has signed. View-only log-ins can print letters but not store them.
+
 ## Demo accounts
 
 A demo login sees every screen an admin sees (tax, Form E/EA, company activity, lock dates, opening balances) but starts with no data. It can create its own sample companies and only ever sees those. It never sees real companies, customer log-ins or other demo accounts.
