@@ -96,6 +96,9 @@ begin
   return new;
 end $$;
 
+-- Internal helpers: only the trigger uses them (it runs as the owner), so nobody may call them directly.
+revoke execute on function public.gl_rec_date(text, jsonb), public.gl_lock_of(text) from public, anon, authenticated;
+
 drop trigger if exists gl_recs_guard on public.recs;
 create trigger gl_recs_guard before insert or update or delete on public.recs
   for each row execute function public.gl_recs_guard();
