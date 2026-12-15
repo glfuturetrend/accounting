@@ -125,6 +125,9 @@ To add one: Staff & Setup → Companies & customer log-ins → Demo accounts →
 
 Needs SQL steps 1, 2 and 3 re-run (in that order) after this update. Demo companies are left out of the company activity report.
 
+## EPF / SOCSO / PCB files
+**EPF / SOCSO / PCB files** (after Payroll) turns one month's payroll into three contribution lists: EPF (KWSP Borang A), SOCSO + EIS (PERKESO Borang 8A) and PCB / MTD (LHDN CP39). Each has a PDF to check and keep, and a CSV to copy into the agency portal. The due date (the 15th of the next month) is shown. Staff with a missing NRIC, EPF member number or income tax number are flagged. The employer EPF, SOCSO and tax (E) numbers come from Staff & Setup, and the staff EPF member number from the staff record. The portals change their upload templates from time to time, so compare the CSV columns with the portal's own sample file before uploading.
+
 ## Quotations
 **Quotation** (before Sales Invoice) makes a quotation with a "valid until" date (default 30 days) and a status: Draft, Sent, Accepted, Rejected or Invoiced. **Make invoice** opens a new sales invoice with the same customer, items and SST. When that invoice is saved, the quotation is marked Invoiced with the invoice number. Quotations do not affect the accounts.
 
