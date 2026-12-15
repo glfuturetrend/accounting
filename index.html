@@ -23,6 +23,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .sthumb{width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block;background:var(--soft)}.sthumb.none{display:grid;place-items:center;color:var(--mute)}
 .navadm{margin-top:10px;padding:6px;border-radius:10px;background:color-mix(in srgb,var(--acc) 7%,transparent);border:1px dashed color-mix(in srgb,var(--acc) 45%,transparent)}.navh{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--acc);padding:4px 10px 6px}
+.susoff{opacity:.4;cursor:not-allowed!important}
+.card.susb{border:2px solid #f0b429;background:light-dark(#fffaeb,#2a2410);margin-bottom:16px}.susb.full{max-width:640px}
 #tierb{margin-left:10px;font-size:12px;letter-spacing:.06em;padding:3px 10px;border-radius:999px;border:1px solid var(--tierhi);color:var(--tierhi);white-space:nowrap}
 .tier-diamond #tierb{background:linear-gradient(90deg,rgba(106,61,240,.35),rgba(0,184,212,.3));color:#fff}
 .tierhello{text-align:center;display:grid;gap:8px;justify-items:center;padding:6px 4px}.tierhello .medal{font-size:54px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}.tierhello .tl{margin:0;font-size:12px;letter-spacing:.18em;font-weight:700;color:var(--acc)}.tierhello h3{margin:0}.tierhello ul{list-style:none;padding:0;margin:4px 0 8px;text-align:left;display:grid;gap:4px}.tierhello .btn{min-width:160px}
@@ -261,13 +263,13 @@ let from=new Date().getFullYear()+'-01-01',to=today();
 /* ---------- store (Supabase) ---------- */
 const CFG=window.GL_CONFIG||{};
 const sb=(window.supabase&&CFG.supabaseUrl&&CFG.supabaseAnonKey&&!/YOUR-/.test(CFG.supabaseUrl+CFG.supabaseAnonKey))?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey):null;
-let ME=null,chan=null,COMP=[],ACC=[],SUS=[],DEMOS=[],ADMIN=false,DEMO=false,inApp=false;
+let ME=null,chan=null,COMP=[],ACC=[],SUS=[],DEMOS=[],ADMIN=false,DEMO=false,inApp=false,SUSP=false;
 // BOSS = sees the admin screens: real admins, and demo accounts (inside their own sandbox; the database limits what they reach).
 const BOSS=()=>ADMIN||DEMO;let META_OK=false;
 function setStatus(m){$('#st').textContent=m||''}
 const toRow=r=>{const d=clean(r);const id=d.id;delete d.id;return {id,co:d.co,t:d.t,data:d}};
 const fromRow=x=>Object.assign({},x.data||{},{id:x.id,co:x.co,t:x.t});
-const myRole=c=>ADMIN||(DEMO&&(COMP.find(x=>x.name===c)||{}).demo_owner)?'editor':((ACC.find(a=>a.company===c&&a.email===(ME&&ME.email||'').toLowerCase())||{}).role||'viewer');
+const myRole=c=>SUSP?'viewer':ADMIN||(DEMO&&(COMP.find(x=>x.name===c)||{}).demo_owner)?'editor':((ACC.find(a=>a.company===c&&a.email===(ME&&ME.email||'').toLowerCase())||{}).role||'viewer');
 async function loadMeta(){
  const {data:ad}=await sb.from('admins').select('email');ADMIN=(ad||[]).some(x=>String(x.email||'').toLowerCase()===myEmail()); // must match my own email, not just any row
  const dm=await sb.from('demos').select('email');DEMOS=dm.error?[]:(dm.data||[]);DEMO=!ADMIN&&DEMOS.some(x=>String(x.email||'').toLowerCase()===myEmail());
@@ -275,9 +277,10 @@ async function loadMeta(){
  const {data:ac}=await sb.from('company_access').select('email,company,role').order('company');ACC=ac||[];
  const {data:sp,error:se}=await sb.from('suspended').select('email,reason,since');SUS=se?[]:(sp||[]);META_OK=true}
 const myEmail=()=>String(ME&&ME.email||'').toLowerCase();
+const SUS_OK=['go','close','suslang','signout','edit','hist','audit','attview','taskgo','pendgo','stkprj','stkprjx','stklay'],SUS_MSG={en:'view only. Chat with us on WhatsApp to restore it.',zh:'仅可查看。请通过 WhatsApp 联系我们恢复。',ms:'lihat sahaja. Hubungi kami di WhatsApp untuk memulihkannya.'};
 const isSus=em=>SUS.some(x=>String(x.email).toLowerCase()===String(em).toLowerCase());
 async function loadAll(){setStatus('Loading…');await loadMeta();
- if(!ADMIN&&isSus(myEmail())){R=[];COMP=[];$('#nav').innerHTML='';$('#co').hidden=true;setStatus('');$('#main').innerHTML='<div class="card" style="max-width:560px"><h1 style="font-size:26px">Account suspended</h1><p class="mute">Access for '+esc(myEmail())+' is on hold. Please contact GL FUTURE TREND ENTERPRISE at 010-356 8678 or zacgoh.glft@gmail.com to restore it.</p></div>';return}
+ SUSP=!ADMIN&&isSus(myEmail());
  // Company settings for every company (small), then only the selected company's records.
  R=(await fetchRecs(q=>q.eq('t','set'))).map(fromRow);LOADED.clear();
  if(cos().length&&!cos().includes(co))co=cos()[0];
@@ -322,7 +325,7 @@ function lockErr(old,rec){const lk=lockOf((rec||old).co);if(!lk)return '';const 
  const op=old.pays||[],np=rec.pays||[];if(np.length<op.length||op.some((p,i)=>JSON.stringify(p)!==JSON.stringify(np[i]))||np.slice(op.length).some(p=>!(String(p.d||'')>lk)))return msg+' New payments must be dated after the lock date.';
  if((old.paidDate||'')!==(rec.paidDate||'')&&(String(old.paidDate||'9')<=lk||String(rec.paidDate||'9')<=lk))return msg+' The payment date must be after the lock date.';
  if((old.paidIn||'')!==(rec.paidIn||'')&&(String(old.paidIn||'9999-99')+'-31'<=lk||String(rec.paidIn||'9999-99')+'-31'<=lk))return msg;return ''}
-async function put(rec,o){o=o||{};rec=clean(rec);if(!rec.id)rec.id=uid();
+async function put(rec,o){o=o||{};if(SUSP){toast('Your account is paused — view only. Chat with us on WhatsApp to restore it.');throw new Error('paused')}rec=clean(rec);if(!rec.id)rec.id=uid();
  if(rec.t!=='set'){const le=lockErr(byId(rec.id),rec);if(le){toast(le);const e=new Error(le);e.locked=true;throw e}}
  else{const old=byId(rec.id)||{};if((old.lockdt||'')!==(rec.lockdt||'')&&!BOSS()){toast('Only an admin can change the lock date');throw new Error('lock')}}
  rec.u=Date.now();
@@ -389,10 +392,10 @@ const upLink=()=>'https://wa.me/'+WA_NUM+'?text='+encodeURIComponent('Hi GL Futu
 function upView(k){return head((VIEWS.find(v=>v[0]===k)||[k,k])[1],'',false)+`<div class="card" style="max-width:620px;border-left:4px solid var(--acc)"><h2 style="margin-top:0">🔒 Part of Silver and above</h2><p class="mute">${esc(co)} is a <b>${esc(planName(co))}</b> member. Upgrade to Silver (RM 89 / month) or higher to unlock:</p><ul style="margin:6px 0 12px 18px;line-height:1.8">${BIZV.map(x=>`<li>${esc(BIZN[x])}</li>`).join('')}<li>Up to 5 users</li></ul><a class="wabtn" href="${upLink()}" target="_blank" rel="noopener">${WA_ICON} Ask us to upgrade on WhatsApp</a><p class="note">Your records stay as they are. Once upgraded, these pages open straight away.</p></div>`}
 function tierApply(){const p=planOf(co),t=TIER[p],b=document.body;Object.keys(TIER).forEach(k=>b.classList.toggle('tier-'+k,k===p));b.style.setProperty('--acc',t?t.acc:'#ff4f00');b.style.setProperty('--tierhi',t?t.hi:'#ff4f00');const top=$('#top');if(top)top.style.background=t?t.top:'';
  let bd=$('#tierb');if(!bd){bd=document.createElement('span');bd.id='tierb';const bn=$('#bname');bn&&bn.after(bd)}bd.innerHTML=t?`${t.ic} <b>${esc(planName(co).toUpperCase())}</b>`:'';bd.hidden=!t;
- if(t&&!BOSS()&&META_OK){const k='gl.tierhi.'+co;if(ls.get(k)!==today()){ls.set(k,today());tierHello(p)}}}
+ if(t&&!BOSS()&&!SUSP&&META_OK){const k='gl.tierhi.'+co;if(ls.get(k)!==today()){ls.set(k,today());tierHello(p)}}}
 function tierHello(p){const t=TIER[p];if(!t||F)return;const h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';F={t:'confirm',fn:null};
  $('#mf').innerHTML=`<div class="tierhello tier-${p}"><div class="medal">${t.ic}</div><p class="tl">${esc(planName(co).toUpperCase())} MEMBER</p><h3>${g}, ${esc(co)}!</h3><p class="mute">${esc(t.msg)}</p><ul>${t.perks.map(x=>`<li>✓ ${esc(x)}</li>`).join('')}</ul><button type="button" class="btn p" data-a="close">Let’s go</button>${p==='bronze'?`<p class="note">Have staff? <a href="${upLink()}" target="_blank" rel="noopener">Silver adds payroll, leave and e-Invoice</a>.</p>`:''}</div>`;$('#modal').hidden=false}
-const perm=k=>BOSS()||!!(((COMP.find(x=>x.name===co)||{}).perms)||{})[k];
+const perm=k=>!SUSP&&BOSS()||!SUSP&&!!(((COMP.find(x=>x.name===co)||{}).perms)||{})[k];
 const apptOK=c=>!!(COMP.find(x=>x.name===(c||co))||{}).appt;
 const isSvc=()=>{const b=sets().biz;return b?b==='Services':apptOK()};
 /* ---------- members (companies with appointments on) ---------- */
@@ -1280,7 +1283,7 @@ let ADMT='co',ADMI=null;
 function adminPanel(){
  const rows=COMP.map((c,i)=>Object.assign({},c,{i}));
  const emails=[...new Set(ACC.map(a=>String(a.email).toLowerCase()))].sort().map(e=>({e,cos:ACC.filter(a=>String(a.email).toLowerCase()===e).map(a=>a.company+' ('+a.role+')').join(', '),s:SUS.find(x=>String(x.email).toLowerCase()===e)}));
- const accTbl=`<p class="note">Suspend a customer who hasn’t paid: they are blocked from every company at once and see an “Account suspended” message. Their records are kept. Reactivate any time.</p>`+tbl([{h:'Email',v:r=>r.e},{h:'Companies',v:r=>r.cos},{h:'Status',v:r=>r.s?'Suspended':'Active',x:r=>r.s?`<span class="pill r">Suspended</span> <span class="mute" style="font-size:12px">since ${esc(String(r.s.since||'').slice(0,10))}${r.s.reason?' · '+esc(r.s.reason):''}</span>`:'<span class="pill g">Active</span>'},{h:'',v:()=>'',x:r=>`<div class="rowa">${r.s?`<button class="btn s" data-a="unsus" data-e="${esc(r.e)}">Reactivate</button>`:`<button class="btn s" data-a="sus" data-e="${esc(r.e)}">Suspend</button>`}</div>`}],emails,{empty:'No customer log-ins yet.'});
+ const accTbl=`<p class="note">Suspend a customer who hasn’t paid: they can still sign in and look at their records, but cannot add, change, download or send anything, and they see a friendly “account paused” message with a WhatsApp button. Their records are kept. Reactivate any time.</p>`+tbl([{h:'Email',v:r=>r.e},{h:'Companies',v:r=>r.cos},{h:'Status',v:r=>r.s?'Suspended':'Active',x:r=>r.s?`<span class="pill r">Suspended</span> <span class="mute" style="font-size:12px">since ${esc(String(r.s.since||'').slice(0,10))}${r.s.reason?' · '+esc(r.s.reason):''}</span>`:'<span class="pill g">Active</span>'},{h:'',v:()=>'',x:r=>`<div class="rowa">${r.s?`<button class="btn s" data-a="unsus" data-e="${esc(r.e)}">Reactivate</button>`:`<button class="btn s" data-a="sus" data-e="${esc(r.e)}">Suspend</button>`}</div>`}],emails,{empty:'No customer log-ins yet.'});
  const demoTbl=!ADMIN?'':`<p class="note">A demo account gets every admin screen, but starts empty and sees only the companies it creates itself — never your real companies or customers. Use it to show the system to prospects or to train staff. The email must first register on the sign-in page.</p><div class="card" style="margin-bottom:10px"><div class="fg"><label class="f"><span>Demo login email</span><input id="ndemo" type="email" placeholder="demo@yourcompany.com"></label><div class="f" style="align-self:end"><button class="btn p" data-a="adddemo">Make demo account</button></div></div></div>`+tbl([{h:'Email',v:r=>r.email},{h:'Sandbox companies',v:r=>COMP.filter(c=>String(c.demo_owner||'').toLowerCase()===String(r.email).toLowerCase()).map(c=>c.name).join(', ')||'none yet'},{h:'',v:()=>'',x:r=>`<button class="btn s" data-a="deldemo" data-e="${esc(r.email)}">Remove</button>`}],DEMOS,{empty:'No demo accounts yet.'});
  const tabs=[['co','Companies'],['acc','Suspend / reactivate'],...(ADMIN?[['demo','Demo accounts']]:[])];
  const bar=`<div class="rowa" style="justify-content:flex-start;gap:6px;margin:4px 0 14px">${tabs.map(([k,l])=>`<button class="btn ${ADMT===k?'p':''}" data-a="admtab" data-k="${k}">${l}</button>`).join('')}</div>`;
@@ -1301,7 +1304,7 @@ function admBox(i){const c=COMP[i];if(!c)return;ADMI=i;F={t:'admco'};const pm=c.
  <label class="f"><span>Appointments &amp; online booking</span><select name="appt"><option value="0">Off</option><option value="1" ${c.appt?'selected':''}>On</option></select></label></div>
  <div class="f full" style="margin-top:8px"><span>The client can</span><div style="display:grid;gap:6px;margin-top:4px">${[['pdf','Download PDFs',pm.pdf],['wa','Send by WhatsApp',pm.wa],['mail','Send by email',pm.mail],['brand','Show the GL Future Trend logo in the PDF footer',!pm.nobrand]].map(([k,l,on])=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="${k}" ${on?'checked':''} style="width:auto"> ${l}</label>`).join('')}</div></div>
  <h4 style="margin:14px 0 6px">Who can sign in <small class="mute">${log.length}${mx?' of '+mx:''} users</small></h4>
- ${log.map(a=>`<div class="rowa" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${esc(a.email)} <span class="pill">${esc(a.role)}</span></span><button type="button" class="btn s" data-a="delacc" data-e="${esc(a.email)}" data-c="${esc(c.name)}">Remove</button></div>`).join('')||'<p class="mute">Nobody yet.</p>'}
+ ${log.map(a=>`<div class="rowa" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${esc(a.email)} <select class="accrole" data-e="${esc(a.email)}" data-c="${esc(c.name)}" aria-label="Role" style="width:auto;padding:4px 8px;margin-left:6px">${[['editor','Editor'],['viewer','Viewer']].map(([k,n])=>`<option value="${k}" ${a.role===k?'selected':''}>${n}</option>`).join('')}</select></span><button type="button" class="btn s" data-a="delacc" data-e="${esc(a.email)}" data-c="${esc(c.name)}">Remove</button></div>`).join('')||'<p class="mute">Nobody yet.</p>'}
  <div class="rowa" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><input id="ae${i}" type="email" placeholder="customer@email.com" style="width:230px" aria-label="Email"><select id="ar${i}" style="width:110px" aria-label="Access"><option value="editor">Editor</option><option value="viewer">Viewer</option></select><button type="button" class="btn s" data-a="addacc" data-i="${i}">Add log-in</button></div>
  <p class="note">Editor = can enter records · Viewer = can only view and download.</p>
  <div class="mb"><button type="button" class="btn" data-a="delco" data-i="${i}" style="margin-right:auto">Delete company</button><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="admsave">Save</button></div>`;$('#modal').hidden=false}
@@ -1501,15 +1504,22 @@ document.addEventListener('change',async e=>{if(e.target.id==='drwfile'){const f
  if(e.target.name==='it'&&F&&F.t==='stkord'){const i=byId(e.target.value),f=$('#mf').elements;if(i){f.mat.value=itemLbl(i);f.w.value=num(i.sw);f.h.value=num(i.sh)}}});
 document.addEventListener('input',e=>{if(F&&F.t==='stkbuild'&&e.target.name==='n')buildNeed()});
 
+const SUSTXT={en:['Your account is paused','Your GL Accounting subscription has a payment pending, so your account is in view-only mode. You can still see all your records, but you can’t add, change, download or send anything until it is settled. Chat with us and we’ll restore it right away.','Chat with us on WhatsApp'],
+ zh:['您的账户已暂停','您的 GL Accounting 订阅有一笔款项待付，账户目前为只读模式。您仍可查看所有记录，但在结清前无法新增、修改、下载或发送。请联系我们，我们会立即为您恢复。','WhatsApp 联系我们'],
+ ms:['Akaun anda dijeda','Langganan GL Accounting anda mempunyai bayaran tertunggak, jadi akaun anda dalam mod lihat sahaja. Anda masih boleh melihat semua rekod, tetapi tidak boleh menambah, mengubah, memuat turun atau menghantar apa-apa sehingga bayaran dijelaskan. Hubungi kami dan kami akan memulihkannya segera.','WhatsApp kami']};
+let SUSL=ls.get('gl.suslang')||'en';
+function susBanner(full){const t=SUSTXT[SUSL]||SUSTXT.en,wa='https://wa.me/'+WA_NUM+'?text='+encodeURIComponent('Hi GL Future Trend, my GL Accounting account ('+myEmail()+') is paused. I would like to settle my subscription and restore access. Thank you!');
+ return `<div class="card susb${full?' full':''}"><div class="rowa" style="justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:240px"><h2 style="margin:0 0 4px">⏸️ ${esc(t[0])}</h2><p style="margin:0">${esc(t[1])}</p></div><div class="rowa" style="gap:4px">${[['en','EN'],['zh','中文'],['ms','BM']].map(([k,l])=>`<button class="btn s ${SUSL===k?'p':''}" data-a="suslang" data-k="${k}">${l}</button>`).join('')}</div></div><a class="wabtn" href="${wa}" target="_blank" rel="noopener" style="margin-top:12px">${WA_ICON} ${esc(t[2])}</a><p class="note" style="margin:8px 0 0">Or call 010-356 8678 · zacgoh.glft@gmail.com</p></div>`}
 /* ---------- render ---------- */
 function render(){
  $('#co').hidden=cos().length<2;
+ if(!cos().length&&SUSP){$('#nav').innerHTML='';$('#co').hidden=true;$('#main').innerHTML=susBanner(true);return}
  if(!cos().length){$('#nav').innerHTML='';$('#from').value=from;$('#to').value=to;$('#bname').textContent='GL Accounting';
   $('#main').innerHTML=BOSS()?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():'<div class="card" style="max-width:560px"><h1 style="font-size:26px">Welcome to GL Accounting</h1><p class="mute">Your account ('+esc(ME&&ME.email)+') is created, but it isn’t linked to a company yet. Message GL FUTURE TREND ENTERPRISE on WhatsApp and we’ll set up your company and activate your access.</p><a class="wabtn" href="'+waLink()+'" target="_blank" rel="noopener">'+WA_ICON+' Chat with us on WhatsApp</a><p class="note">Or call 010-356 8678 · zacgoh.glft@gmail.com</p></div>';if(!waShown&&META_OK&&!BOSS()){waShown=true;waPopup()}return}
  if(!cos().includes(co))co=cos()[0];
  if(mode==='db'&&!LOADED.has(co)){$('#co').innerHTML=cos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');$('#main').innerHTML='<p class="mute" style="padding:20px">Loading '+esc(co)+'…</p>';
   if(!loadCo.p){const c=co;loadCo.p=loadCo(c).then(()=>{if(c===co)live()}).catch(e=>setStatus('Could not load '+c+': '+(e.message||e))).finally(()=>{loadCo.p=null;if(LOADED.has(co))render()})}return}
- document.body.classList.toggle('ro',myRole(co)!=='editor');document.body.classList.toggle('nopdf',!perm('pdf'));document.body.classList.toggle('nowa',!perm('wa'));document.body.classList.toggle('nomail',!perm('mail'));tierApply();
+ document.body.classList.toggle('ro',myRole(co)!=='editor');document.body.classList.toggle('sus',SUSP);document.body.classList.toggle('nopdf',!perm('pdf'));document.body.classList.toggle('nowa',!perm('wa'));document.body.classList.toggle('nomail',!perm('mail'));tierApply();
  $('#co').innerHTML=cos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');
  $('#from').value=from;$('#to').value=to;
  $('#bname').textContent=BOSS()?'GL Accounting':co;
@@ -1520,7 +1530,7 @@ function render(){
  $('#dl-cust').innerHTML=[...new Set([...L('cust').map(c=>c.name),...L('sale').map(s=>s.cust)])].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('');
  $('#dl-sup').innerHTML=[...new Set([...L('sup').map(c=>c.name),...L('pur').map(s=>s.sup)])].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('');
  const keep=document.activeElement&&document.activeElement.id==='q';
- $('#main').innerHTML=locked(view)?upView(view):V[view]();
+ $('#main').innerHTML=(SUSP?susBanner():'')+(locked(view)?upView(view):V[view]());if(SUSP)document.querySelectorAll('#main [data-a]').forEach(x=>{if(!SUS_OK.includes(x.dataset.a))x.classList.add('susoff')});
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
  if(view==='dashboard')chart();
  if(view==='stock')stkThumbs();
@@ -1821,6 +1831,7 @@ addEventListener('change',async e=>{if(e.target.id!=='cologo')return;const f=e.t
   await saveLogo(du);toast('Logo saved — it will appear on every PDF for '+co);render()}catch(x){toast(x.message||'Could not save the logo')}});
 addEventListener('change',e=>{if(e.target.name==='ctype'&&e.target.closest('#setf')){document.querySelectorAll('#setf .ssmf').forEach(x=>x.hidden=e.target.value==='SDN BHD');document.querySelectorAll('#setf .sdnf').forEach(x=>x.hidden=e.target.value!=='SDN BHD')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,r=id?byId(id):null;
+ if(SUSP&&!SUS_OK.includes(a)){e.preventDefault();return toast(SUSTXT[SUSL][0]+' — '+SUS_MSG[SUSL])}
  if(a==='go'){Q[b.dataset.v]=b.dataset.q||'';if(b.dataset.v==='letters'){const sx=L('staff').find(x=>x.name===b.dataset.q);if(sx)LTRS=sx.id}if(location.hash.slice(1)===b.dataset.v)render();else location.hash=b.dataset.v;window.scrollTo(0,0)}
  else if(a.startsWith('stk'))await stkClick(a,b,r);
  else if(a==='new')openForm(b.dataset.t,{});
@@ -1962,7 +1973,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='dellogo'){if(!confirm('Remove the logo? PDFs will use the simple text letterhead.'))return;try{await saveLogo('');toast('Logo removed');render()}catch(x){toast(x.message)}}
  else if(a==='saveset'){const f=$('#setf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['ctype','ssm','fye','cp204new','reg','sstno','etin','epfno','socsono','phone','email','addr','whours','ph','tin','msic','bizdesc','city','postcode','state','einvCls','biz'].forEach(k=>v[k]=f.elements[k]?f.elements[k].value.trim():'');if(BOSS())v.lockdt=f.elements.lockdt.value;if(v.ctype==='SDN BHD')v.ssm='';v.ccRate=num(f.elements.ccRate.value);v.cp204amt=num(f.elements.cp204amt.value);if(v.ctype!=='SDN BHD'){v.fye='';v.cp204amt=0;v.cp204new=''}else if(v.fye&&!v.cpFrom)v.cpFrom=today();v.dcRate=num(f.elements.dcRate.value);v.capital=num(v.bankOpen)+num(v.cashOpen);await put(v);toast("Company details saved");const em=String(v.email||'').trim().toLowerCase();if(BOSS()&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)&&!ACC.some(x=>x.email===em&&x.company===co)){const {error}=await sb.from('company_access').upsert({email:em,company:co,role:'editor'});if(!error){toast(em+' can now sign in to '+co);await refreshMeta()}}}
  else if(a==='signout'){await sb.auth.signOut();R=[];COMP=[];ACC=[];showAuth();setAM('in')}
- else if(a==='sus'){const em=b.dataset.e;if(em===myEmail())return toast('You cannot suspend your own admin account');F={t:'confirm',fn:null};$('#mf').innerHTML=`<h3>Suspend ${esc(em)}?</h3><p class="mute">They will be blocked from all their companies until you reactivate them. Their records are kept.</p><label class="f"><span>Reason (optional, only you see it)</span><input name="sr" placeholder="e.g. Invoice Dec 2026 unpaid"></label><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="susok" data-e="${esc(em)}">Suspend</button></div>`;$('#modal').hidden=false}
+ else if(a==='sus'){const em=b.dataset.e;if(em===myEmail())return toast('You cannot suspend your own admin account');F={t:'confirm',fn:null};$('#mf').innerHTML=`<h3>Suspend ${esc(em)}?</h3><p class="mute">They can still sign in and view their records, but cannot add, change, download or send anything until you reactivate them. Their records are kept.</p><label class="f"><span>Reason (optional, only you see it)</span><input name="sr" placeholder="e.g. Invoice Dec 2026 unpaid"></label><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="susok" data-e="${esc(em)}">Suspend</button></div>`;$('#modal').hidden=false}
  else if(a==='susok'){const em=b.dataset.e,rs=($('#mf').elements.sr.value||'').trim();const {error}=await sb.from('suspended').upsert({email:em,reason:rs});closeM();if(error)return toast(/relation|does not exist|schema cache/i.test(error.message)?'Run the suspension SQL in Supabase first':'Could not suspend: '+error.message);toast(em+' suspended');await refreshMeta()}
  else if(a==='unsus'){const em=b.dataset.e;const {error}=await sb.from('suspended').delete().eq('email',em);if(error)return toast('Could not reactivate: '+error.message);toast(em+' reactivated');await refreshMeta()}
  else if(a==='adddemo'){const em=($('#ndemo').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Enter a valid email');if(ACC.some(x=>String(x.email).toLowerCase()===em))return toast('That email already has access to a real company — use a separate email for the demo');const {error}=await sb.from('demos').upsert({email:em});if(error)return toast(/demos/.test(error.message)?'Run sql/01-security.sql in Supabase first':'Could not add: '+error.message);toast(em+' is now a demo account');await refreshMeta()}
@@ -1970,6 +1981,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='addco'){const n=$('#nco').value.trim().toUpperCase().replace(/\s+/g,' '),cu=$('#ncu').value.trim();if(!n)return toast('Enter the company name');const {error}=await sb.from('companies').insert(DEMO?{name:n,customer:cu,demo_owner:myEmail()}:{name:n,customer:cu});if(error)return toast(/duplicate/i.test(error.message)?'That company already exists':'Could not add: '+error.message);co=n;ls.set('acc.co',co);toast('Company added');await refreshMeta()}
  else if(a==='plansw'){const c=COMP[+b.dataset.i];if(!c)return;const p=b.dataset.p,pm=Object.assign({},c.perms||{});if(!p)delete pm.plan;else pm.plan=p;const {error}=await sb.from('companies').update({perms:pm}).eq('name',c.name);if(error)return toast('Could not change: '+error.message);c.perms=pm;toast(c.name+(planOf(c.name)?' is now '+planName(c.name):' has no tier now'));render()}
  else if(a==='permsw'){const c=COMP[+b.dataset.i];if(!c)return;const k=b.dataset.k,pm=Object.assign({},c.perms||{});pm[k]=!pm[k];const {error}=await sb.from('companies').update({perms:pm}).eq('name',c.name);if(error)return toast(/perms/.test(error.message)?'Run the client-access SQL in Supabase first':'Could not change: '+error.message);c.perms=pm;toast(k==='nobrand'?'PDF footer logo '+(pm[k]?'hidden':'shown')+' for '+c.name:({pdf:'PDF',wa:'WhatsApp',mail:'Email'})[k]+(pm[k]?' turned on':' turned off')+' for '+c.name);render()}
+ else if(a==='suslang'){SUSL=b.dataset.k;ls.set('gl.suslang',SUSL);render()}
  else if(a==='admtab'){ADMT=b.dataset.k;render()}
  else if(a==='admco')admBox(+b.dataset.i);
  else if(a==='admsave')await admSave();
@@ -1981,6 +1993,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
 });
 $('#mf').addEventListener('submit',e=>{e.preventDefault();if(F&&DEF[F.t])saveForm()});
 $('#mf').addEventListener('input',e=>{if(e.target.id==='svq'){const q=e.target.value;$('#svb').innerHTML=svcBtns(Q.svcG||[...new Set(BKS().svcs.map(x=>x.g||'Services'))][0],q);return}if(F&&F.t==='mrenew'&&e.target.name==='rs'&&e.target.value){$('#mf').elements.re.value=memEnd(e.target.value,F.months);return}if(F&&DEF[F.t])fx(false,e.target.name);else if(F&&F.t==='recv')recvFx(e)});
+$('#mf').addEventListener('change',async e=>{const t=e.target;if(!t.classList.contains('accrole')||!BOSS())return;const em=t.dataset.e,c=t.dataset.c,rl=t.value;const {error}=await sb.from('company_access').update({role:rl}).eq('email',em).eq('company',c);if(error){toast('Could not change role: '+error.message);return refreshMeta().then(()=>ADMI!=null&&admBox(ADMI))}toast(em+' is now '+(rl==='editor'?'an Editor':'a Viewer')+' for '+c);await refreshMeta();if(ADMI!=null)admBox(ADMI)});
 $('#mf').addEventListener('change',e=>{if(F&&F.t==='recv'&&e.target.name==='pm')recvFx(e)});
 $('#mf').addEventListener('change',e=>{if(F&&DEF[F.t]&&e.target.tagName==='SELECT')fx(false,e.target.name)});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});

@@ -169,6 +169,12 @@ Government rates live in `calc.js`. When one changes:
 - **e-Invoice**: the app produces the MyInvois JSON (UBL 2.1, version 1.0, unsigned) and checks the required details. It doesn't submit to LHDN, which needs MyInvois API credentials, usually through an e-Invoice service provider. Once LHDN validates an invoice, paste its UUID and long ID into the invoice, and the PDF will carry the QR code.
 - **Offline**: changes made without internet are kept in that browser and sent when it reconnects. Anything that can't be saved then is listed in Staff & Setup.
 
+## Suspended (paused) customers
+
+Admin → Clients & log-ins → **Suspend / reactivate**. A paused customer can still sign in and look at all their records, but every add, change, download and send button is greyed out. A friendly "Your account is paused" message (English / 中文 / BM) with a **Chat with us on WhatsApp** button sits on top of every page. Run `sql/10-suspend-view-only.sql` once in Supabase so the database lets paused customers *read* (changes stay blocked).
+
+In **Manage** for a company, each log-in has an Editor / Viewer dropdown to change its role straight away.
+
 ## Membership tiers (Bronze / Silver / Gold / Platinum / Diamond)
 
 Each company has a tier, set by the admin in **Staff & Setup → Companies & customer log-ins → Membership**.

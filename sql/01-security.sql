@@ -12,7 +12,7 @@
 --   * company viewers (any other role): read only
 --   * demo accounts (table demos)    : the admin screens, but only for companies they create themselves
 --                                      (an empty sandbox); they can never see any other company
---   * suspended emails               : nothing, until reactivated
+--   * suspended emails               : view only (no changes), until reactivated
 --   * signed-out visitors            : nothing (the booking page uses its own functions, unchanged)
 -- It REMOVES every existing rule on these tables first, so no older, looser rule is left behind.
 --
@@ -58,8 +58,8 @@ create or replace function public.gl_demo_owns(c text) returns boolean
 
 create or replace function public.gl_can_read(c text) returns boolean
   language sql stable security definer set search_path = public as
-  $$ select gl_is_admin() or gl_demo_owns(c) or (not gl_is_suspended() and exists
-       (select 1 from company_access where lower(email) = gl_email() and company = c)) $$;
+  $$ select gl_is_admin() or gl_demo_owns(c) or exists
+       (select 1 from company_access where lower(email) = gl_email() and company = c) $$;  -- suspended: view only (see 10-suspend-view-only.sql)
 
 create or replace function public.gl_can_edit(c text) returns boolean
   language sql stable security definer set search_path = public as

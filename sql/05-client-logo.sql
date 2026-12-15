@@ -10,7 +10,7 @@ create or replace function public.gl_set_logo(c text, logo text) returns text
   language plpgsql volatile security definer set search_path = public as $$
 declare sid text;
 begin
-  if coalesce(gl_email(), '') = '' or not gl_can_read(c) then raise exception 'Not allowed'; end if;
+  if coalesce(gl_email(), '') = '' or not gl_can_read(c) or (gl_is_suspended() and not gl_is_admin()) then raise exception 'Not allowed'; end if;
   logo := nullif(logo, '');
   if logo is not null and (length(logo) > 600000 or logo !~ '^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$') then
     raise exception 'Please use a PNG or JPG picture under 450 KB';
