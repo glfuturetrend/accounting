@@ -931,7 +931,9 @@ V.letters=()=>{const list=L('staff').filter(x=>!x.resign).sort((a,b)=>String(a.n
  return head('New staff letters','',false)+`<p class="mute" style="margin-top:-8px">Prepare the <b>Appointment Letter</b> for a new staff member and the <b>Confirmation Letter</b> when probation ends. Both print on ${esc(co)}’s letterhead${sets().logo?' with your logo':''} (add a logo in <a href="#setup">Staff &amp; Setup</a>).</p>
  <div class="card"><form id="ltrf" class="fg">
  <label class="f full"><span>Staff</span><select id="ltrst">${list.map(x=>`<option value="${esc(x.id)}" ${x.id===st.id?'selected':''}>${esc(x.name)}${x.pos?' — '+esc(x.pos):''}</option>`).join('')}</select></label>
- <div class="f full">${st.stamped?`<span class="pill g">Contract stamped on ${esc(ldate(st.stamped))}</span>`:st.join?`<span class="pill ${addDays(st.join,30)<today()?'r':'w'}">Contract stamping due by ${esc(ldate(addDays(st.join,30)))} (30 days from joining)</span> ${ro?'':`<label style="display:inline-flex;gap:6px;align-items:center;margin-left:8px">Stamped on <input type="date" id="ltrstampd" value="${today()}"></label> <button class="btn s" type="button" data-a="ltrstamp">Mark stamped</button>`}`:''}</div>
+ <div class="f full" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${st.stamped?`<span class="pill g">Contract stamped on ${esc(ldate(st.stamped))}</span>`:st.join?`<span class="pill ${addDays(st.join,30)<today()?'r':'w'}">Contract stamping due by ${esc(ldate(addDays(st.join,30)))} (30 days from joining)</span>`:'<span class="mute">Employment contract stamping (LHDN):</span>'}
+ ${st.stampDoc?`<button class="btn s" type="button" data-a="stampdl">Stamping certificate</button>`:''}
+ ${ro?'':`${st.stamped?'':`<label style="display:inline-flex;gap:6px;align-items:center">Stamped on <input type="date" id="ltrstampd" value="${today()}"></label><button class="btn s" type="button" data-a="ltrstamp">Mark stamped</button>`}<label class="btn s" style="cursor:pointer">${st.stampDoc?'Replace stamping document':'Upload stamping document'}<input type="file" id="stampup" accept="application/pdf,image/png,image/jpeg" hidden></label>`}</div>
  ${F('date','Letter date','date')}${F('pos','Position')}
  ${F('addr','Staff home address','ta',true)}
  ${F('join','Start (join) date','date')}${F('prob','Probation (months)','number')}
@@ -1393,6 +1395,9 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.classList&&t.
 document.addEventListener('change',e=>{if(e.target.id==='stsel'){Q[e.target.dataset.k]=e.target.value;render()}});
 document.addEventListener('change',e=>{if(e.target.id==='aday'&&e.target.value){Q.apptDay=e.target.value;render()}if(e.target.id==='eayr'&&/^\d{4}$/.test(e.target.value)){Q.eaYear=e.target.value;render()}});
 document.addEventListener('change',e=>{if(e.target.id==='ltrst'){LTRS=e.target.value;render()}});
+addEventListener('change',async e=>{const t=e.target;if(t.id!=='stampup')return;const f=t.files&&t.files[0];t.value='';const st=byId(LTRS);if(!f||!st)return;
+ if(!/^(application\/pdf|image\/(png|jpeg))$/.test(f.type))return toast('Please choose a PDF, JPG or PNG file');
+ try{const old=st.stampDoc;const att=await uploadAtt(st,f);const d=st.stamped||(($('#ltrstampd')||{}).value)||today();await put(Object.assign({},st,{stampDoc:att,stamped:d}));if(old&&old.path)sb.storage.from('receipts').remove([old.path]).catch(()=>{});toast('Stamping document saved — contract marked as stamped on '+ldate(d));render()}catch(x){toast(x.message)}});
 addEventListener('change',async e=>{const t=e.target;if(!t.classList||!t.classList.contains('ltrsign'))return;const f=t.files&&t.files[0];t.value='';const r=byId(t.dataset.id);if(!f||!r)return;
  if(!/^(application\/pdf|image\/(png|jpeg))$/.test(f.type))return toast('Please choose a PDF, JPG or PNG file');
  try{const att=await uploadAtt(r,f);await put(Object.assign({},r,{signed:att,signedAt:fmtStamp(new Date()),signedBy:myEmail()}));toast('Signed copy saved');render()}catch(x){toast(x.message)}});
@@ -1521,6 +1526,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='remsw'){const c=COMP[+b.dataset.i];if(!c)return;const pm=Object.assign({},c.perms||{});pm.noRemind=!pm.noRemind;if(!pm.noRemind)delete pm.noRemind;const {error}=await sb.from('companies').update({perms:pm}).eq('name',c.name);if(error)return toast('Could not change: '+error.message);c.perms=pm;if(ACT){const r=ACT.rows.find(x=>x.name===c.name);if(r)r.remind=!pm.noRemind}render()}
  else if(a==='ltrdl'){const r=byId(b.dataset.i);if(r)ltrGet(r.att)}else if(a==='ltrdls'){const r=byId(b.dataset.i);if(r)ltrGet(r.signed)}
  else if(a==='ltrdel'){const r=byId(b.dataset.i);if(!r||!confirm('Delete this saved letter'+(r.signed?' and its signed copy':'')+'? This cannot be undone.'))return;try{await del(r.id);const ps=[r.att,r.signed].filter(x=>x&&x.path).map(x=>x.path);if(ps.length)await sb.storage.from('receipts').remove(ps);toast('Letter deleted');render()}catch(x){toast(x.message)}}
+ else if(a==='stampdl'){const st=byId(LTRS);if(st)ltrGet(st.stampDoc)}
  else if(a==='ltrstamp'){const st=byId(LTRS),d=($('#ltrstampd')||{}).value;if(!st||!d)return;try{await put(Object.assign({},st,{stamped:d}));toast('Marked as stamped');render()}catch(x){toast(x.message)}}
  else if(a==='ltrapp')ltrPdf('app');else if(a==='ltrcon')ltrPdf('con');else if(a==='ltrsave'){const st=byId(LTRS);if(st)ltrSave(st,ltrRead())}
  else if(a==='dellogo'){if(!confirm('Remove the logo? PDFs will use the simple text letterhead.'))return;try{await saveLogo('');toast('Logo removed');render()}catch(x){toast(x.message)}}
