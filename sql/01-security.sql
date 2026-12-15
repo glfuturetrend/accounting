@@ -10,6 +10,8 @@
 --   * admins (table admins)          : see and change everything
 --   * company editors (company_access role 'editor') : read and write their companies' records and files
 --   * company viewers (any other role): read only
+--   * demo accounts (table demos)    : the admin screens, but only for companies they create themselves
+--                                      (an empty sandbox); they can never see any other company
 --   * suspended emails               : nothing, until reactivated
 --   * signed-out visitors            : nothing (the booking page uses its own functions, unchanged)
 -- It REMOVES every existing rule on these tables first, so no older, looser rule is left behind.
@@ -27,6 +29,12 @@ do $$ begin
   end if;
 end $$;
 
+-- ---------- demo accounts: a sandbox with the admin screens ----------
+create table if not exists public.demos (email text primary key, added_at timestamptz not null default now());
+alter table public.companies add column if not exists demo_owner text;
+-- Company names must be unique, so a demo can never create a company with a real company's name.
+create unique index if not exists companies_name_uq on public.companies (name);
+
 -- ---------- helpers ----------
 create or replace function public.gl_email() returns text
   language sql stable as $$ select lower(coalesce(auth.jwt() ->> 'email', '')) $$;
@@ -39,22 +47,34 @@ create or replace function public.gl_is_suspended() returns boolean
   language sql stable security definer set search_path = public as
   $$ select exists (select 1 from suspended where lower(email) = gl_email()) $$;
 
+create or replace function public.gl_is_demo() returns boolean
+  language sql stable security definer set search_path = public as
+  $$ select gl_email() <> '' and not gl_is_suspended() and exists (select 1 from demos where lower(email) = gl_email()) $$;
+
+-- A demo account owns the companies it created (companies.demo_owner = its email).
+create or replace function public.gl_demo_owns(c text) returns boolean
+  language sql stable security definer set search_path = public as
+  $$ select gl_is_demo() and exists (select 1 from companies where name = c and lower(demo_owner) = gl_email()) $$;
+
 create or replace function public.gl_can_read(c text) returns boolean
   language sql stable security definer set search_path = public as
-  $$ select gl_is_admin() or (not gl_is_suspended() and exists
+  $$ select gl_is_admin() or gl_demo_owns(c) or (not gl_is_suspended() and exists
        (select 1 from company_access where lower(email) = gl_email() and company = c)) $$;
 
 create or replace function public.gl_can_edit(c text) returns boolean
   language sql stable security definer set search_path = public as
-  $$ select gl_is_admin() or (not gl_is_suspended() and exists
+  $$ select gl_is_admin() or gl_demo_owns(c) or (not gl_is_suspended() and exists
        (select 1 from company_access where lower(email) = gl_email() and company = c and role = 'editor')) $$;
 
-revoke execute on function public.gl_is_admin(), public.gl_is_suspended(), public.gl_can_read(text), public.gl_can_edit(text) from anon;
+revoke execute on function public.gl_is_admin(), public.gl_is_suspended(), public.gl_can_read(text), public.gl_can_edit(text),
+  public.gl_is_demo(), public.gl_demo_owns(text) from public, anon;
+grant execute on function public.gl_is_admin(), public.gl_is_suspended(), public.gl_can_read(text), public.gl_can_edit(text),
+  public.gl_is_demo(), public.gl_demo_owns(text) to authenticated;
 
 -- ---------- remove old rules ----------
 do $$ declare r record; begin
   for r in select tablename, policyname from pg_policies
-           where schemaname = 'public' and tablename in ('recs','companies','company_access','admins','suspended') loop
+           where schemaname = 'public' and tablename in ('recs','companies','company_access','admins','suspended','demos') loop
     execute format('drop policy %I on public.%I', r.policyname, r.tablename);
   end loop;
   for r in select policyname from pg_policies
@@ -69,6 +89,7 @@ alter table public.companies      enable row level security;
 alter table public.company_access enable row level security;
 alter table public.admins         enable row level security;
 alter table public.suspended      enable row level security;
+alter table public.demos          enable row level security;
 
 -- ---------- records ----------
 create policy gl_recs_read   on public.recs for select to authenticated using (gl_can_read(co));
@@ -79,12 +100,22 @@ create policy gl_recs_delete on public.recs for delete to authenticated using (g
 -- ---------- companies and access lists ----------
 create policy gl_companies_read  on public.companies for select to authenticated using (gl_can_read(name));
 create policy gl_companies_admin on public.companies for all    to authenticated using (gl_is_admin()) with check (gl_is_admin());
+-- Demo accounts: add, change and delete only their own sandbox companies.
+create policy gl_companies_demo_add on public.companies for insert to authenticated
+  with check (gl_is_demo() and lower(demo_owner) = gl_email());
+create policy gl_companies_demo_change on public.companies for update to authenticated
+  using (gl_demo_owns(name)) with check (gl_is_demo() and lower(demo_owner) = gl_email());
+create policy gl_companies_demo_delete on public.companies for delete to authenticated using (gl_demo_owns(name));
 
 create policy gl_access_read  on public.company_access for select to authenticated using (gl_is_admin() or lower(email) = gl_email());
 create policy gl_access_admin on public.company_access for all    to authenticated using (gl_is_admin()) with check (gl_is_admin());
+create policy gl_access_demo  on public.company_access for all    to authenticated using (gl_demo_owns(company)) with check (gl_demo_owns(company));
 
 -- Each person can see only their own admin row; admins are added in the Supabase table editor.
 create policy gl_admins_self on public.admins for select to authenticated using (lower(email) = gl_email() or gl_is_admin());
+
+create policy gl_demos_read  on public.demos for select to authenticated using (gl_is_admin() or lower(email) = gl_email());
+create policy gl_demos_admin on public.demos for all    to authenticated using (gl_is_admin()) with check (gl_is_admin());
 
 create policy gl_suspended_read  on public.suspended for select to authenticated using (gl_is_admin() or lower(email) = gl_email());
 create policy gl_suspended_admin on public.suspended for all    to authenticated using (gl_is_admin()) with check (gl_is_admin());

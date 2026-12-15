@@ -55,7 +55,7 @@ begin
   -- The lock date itself: only admins may change it.
   if tg_op <> 'DELETE' and new.t = 'set' then
     if coalesce(new.data->>'lockdt', '') is distinct from
-       coalesce(case when tg_op = 'UPDATE' then old.data->>'lockdt' end, '') and not gl_is_admin() then
+       coalesce(case when tg_op = 'UPDATE' then old.data->>'lockdt' end, '') and not (gl_is_admin() or gl_demo_owns(new.co)) then
       raise exception 'Only an admin can change the lock date';
     end if;
     return new;

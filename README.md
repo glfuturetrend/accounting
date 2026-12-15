@@ -97,6 +97,14 @@ Each company has an **Important dates** tab (licence and permit renewals, insura
 - **Done** marks a one-off date as handled. A repeating date (monthly, every 2/3/6 months, yearly) moves to its next due date.
 - The admin reminder at 8am, 1pm and 5pm also lists overdue and upcoming dates for every company. Re-run `sql/03-activity-report.sql` to turn this on, and `sql/02-upgrade.sql` so important dates are never blocked by the lock date.
 
+## Demo accounts
+
+A demo login sees every screen an admin sees (tax, Form E/EA, company activity, lock dates, opening balances) but starts with no data. It can create its own sample companies and only ever sees those. It never sees real companies, customer log-ins or other demo accounts.
+
+To add one: Staff & Setup → Companies & customer log-ins → Demo accounts → enter the email → Add. The person registers with that email first. An email that already has real company access cannot be made a demo account.
+
+Needs SQL steps 1, 2 and 3 re-run (in that order) after this update. Demo companies are left out of the company activity report.
+
 ## Company activity (admin)
 
 **Company activity** in the menu shows when each company last added or changed a transaction. At 8am, 1pm and 5pm (Monday to Saturday) admins get a reminder listing companies with nothing new. At 8am that means nothing since the start of the previous working day; at 1pm and 5pm, nothing since midnight. The reminder shows in the app if it's open, and on your phone through the Claude scheduled task. Switch reminders off for a company that doesn't trade daily.

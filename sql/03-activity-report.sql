@@ -65,6 +65,7 @@ begin
                    'to', l.data ->> 'to', 'days', l.data -> 'days', 'via', l.data ->> 'via') order by l.data ->> 'from') as items
           from recs l
           where l.co = c.name and l.t = 'leave' and l.data ->> 'status' = 'Pending') lp on true
+        where c.demo_owner is null  -- demo sandboxes are not reported
       ) s), '[]'::jsonb),
     'records_total', (select count(*) from recs));
 end $$;
