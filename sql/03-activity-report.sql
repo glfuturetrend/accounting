@@ -44,7 +44,8 @@ begin
           'last_update', to_char(to_timestamp(a.last_ms / 1000.0) at time zone 'Asia/Kuala_Lumpur', 'YYYY-MM-DD HH24:MI'),
           'changes_today', a.today,
           'dates_due', coalesce(d.due, '[]'::jsonb),
-          'leave_pending', coalesce(lp.items, '[]'::jsonb)) as x
+          'leave_pending', coalesce(lp.items, '[]'::jsonb),
+          'contracts_unstamped', coalesce(cs.items, '[]'::jsonb)) as x
         from companies c
         left join lateral (
           select max((r.data ->> 'u')::bigint) as last_ms,
@@ -65,6 +66,16 @@ begin
                    'to', l.data ->> 'to', 'days', l.data -> 'days', 'via', l.data ->> 'via') order by l.data ->> 'from') as items
           from recs l
           where l.co = c.name and l.t = 'leave' and l.data ->> 'status' = 'Pending') lp on true
+        left join lateral (
+          -- New staff whose employment contract is not stamped yet (due 30 days after joining; joined in the last 90 days)
+          select jsonb_agg(jsonb_build_object('staff', st.data ->> 'name', 'joined', st.data ->> 'join',
+                   'due', ((st.data ->> 'join')::date + 30)::text,
+                   'days_left', ((st.data ->> 'join')::date + 30) - today_myt) order by st.data ->> 'join') as items
+          from recs st
+          where st.co = c.name and st.t = 'staff' and coalesce(st.data ->> 'stamped', '') = ''
+            and st.data ->> 'join' ~ '^\d{4}-\d{2}-\d{2}$'
+            and (st.data ->> 'join')::date >= today_myt - 90
+            and not (coalesce(st.data ->> 'resign', '') ~ '^\d{4}-\d{2}-\d{2}$' and (st.data ->> 'resign')::date <= today_myt)) cs on true
         where c.demo_owner is null  -- demo sandboxes are not reported
       ) s), '[]'::jsonb),
     'records_total', (select count(*) from recs));
