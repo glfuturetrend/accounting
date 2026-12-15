@@ -70,6 +70,14 @@ The keys stay in Supabase; they are never in the website or the browser. The fun
 
 Documents are sent as UBL 2.1 JSON, version 1.0 (no digital signature), which MyInvois accepts at the time of writing. If LHDN makes signed documents (version 1.1) compulsory, each company will need a digital certificate.
 
+## Unpaid leave and payroll
+
+Approved **unpaid leave** flows into payroll automatically:
+
+- **Generate payroll** fills each payslip's unpaid days from approved unpaid leave in that month. Leave that runs across two months is split by its days in each month.
+- If unpaid leave is approved, changed (dates or type) or deleted **after** the payslip was made, the payslip's unpaid days, deduction (basic ÷ 26 per day), EPF/SOCSO/EIS and Auto PCB update by themselves, as long as the salary is not yet marked paid and the month is not locked.
+- If the salary was **already paid**, the payslip is left as it is and Needs attention says so, so you can deduct it in the next payroll.
+
 ## Staff leave link
 
 Each staff member can have a personal link to check their own leave balance, apply for leave and withdraw a pending application, without logging in.
