@@ -4,7 +4,8 @@
 -- It creates a report that a scheduled Claude task can read, and nobody else:
 -- the caller must send a secret report key in the "X-Report-Key" header.
 -- The report shows only company names, when each last changed a transaction, how many
--- changes today, and important dates that are due or overdue. It cannot read or change any records.
+-- changes today, important dates that are due or overdue, and leave applications waiting for
+-- approval (staff name, leave type and dates). It cannot read or change any other records.
 --
 -- The last line shows the report key. Copy it into the Claude environment "accounting":
 --   Network secrets → host lkapftrwbwextflfysyv.supabase.co → header X-Report-Key → the key.
@@ -42,7 +43,8 @@ begin
           'reminders', not coalesce((c.perms ->> 'noRemind')::boolean, false),
           'last_update', to_char(to_timestamp(a.last_ms / 1000.0) at time zone 'Asia/Kuala_Lumpur', 'YYYY-MM-DD HH24:MI'),
           'changes_today', a.today,
-          'dates_due', coalesce(d.due, '[]'::jsonb)) as x
+          'dates_due', coalesce(d.due, '[]'::jsonb),
+          'leave_pending', coalesce(lp.items, '[]'::jsonb)) as x
         from companies c
         left join lateral (
           select max((r.data ->> 'u')::bigint) as last_ms,
@@ -57,6 +59,12 @@ begin
           where i.co = c.name and i.t = 'idate' and coalesce((i.data ->> 'done')::boolean, false) = false
             and i.data ->> 'date' ~ '^\d{4}-\d{2}-\d{2}$'
             and (i.data ->> 'date')::date - today_myt <= coalesce(nullif(i.data ->> 'remind', '')::numeric, 30)) d on true
+        left join lateral (
+          -- Leave applications waiting for approval (first name and dates only)
+          select jsonb_agg(jsonb_build_object('staff', l.data ->> 'staff', 'type', l.data ->> 'type', 'from', l.data ->> 'from',
+                   'to', l.data ->> 'to', 'days', l.data -> 'days', 'via', l.data ->> 'via') order by l.data ->> 'from') as items
+          from recs l
+          where l.co = c.name and l.t = 'leave' and l.data ->> 'status' = 'Pending') lp on true
       ) s), '[]'::jsonb),
     'records_total', (select count(*) from recs));
 end $$;

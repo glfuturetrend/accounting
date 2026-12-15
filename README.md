@@ -75,7 +75,8 @@ Documents are sent as UBL 2.1 JSON, version 1.0 (no digital signature), which My
 Each staff member can have a personal link to check their own leave balance, apply for leave and withdraw a pending application, without logging in.
 
 - In **Staff Leave**, press **+ Leave link** under the staff member's name, then **Copy link** or **WhatsApp** to send it to them.
-- Applications arrive in Staff Leave as **Pending** (marked "via Staff link") and show under **Needs attention**. Approve or reject them as usual; the staff member sees the result on their page.
+- Applications arrive in Staff Leave as **Pending** (marked "via Staff link"), always listed at the top whatever the date period. Approve or reject them as usual; the staff member sees the result on their page.
+- **Approval reminders, all companies:** admins (and editors, for their own companies) see a **Leave waiting for approval** list on the Dashboard covering every company, a count on **Staff Leave** in the menu, a pop-up when they log in and when a new application arrives (checked every 2 minutes, with a phone/computer notification if turned on in Company activity), and a **Leave to approve** column in Company activity. **Open** jumps to that company's Staff Leave. The 8am / 1pm / 5pm reminder lists them too (re-run `sql/03-activity-report.sql`).
 - The page shows only that one person's name, leave balance and leave applications: no salary, IC or other staff. Day counts skip Sundays and the public holidays listed in Setup, the same as in the app.
 - If a link is shared by mistake, press **Make a new link**. The old link stops working at once.
 - Run `sql/04-staff-leave.sql` once to turn this on. Only admins and editors can make links.
