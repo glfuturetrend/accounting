@@ -321,7 +321,7 @@ async function put(rec,o){o=o||{};rec=clean(rec);if(!rec.id)rec.id=uid();
  if(!navigator.onLine||(error&&isNet(error))){queue({op:'put',rec});const i=R.findIndex(x=>x.id===rec.id);if(i>=0)R[i]=rec;else R.push(rec);if(!o.quiet)toast('Offline — saved on this device. It will sync when you reconnect.');render();return rec.id}
  if(error){if(error.code==='23505'){const e=new Error('Duplicate number');e.dup=true;if(!o.quiet)toast('That number is already used: '+(rec.no||''));throw e}toast(/row-level security/i.test(error.message)?'You have view-only access to this company':'Could not save: '+error.message);throw error}
  const i=R.findIndex(x=>x.id===rec.id);if(i>=0)R[i]=rec;else R.push(rec);render();return rec.id}
-async function del(id){{const le=lockErr(byId(id),null);if(le)return toast(le)}{const r0=byId(id);if(r0&&r0.att&&r0.att.path)sb.storage.from('receipts').remove([r0.att.path]).catch(()=>{})}let error=null;if(navigator.onLine){try{({error}=await sb.from('recs').delete().eq('id',id))}catch(e){error=e}}
+async function del(id){{const le=lockErr(byId(id),null);if(le)return toast(le)}/* uploaded files are kept when a record is deleted, so a document never disappears with it (the change history still points to it) */let error=null;if(navigator.onLine){try{({error}=await sb.from('recs').delete().eq('id',id))}catch(e){error=e}}
  if(!navigator.onLine||(error&&isNet(error))){queue({op:'del',id});R=R.filter(x=>x.id!==id);toast('Offline — the delete will sync when you reconnect');render();return}
  if(error)return toast('Could not delete: '+error.message);R=R.filter(x=>x.id!==id);render()}
 
@@ -647,7 +647,7 @@ async function saveForm(){const v=vals();const t=F.t;let autoNo='';
  v.t=t;v.co=co;
  if(DEF[t].f.some(f=>f[2]==='file')){const fi=$('#mf [name=attf]');const old=F.rec.att;if(!v.id)v.id=uid();
   if(fi&&fi.files&&fi.files[0]){try{toast('Uploading file…');v.att=await uploadAtt(v,fi.files[0])}catch(e){return toast(e.message)}}
-  if(old&&old.path&&(!v.att||v.att.path!==old.path))sb.storage.from('receipts').remove([old.path]).catch(()=>{})}
+  if(old&&old.path&&(!v.att||v.att.path!==old.path))v.prevAtt=[].concat(F.rec.prevAtt||[],[old]).slice(-10)}  /* a replaced or removed file is kept in storage and listed in prevAtt */
  for(let tries=0;;tries++){try{await put(v,{quiet:!!autoNo});break}catch(e){
   // Someone else took this number a moment ago: fetch the latest numbers and take the next one.
   if(e&&e.dup&&autoNo&&tries<3){await loadCo(co,true);v.no=nextNo(t,autoNo,v.date);continue}
@@ -1399,7 +1399,7 @@ document.addEventListener('change',e=>{if(e.target.id==='aday'&&e.target.value){
 document.addEventListener('change',e=>{if(e.target.id==='ltrst'){LTRS=e.target.value;render()}});
 addEventListener('change',async e=>{const t=e.target;if(t.id!=='stampup')return;const f=t.files&&t.files[0];t.value='';const st=byId(LTRS);if(!f||!st)return;
  if(!/^(application\/pdf|image\/(png|jpeg))$/.test(f.type))return toast('Please choose a PDF, JPG or PNG file');
- try{const old=st.stampDoc;const att=await uploadAtt(st,f);const d=st.stamped||(($('#ltrstampd')||{}).value)||today();await put(Object.assign({},st,{stampDoc:att,stamped:d}));if(old&&old.path)sb.storage.from('receipts').remove([old.path]).catch(()=>{});toast('Stamping document saved — contract marked as stamped on '+ldate(d));render()}catch(x){toast(x.message)}});
+ try{const old=st.stampDoc;const att=await uploadAtt(st,f);const d=st.stamped||(($('#ltrstampd')||{}).value)||today();await put(Object.assign({},st,{stampDoc:att,stamped:d},old&&old.path?{prevStampDocs:[].concat(st.prevStampDocs||[],[old]).slice(-10)}:{}));toast('Stamping document saved — contract marked as stamped on '+ldate(d));render()}catch(x){toast(x.message)}});
 addEventListener('change',async e=>{const t=e.target;if(!t.classList||!t.classList.contains('ltrsign'))return;const f=t.files&&t.files[0];t.value='';const r=byId(t.dataset.id);if(!f||!r)return;
  if(!/^(application\/pdf|image\/(png|jpeg))$/.test(f.type))return toast('Please choose a PDF, JPG or PNG file');
  try{const att=await uploadAtt(r,f);await put(Object.assign({},r,{signed:att,signedAt:fmtStamp(new Date()),signedBy:myEmail()}));toast('Signed copy saved');render()}catch(x){toast(x.message)}});
@@ -1527,7 +1527,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='notifon'){if('Notification' in window){const p=await Notification.requestPermission();toast(p==='granted'?'Reminders will also show as notifications on this device':'Notifications are blocked — allow them in the browser settings');render()}}
  else if(a==='remsw'){const c=COMP[+b.dataset.i];if(!c)return;const pm=Object.assign({},c.perms||{});pm.noRemind=!pm.noRemind;if(!pm.noRemind)delete pm.noRemind;const {error}=await sb.from('companies').update({perms:pm}).eq('name',c.name);if(error)return toast('Could not change: '+error.message);c.perms=pm;if(ACT){const r=ACT.rows.find(x=>x.name===c.name);if(r)r.remind=!pm.noRemind}render()}
  else if(a==='ltrdl'){const r=byId(b.dataset.i);if(r)ltrGet(r.att)}else if(a==='ltrdls'){const r=byId(b.dataset.i);if(r)ltrGet(r.signed)}
- else if(a==='ltrdel'){const r=byId(b.dataset.i);if(!r||!confirm('Delete this saved letter'+(r.signed?' and its signed copy':'')+'? This cannot be undone.'))return;try{await del(r.id);const ps=[r.att,r.signed].filter(x=>x&&x.path).map(x=>x.path);if(ps.length)await sb.storage.from('receipts').remove(ps);toast('Letter deleted');render()}catch(x){toast(x.message)}}
+ else if(a==='ltrdel'){const r=byId(b.dataset.i);if(!r||!confirm('Remove this saved letter from the list? The file itself stays safely in storage.'))return;try{await del(r.id);toast('Letter removed from the list');render()}catch(x){toast(x.message)}}
  else if(a==='stampdl'){const st=byId(LTRS);if(st)ltrGet(st.stampDoc)}
  else if(a==='ltrstamp'){const st=byId(LTRS),d=($('#ltrstampd')||{}).value;if(!st||!d)return;try{await put(Object.assign({},st,{stamped:d}));toast('Marked as stamped');render()}catch(x){toast(x.message)}}
  else if(a==='ltrapp')ltrPdf('app');else if(a==='ltrcon')ltrPdf('con');else if(a==='ltrsave'){const st=byId(LTRS);if(st)ltrSave(st,ltrRead())}

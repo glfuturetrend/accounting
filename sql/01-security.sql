@@ -125,8 +125,10 @@ create policy gl_files_read   on storage.objects for select to authenticated
   using (bucket_id = 'receipts' and gl_can_read((storage.foldername(name))[1]));
 create policy gl_files_add    on storage.objects for insert to authenticated
   with check (bucket_id = 'receipts' and gl_can_edit((storage.foldername(name))[1]));
+-- Files are never deleted by customer log-ins (deleting a record keeps its document); only an admin,
+-- or a demo account in its own sandbox, may delete a file. Nobody may overwrite one (no update policy).
 create policy gl_files_delete on storage.objects for delete to authenticated
-  using (bucket_id = 'receipts' and gl_can_edit((storage.foldername(name))[1]));
+  using (bucket_id = 'receipts' and (gl_is_admin() or gl_demo_owns((storage.foldername(name))[1])));
 
 commit;
 

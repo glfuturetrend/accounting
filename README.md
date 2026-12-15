@@ -111,6 +111,10 @@ Every printed letter is also saved in the system (stored with the receipt files)
 
 **Contract stamping reminder.** Employment contracts must be stamped at LHDN (MyTax e-Duti Setem) within 30 days. For each staff member who joined in the last 90 days, the dashboard reminds you until the stamped date is filled in (orange, red in the last 7 days and when late). Upload the stamping certificate (PDF/JPG/PNG) on the New Staff Letters page, which also marks it stamped, or mark it there or in the staff record ("Employment contract stamped on"). Staff who joined more than 90 days ago are not flagged.
 
+## Uploaded documents are never lost
+
+Receipts, letters, signed copies and stamping documents are kept in private storage (only logged-in users of that company can open them). Deleting a record, replacing its document, or removing a saved letter from the list keeps the file in storage. Customer log-ins cannot delete files at all (`sql/06-file-safety.sql`); only an admin can, from Supabase → Storage. Nobody can overwrite a file.
+
 ## Demo accounts
 
 A demo login sees every screen an admin sees (tax, Form E/EA, company activity, lock dates, opening balances) but starts with no data. It can create its own sample companies and only ever sees those. It never sees real companies, customer log-ins or other demo accounts.
