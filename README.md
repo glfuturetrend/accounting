@@ -89,6 +89,8 @@ Each staff member can have a personal link to check their own leave balance, app
 - If a link is shared by mistake, press **Make a new link**. The old link stops working at once.
 - Run `sql/04-staff-leave.sql` once to turn this on. Only admins and editors can make links.
 
+
+**MC / hospital documents.** For Medical and Hospitalisation leave the staff page shows **Take photo** (opens the phone camera) and **Upload photo / PDF**. The file is sent with the application, or later with **Add MC** while it is still pending. In Staff leave, press **📎 View MC** to open it. Staff can only add a file to their own pending application; they cannot open, replace or delete any file. Needs `sql/09-leave-docs.sql`.
 ## Important dates
 
 Each company has an **Important dates** tab (licence and permit renewals, insurance, tenancy, SSM annual return, tax deadlines and so on). Clients see it in their own login too; view-only users can see the dates but not change them.

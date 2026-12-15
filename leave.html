@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <title>My leave</title>
@@ -59,7 +59,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
    <div class="row"><label>From<input name="from" type="date" required></label><label>To<input name="to" type="date" required></label></div>
    <div class="days" id="days"></div>
    <label>Reason<textarea name="reason" maxlength="500" placeholder="e.g. family matter, MC from clinic"></textarea></label>
-   <p class="small mute" id="mcnote" hidden style="margin:6px 0 0">For medical leave, please give your MC to your employer.</p>
+   <div id="docbox" hidden style="margin-top:10px"><span class="small"><b>MC / hospital document</b> (photo or PDF)</span>
+    <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn s" id="dcam">📷 Take photo</button><button type="button" class="btn s" id="dfile">📄 Upload photo / PDF</button></div>
+    <input type="file" id="fcam" accept="image/*" capture="environment" hidden><input type="file" id="ffile" accept="image/jpeg,image/png,image/heic,image/webp,application/pdf" hidden>
+    <div class="small" id="docname" style="margin-top:6px"></div></div>
    <div class="err" id="ferr"></div>
    <button class="btn p" type="submit" id="go">Send application</button>
   </form>
@@ -86,7 +89,8 @@ const sb=supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSes
 let D=null;
 const halfSat=()=>D&&D.company==='FACADE RESOURCES SDN BHD'&&/latiff/i.test(D.staff.name||'');
 function daysNow(){const f=$('#f'),a=f.from.value,b=f.to.value,t=f.type.value;if(!a||!b)return 0;return GLCalc.leaveDays(a,b,t,D.ph,halfSat())}
-function showDays(){const f=$('#f'),n=daysNow();$('#mcnote').hidden=f.type.value!=='Medical';
+const DOCT=['Medical','Hospitalisation'];let DOC=null;
+function showDays(){const f=$('#f'),n=daysNow();$('#docbox').hidden=!DOCT.includes(f.type.value);
  $('#days').innerHTML=!f.from.value||!f.to.value?'':f.to.value<f.from.value?'<span class="err">“To” is before “From”.</span>':`<b>${n}</b> day${n===1?'':'s'}${GLCalc.CALDAY_LEAVE.includes(f.type.value)?' (calendar days)':' (Sundays and public holidays not counted)'}`}
 async function load(){
  const {data,error}=await sb.rpc('gl_staff_leave',{k:key});
@@ -97,17 +101,32 @@ async function load(){
  $('#bM').textContent=b.mBal;$('#bMx').textContent=`${b.mlE} a year · taken ${b.tM}`;$('#bH').textContent=b.hBal;
  $('#stt').textContent=b.status.startsWith('Probation')?b.status+'. Annual leave is earned month by month from your confirmation date.':b.status==='No confirm date'?'Annual leave starts from your confirmation date. Ask your employer if you have been confirmed.':'Annual leave is earned month by month ('+b.al+' days a full year). Pending leave is not taken off until approved.';
  const L=(D.leave||[]).slice().sort((p,q)=>String(q.from).localeCompare(p.from));
- $('#mine').innerHTML=L.length?L.map(l=>`<li><div><b>${esc(l.type)}</b> · ${esc(l.days)} day${+l.days===1?'':'s'}<br><span class="small mute">${esc(fmD(l.from))}${l.to&&l.to!==l.from?' – '+esc(fmD(l.to)):''}${l.reason?' · '+esc(l.reason):''}</span></div><div style="text-align:right"><span class="pill ${l.status==='Approved'?'g':l.status==='Rejected'?'r':'w'}">${esc(l.status)}</span>${l.status==='Pending'?`<br><button class="btn s" data-x="${esc(l.id)}" type="button" style="margin-top:4px">Withdraw</button>`:''}</div></li>`).join(''):'<li class="mute">No applications yet.</li>';
+ $('#mine').innerHTML=L.length?L.map(l=>`<li><div><b>${esc(l.type)}</b> · ${esc(l.days)} day${+l.days===1?'':'s'}<br><span class="small mute">${esc(fmD(l.from))}${l.to&&l.to!==l.from?' – '+esc(fmD(l.to)):''}${l.reason?' · '+esc(l.reason):''}${l.doc?'<br>📎 '+esc(l.doc):''}</span></div><div style="text-align:right"><span class="pill ${l.status==='Approved'?'g':l.status==='Rejected'?'r':'w'}">${esc(l.status)}</span>${l.status==='Pending'&&DOCT.includes(l.type)&&l.via==='Staff link'?`<br><button class="btn s" data-add="${esc(l.id)}" type="button" style="margin-top:4px">${l.doc?'Add another MC':'Add MC'}</button>`:''}${l.status==='Pending'?`<br><button class="btn s" data-x="${esc(l.id)}" type="button" style="margin-top:4px">Withdraw</button>`:''}</div></li>`).join(''):'<li class="mute">No applications yet.</li>';
  $('#app').hidden=false;$('#bad').hidden=true}
 $('#f').addEventListener('input',showDays);
+async function shrink(file){if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size<700e3)return file;try{const u=URL.createObjectURL(file);const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});const k=Math.min(1,2000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85));return b&&b.size<file.size?new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file}catch(e){return file}}
+async function pickDoc(file){if(!file)return;if(file.type==='image/heic'||/\.heic$/i.test(file.name))return toast('This photo format (HEIC) cannot be sent. Please use “Take photo”, or choose a JPG or PDF.');
+ if(!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type))return toast('Please choose a photo (JPG / PNG) or a PDF');file=await shrink(file);if(file.size>10*1024*1024)return toast('The file is larger than 10 MB');
+ DOC=file;$('#docname').innerHTML='📎 '+esc(file.name||'photo')+' <button type="button" class="btn s" id="docrm">Remove</button>'}
+$('#dcam').addEventListener('click',()=>$('#fcam').click());$('#dfile').addEventListener('click',()=>$('#ffile').click());
+['#fcam','#ffile'].forEach(id=>$(id).addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';pickDoc(f)}));
+$('#docbox').addEventListener('click',e=>{if(e.target.id==='docrm'){DOC=null;$('#docname').textContent=''}});
+const rnd=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(x=>(x%36).toString(36)).join('')};
+async function sendDoc(lid,file){const ext=file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg';const path=D.company+'/'+lid+'/mc-'+rnd()+'.'+ext;
+ const {error:e1}=await sb.storage.from('receipts').upload(path,file,{contentType:file.type,upsert:false});if(e1)throw e1;
+ const {error:e2}=await sb.rpc('gl_staff_leave_doc',{k:key,lid,p:path,fname:file.name||('document.'+ext),ftype:file.type,fsize:file.size});if(e2)throw e2}
+let ADDTO=null;const fadd=document.createElement('input');fadd.type='file';fadd.accept='image/*,application/pdf';fadd.hidden=true;document.body.append(fadd);
+fadd.addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!ADDTO)return;DOC=null;await pickDoc(f);const file=DOC;DOC=null;$('#docname').textContent='';if(!file)return;
+ toast('Sending…');try{await sendDoc(ADDTO,file);toast('Document added ✓')}catch(x){toast('Could not send the document: '+msg(x))}load()});
 $('#f').from.addEventListener('change',e=>{const t=$('#f').to;if(!t.value||t.value<e.target.value)t.value=e.target.value;showDays()});
 $('#f').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,n=daysNow();$('#ferr').textContent='';
  if(!f.from.value||!f.to.value||f.to.value<f.from.value)return $('#ferr').textContent='Check the dates.';
  if(!(n>0))return $('#ferr').textContent='Those dates have no working days.';
- $('#go').disabled=true;const {error}=await sb.rpc('gl_staff_leave_apply',{k:key,ltype:f.type.value,dfrom:f.from.value,dto:f.to.value,days:n,reason:f.reason.value.trim()});$('#go').disabled=false;
- if(error)return $('#ferr').textContent=msg(error);
- f.reset();showDays();toast('Sent ✓ Your employer will approve it.');load()});
-$('#mine').addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b)return;if(!confirm('Withdraw this application?'))return;
+ $('#go').disabled=true;const {data:nid,error}=await sb.rpc('gl_staff_leave_apply',{k:key,ltype:f.type.value,dfrom:f.from.value,dto:f.to.value,days:n,reason:f.reason.value.trim()});
+ if(error){$('#go').disabled=false;return $('#ferr').textContent=msg(error)}
+ let dmsg='';if(DOC&&nid&&DOCT.includes(f.type.value)){$('#go').disabled=true;try{await sendDoc(nid,DOC)}catch(x){dmsg=' But the document could not be sent ('+msg(x)+') — press “Add MC” on the application below to try again.'}$('#go').disabled=false}
+ $('#go').disabled=false;DOC=null;$('#docname').textContent='';f.reset();showDays();toast('Sent ✓ Your employer will approve it.'+dmsg);if(dmsg)$('#ferr').textContent=dmsg.trim();load()});
+$('#mine').addEventListener('click',async e=>{const ad=e.target.closest('[data-add]');if(ad){ADDTO=ad.dataset.add;fadd.click();return}const b=e.target.closest('[data-x]');if(!b)return;if(!confirm('Withdraw this application?'))return;
  b.disabled=true;const {error}=await sb.rpc('gl_staff_leave_cancel',{k:key,lid:b.dataset.x});if(error){b.disabled=false;return toast(msg(error))}$('#ferr').textContent='';toast('Withdrawn');load()});
 window.addEventListener('hashchange',()=>location.reload());
 load().catch(e=>bad(msg(e)));

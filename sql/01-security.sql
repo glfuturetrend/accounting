@@ -130,6 +130,14 @@ create policy gl_files_add    on storage.objects for insert to authenticated
 create policy gl_files_delete on storage.objects for delete to authenticated
   using (bucket_id = 'receipts' and (gl_is_admin() or gl_demo_owns((storage.foldername(name))[1])));
 
+-- Keep the staff leave-document upload rule (from 09-leave-docs.sql) if it was installed.
+do $$ begin
+  if to_regprocedure('public.gl_leave_doc_ok(text)') is not null then
+    create policy gl_files_staff_doc on storage.objects for insert to anon
+      with check (bucket_id = 'receipts' and public.gl_leave_doc_ok(name));
+  end if;
+end $$;
+
 commit;
 
 -- Check: signed in as a customer, this should list only their own companies:
