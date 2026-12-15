@@ -129,3 +129,24 @@ test('leave minimums by years of service', () => {
   assert.deepEqual(C.LEAVE_MIN.ml, [14, 18, 22]);
   assert.deepEqual(C.LEAVE_MIN.al, [8, 12, 16]);
 });
+
+test('leave days: Sundays and public holidays skipped, Saturday half only when allowed, maternity in calendar days', () => {
+  // 2026-12-07 Mon … 2026-12-13 Sun
+  assert.strictEqual(C.leaveDays('2026-12-07', '2026-12-13', 'Annual', '2026-12-08', false), 4);
+  assert.strictEqual(C.leaveDays('2026-12-07', '2026-12-13', 'Annual', ['2026-12-08'], true), 4.5);
+  assert.strictEqual(C.leaveDays('2026-12-07', '2026-12-13', 'Maternity', '', false), 7);
+  assert.strictEqual(C.leaveDays('2026-12-13', '2026-12-07', 'Annual', '', false), 0);
+});
+
+test('leave balance: earned monthly from confirmation, legal minimum, approved leave only', () => {
+  const st = { name: 'Ali', join: '2025-06-01', confirm: '2025-09-01', al: 6 };
+  const lv = [{ staff: 'Ali', type: 'Annual', status: 'Approved', from: '2026-03-02', days: 2 },
+    { staff: 'Ali', type: 'Annual', status: 'Pending', from: '2026-04-01', days: 3 },
+    { staff: 'Ali', type: 'Medical', status: 'Approved', from: '2026-05-04', days: 1 },
+    { staff: 'Bob', type: 'Annual', status: 'Approved', from: '2026-03-02', days: 9 }];
+  const b = C.leaveBal(st, lv, 2026, '2026-07-01');
+  assert.strictEqual(b.al, 8); assert.ok(b.raised);           // 6 typed, raised to the 8-day minimum
+  assert.strictEqual(b.months, 6); assert.strictEqual(b.earned, 4); // 8 × 6/12
+  assert.strictEqual(b.tA, 2); assert.strictEqual(b.aBal, 2);
+  assert.strictEqual(b.mlE, 14); assert.strictEqual(b.mBal, 13);
+});

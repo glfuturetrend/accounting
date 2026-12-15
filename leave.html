@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>My leave</title>
+<link rel="icon" href="gl-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#141517);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#d4d6da,#2d3036);--soft:light-dark(#f4f5f6,#23262a);--acc:#ff4f00;--good:light-dark(#0b7a3b,#4fd08a);--bad:light-dark(#c0261b,#ff7d70);--warn:light-dark(#9a5b00,#ffb547)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:#111214;color:#fff;padding:18px}
+header .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header img{height:34px}header h1{font-size:20px;margin:0;line-height:1.2}header p{margin:0;color:#b9bdc3;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+h2{font-size:18px;margin:0 0 10px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.bals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bal{background:var(--soft);border-radius:12px;padding:12px;text-align:center}
+.bal b{display:block;font-size:26px;line-height:1.1}.bal span{font-size:13px;color:var(--mute)}
+.bal small{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-top:10px}
+input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%;color:var(--ink);font-size:16px}
+textarea{min-height:80px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff;width:100%;margin-top:14px}
+.btn.s{min-height:34px;padding:4px 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:wait}
+.days{margin-top:10px;font-size:15px}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+.ok{color:var(--good)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}
+.list li:first-child{border-top:0}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:600;background:var(--soft)}
+.pill.g{color:var(--good)}.pill.r{color:var(--bad)}.pill.w{color:var(--warn)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111214;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw}
+</style></head>
+<body>
+<header><div class="in"><img src="gl-icon.png" alt=""><div><h1>My leave</h1><p id="who">Loading…</p></div></div></header>
+<main>
+ <div id="bad" class="card" hidden><h2>This link doesn’t work</h2><p id="badt" class="mute"></p></div>
+ <div id="app" hidden>
+  <div class="card"><h2 id="yr">Balance</h2>
+   <div class="bals">
+    <div class="bal"><b id="bA">–</b><span>Annual left</span><small id="bAx"></small></div>
+    <div class="bal"><b id="bM">–</b><span>Medical left</span><small id="bMx"></small></div>
+    <div class="bal"><b id="bH">–</b><span>Hospitalisation left</span><small>incl. medical days</small></div>
+   </div>
+   <p class="small mute" id="stt" style="margin:10px 0 0"></p>
+  </div>
+  <form class="card" id="f"><h2>Apply for leave</h2>
+   <label>Leave type<select name="type">
+    <option>Annual</option><option>Medical</option><option>Emergency</option><option>Unpaid</option><option>Hospitalisation</option><option>Maternity</option><option>Paternity</option><option>Other</option></select></label>
+   <div class="row"><label>From<input name="from" type="date" required></label><label>To<input name="to" type="date" required></label></div>
+   <div class="days" id="days"></div>
+   <label>Reason<textarea name="reason" maxlength="500" placeholder="e.g. family matter, MC from clinic"></textarea></label>
+   <p class="small mute" id="mcnote" hidden style="margin:6px 0 0">For medical leave, please give your MC to your employer.</p>
+   <div class="err" id="ferr"></div>
+   <button class="btn p" type="submit" id="go">Send application</button>
+  </form>
+  <div class="card"><h2>My applications</h2><ul class="list" id="mine"></ul></div>
+  <p class="small mute" style="text-align:center;margin-top:18px">This link is personal to you. Bookmark it, and don’t share it.</p>
+ </div>
+</main>
+<div id="toast" hidden></div>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="calc.js"></script>
+<script>
+(()=>{'use strict';
+const C=window.GL_CONFIG||window.CONFIG||{};const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmD=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return d||'';const [y,m,dd]=d.split('-');return +dd+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+' '+y};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,4000)};
+const msg=e=>String((e&&(e.message||e.error_description))||e||'').replace(/^.*?ERROR:\s*/,'')||'Something went wrong. Please try again.';
+const key=(new URLSearchParams(location.hash.slice(1))).get('k')||'';
+const bad=t=>{$('#who').textContent='';$('#badt').textContent=t;$('#bad').hidden=false;$('#app').hidden=true};
+if(!C.supabaseUrl||!window.supabase)return bad('The page could not load. Please refresh.');
+if(key.length<32)return bad('Please open the full link your employer sent you.');
+const sb=supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}});
+let D=null;
+const halfSat=()=>D&&D.company==='FACADE RESOURCES SDN BHD'&&/latiff/i.test(D.staff.name||'');
+function daysNow(){const f=$('#f'),a=f.from.value,b=f.to.value,t=f.type.value;if(!a||!b)return 0;return GLCalc.leaveDays(a,b,t,D.ph,halfSat())}
+function showDays(){const f=$('#f'),n=daysNow();$('#mcnote').hidden=f.type.value!=='Medical';
+ $('#days').innerHTML=!f.from.value||!f.to.value?'':f.to.value<f.from.value?'<span class="err">“To” is before “From”.</span>':`<b>${n}</b> day${n===1?'':'s'}${GLCalc.CALDAY_LEAVE.includes(f.type.value)?' (calendar days)':' (Sundays and public holidays not counted)'}`}
+async function load(){
+ const {data,error}=await sb.rpc('gl_staff_leave',{k:key});
+ if(error||!data)return bad(error?msg(error):'This leave link is not valid any more.');
+ D=data;const y=+D.today.slice(0,4),b=GLCalc.leaveBal(D.staff,D.leave,y,D.today);
+ $('#who').textContent=(D.staff.name||'')+' · '+D.company;$('#yr').textContent='Balance '+y;
+ $('#bA').textContent=b.aBal;$('#bAx').textContent=`earned ${b.earned}${b.cf?' + '+b.cf+' carried':''} · taken ${b.tA}`;
+ $('#bM').textContent=b.mBal;$('#bMx').textContent=`${b.mlE} a year · taken ${b.tM}`;$('#bH').textContent=b.hBal;
+ $('#stt').textContent=b.status.startsWith('Probation')?b.status+'. Annual leave is earned month by month from your confirmation date.':'Annual leave is earned month by month ('+b.al+' days a full year). Pending leave is not taken off until approved.';
+ const L=(D.leave||[]).slice().sort((p,q)=>String(q.from).localeCompare(p.from));
+ $('#mine').innerHTML=L.length?L.map(l=>`<li><div><b>${esc(l.type)}</b> · ${esc(l.days)} day${+l.days===1?'':'s'}<br><span class="small mute">${esc(fmD(l.from))}${l.to&&l.to!==l.from?' – '+esc(fmD(l.to)):''}${l.reason?' · '+esc(l.reason):''}</span></div><div style="text-align:right"><span class="pill ${l.status==='Approved'?'g':l.status==='Rejected'?'r':'w'}">${esc(l.status)}</span>${l.status==='Pending'?`<br><button class="btn s" data-x="${esc(l.id)}" type="button" style="margin-top:4px">Withdraw</button>`:''}</div></li>`).join(''):'<li class="mute">No applications yet.</li>';
+ $('#app').hidden=false;$('#bad').hidden=true}
+$('#f').addEventListener('input',showDays);
+$('#f').from.addEventListener('change',e=>{const t=$('#f').to;if(!t.value||t.value<e.target.value)t.value=e.target.value;showDays()});
+$('#f').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,n=daysNow();$('#ferr').textContent='';
+ if(!f.from.value||!f.to.value||f.to.value<f.from.value)return $('#ferr').textContent='Check the dates.';
+ if(!(n>0))return $('#ferr').textContent='Those dates have no working days.';
+ $('#go').disabled=true;const {error}=await sb.rpc('gl_staff_leave_apply',{k:key,ltype:f.type.value,dfrom:f.from.value,dto:f.to.value,days:n,reason:f.reason.value.trim()});$('#go').disabled=false;
+ if(error)return $('#ferr').textContent=msg(error);
+ f.reset();showDays();toast('Sent ✓ Your employer will approve it.');load()});
+$('#mine').addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b)return;if(!confirm('Withdraw this application?'))return;
+ b.disabled=true;const {error}=await sb.rpc('gl_staff_leave_cancel',{k:key,lid:b.dataset.x});if(error){b.disabled=false;return toast(msg(error))}$('#ferr').textContent='';toast('Withdrawn');load()});
+window.addEventListener('hashchange',()=>location.reload());
+load().catch(e=>bad(msg(e)));
+})();
+</script>
+</body></html>

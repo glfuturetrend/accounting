@@ -8,6 +8,7 @@ A web app for running a Malaysian company's books: sales and purchase invoices, 
 |---|---|
 | `index.html` | The app |
 | `book.html` | Public online booking page |
+| `leave.html` | Staff leave page, opened from each staff member's personal link |
 | `config.js` | Supabase project URL and public key |
 | `calc.js` | Payroll and tax calculations: EPF/SOCSO/EIS tables, PCB/MTD, tax rates by year, document numbers, period lock |
 | `einvoice.js` | e-Invoice (LHDN MyInvois) export |
@@ -30,6 +31,7 @@ Run these in Supabase → **SQL Editor**, in this order. Each one is safe to run
    If some numbers are already used twice, it stops and lists them. Renumber those in the app and run it again.
 
 3. **`sql/03-activity-report.sql`** (optional) lets the scheduled 8am / 1pm / 5pm reminder read when each company last updated. The report shows only company names and times. The last line shows a report key. Save it in the Claude environment **accounting** under Network secrets, for host `lkapftrwbwextflfysyv.supabase.co`, header `X-Report-Key`.
+4. **`sql/04-staff-leave.sql`** turns on the staff leave link (see Staff leave link below).
 
 Also check in Supabase → Authentication → Email that **Confirm email** is on.
 
@@ -67,6 +69,16 @@ The sales list has an **e-Invoice** column (Not sent / Submitted / Valid / Rejec
 The keys stay in Supabase; they are never in the website or the browser. The function only acts for people who can edit that company, and checks that the invoice number and the supplier TIN match the company.
 
 Documents are sent as UBL 2.1 JSON, version 1.0 (no digital signature), which MyInvois accepts at the time of writing. If LHDN makes signed documents (version 1.1) compulsory, each company will need a digital certificate.
+
+## Staff leave link
+
+Each staff member can have a personal link to check their own leave balance, apply for leave and withdraw a pending application, without logging in.
+
+- In **Staff Leave**, press **+ Leave link** under the staff member's name, then **Copy link** or **WhatsApp** to send it to them.
+- Applications arrive in Staff Leave as **Pending** (marked "via Staff link") and show under **Needs attention**. Approve or reject them as usual; the staff member sees the result on their page.
+- The page shows only that one person's name, leave balance and leave applications: no salary, IC or other staff. Day counts skip Sundays and the public holidays listed in Setup, the same as in the app.
+- If a link is shared by mistake, press **Make a new link**. The old link stops working at once.
+- Run `sql/04-staff-leave.sql` once to turn this on. Only admins and editors can make links.
 
 ## Important dates
 
