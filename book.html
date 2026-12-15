@@ -14,6 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-u
 button,input,textarea,select{font:inherit;color:inherit}
 .wrap{max-width:640px;margin:0 auto;padding:0 18px 48px}
 header{background:var(--acc2);color:#f7ece6;padding:34px 18px 30px;text-align:center}
+#blogo{display:block;margin:0 auto 14px;max-width:min(320px,80vw);max-height:120px;border-radius:10px;background:#fff;padding:6px}
 header h1{font:600 clamp(28px,7vw,40px)/1.1 Fraunces,Georgia,serif;margin:0 0 6px;letter-spacing:-.01em}
 header p{margin:0;color:#d9c5cc;font-size:14px}
 .note{background:#fbeef1;border:1px solid #f0d3db;border-radius:12px;padding:12px 14px;margin:18px 0 0;font-size:14px;white-space:pre-line}
@@ -62,7 +63,7 @@ footer img{height:22px}
 .load{padding:60px 0;text-align:center;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
-<header><h1 id="bname">Book an appointment</h1><p id="baddr"></p></header>
+<header><img id="blogo" alt="" hidden><h1 id="bname">Book an appointment</h1><p id="baddr"></p></header>
 <main class="wrap">
  <div id="load" class="load">Loading…</div>
  <div id="gone" class="load" hidden>This booking page isn’t available. Please contact the shop directly.</div>
@@ -149,6 +150,7 @@ async function init(){
  if(error||!data){$('#gone').hidden=false;return}
  P=data;document.title='Book · '+P.name;$('#bname').textContent=P.name;$('#baddr').textContent=P.addr||'';
  if(P.note){$('#bnote').textContent=P.note;$('#bnote').hidden=false}
+ sb.rpc('booking_logo',{slug}).then(({data:lg})=>{if(typeof lg==='string'&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(lg)){const im=$('#blogo');im.src=lg;im.alt=P.name+' logo';im.hidden=false}}).catch(()=>{});
  // Step 1 — services, grouped by category when provided
  const sv=$('#svcs'),svs=P.services||[];const groups=[];
  svs.forEach(s=>{const g=(s.g||'').trim();let bucket=groups.find(x=>x.g===g);if(!bucket){bucket={g,items:[]};groups.push(bucket)}bucket.items.push(s)});
