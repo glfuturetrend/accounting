@@ -1171,10 +1171,20 @@ const ms0=d=>pd(d).getTime();
 function remSince(slot){const t=today();if(slot!==8)return ms0(t);let y=addD(t,-1);if(pd(y).getDay()===0)y=addD(y,-1);return ms0(y)}
 async function actLoad(){const t0=String(ms0(today()));
  const rows=await Promise.all(COMP.map(async c=>{
-  const [a,b]=await Promise.all([sb.from('recs').select('u:data->u').eq('co',c.name).in('t',TXT).not('data->u','is',null).order('data->u',{ascending:false}).limit(1),
-   sb.from('recs').select('id',{count:'exact',head:true}).eq('co',c.name).in('t',TXT).gte('data->>u',t0)]);
-  const err=a.error||b.error;return {name:c.name,i:COMP.indexOf(c),remind:!(c.perms||{}).noRemind,last:a.data&&a.data[0]?num(a.data[0].u):0,today:b.count||0,err:err?String(err.message||err):''}}));
+  const [a,b,t]=await Promise.all([sb.from('recs').select('u:data->u').eq('co',c.name).in('t',TXT).not('data->u','is',null).order('data->u',{ascending:false}).limit(1),
+   sb.from('recs').select('id',{count:'exact',head:true}).eq('co',c.name).in('t',TXT).gte('data->>u',t0),
+   sb.from('recs').select('t,data').eq('co',c.name).in('t',['leave','staff','idate','rpt']).limit(5000)]);
+  const err=a.error||b.error;return {name:c.name,i:COMP.indexOf(c),remind:!(c.perms||{}).noRemind,last:a.data&&a.data[0]?num(a.data[0].u):0,today:b.count||0,tasks:t.error?null:actTasks((t.data||[]).map(x=>Object.assign({},x.data,{t:x.t}))),err:err?String(err.message||err):''}}));
  ACT={at:Date.now(),rows};return ACT}
+// Pending tasks of one company (same rules as its dashboard reminders): leave to approve, new-staff tasks,
+// CP22A for leavers, important dates due or overdue, recurring entries due.
+function actTasks(X){const a=today(),by=t=>X.filter(x=>x.t===t),o={leave:0,staff:0,dates:0,rpt:0};
+ o.leave=by('leave').filter(l=>l.status==='Pending').length;
+ by('staff').forEach(x=>{if(x.join&&!(x.resign&&x.resign<=a)&&a<=addDays(x.join,90))o.staff+=NSTASKS.filter(k=>k.due&&nsApplies(k,x)&&!x[k.k]).length;
+  if(x.resign&&!x.cp22a){const n=Math.round((new Date(x.resign)-new Date(a))/864e5);if(n>=-30&&n<=60)o.staff++}});
+ o.dates=by('idate').filter(r=>!r.done&&r.date).filter(r=>{const n=diff(a,r.date);return n<0||n<=num(r.remind??30)}).length;
+ o.rpt=by('rpt').filter(rptDue).length;o.total=o.leave+o.staff+o.dates+o.rpt;return o}
+const actTaskTxt=o=>[[o.leave,'leave to approve'],[o.staff,'new-staff / leaver task'],[o.dates,'important date'],[o.rpt,'recurring entry']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]+(x[0]>1&&!/approve/.test(x[1])?(x[1].endsWith('y')?'':'s'):'')).join(' · ').replace(/entrys/,'entries');
 const agoTxt=ms=>{if(!ms)return 'never';const m=Math.round((Date.now()-ms)/60000);if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<36)return h+' h ago';return Math.round(h/24)+' days ago'};
 const stale=(r,since)=>r.remind&&!r.err&&r.last<since;
 V.activity=()=>{const hr=new Date().getHours(),since=remSince(hr<13?8:13);
@@ -1184,9 +1194,10 @@ V.activity=()=>{const hr=new Date().getHours(),since=remSince(hr<13?8:13);
  const notif=('Notification' in window)?Notification.permission:'unsupported';
  return head('Company activity',`<button class="btn" data-a="actrefresh">Refresh</button>${notif==='default'?'<button class="btn p" data-a="notifon">Turn on reminders on this device</button>':''}`,false)
  +`<p class="mute" style="margin-top:-8px">When each company last added or changed a sales or purchase invoice, expense, payment, payroll, claim, loan or appointment. Checked ${esc(new Date(ACT.at).toLocaleTimeString('en-MY',{hour:'2-digit',minute:'2-digit'}))}.</p>
- <div class="kp"><div class="card"><small>Companies</small><strong>${rows.length}</strong></div><div class="card"><small>Updated today</small><strong class="g">${rows.filter(r=>r.today>0).length}</strong></div><div class="card"><small>No update today</small><strong class="${late.length?'r':''}">${late.length}</strong><em class="mute">reminders on only</em></div></div>
+ <div class="kp"><div class="card"><small>Companies</small><strong>${rows.length}</strong></div><div class="card"><small>Updated today</small><strong class="g">${rows.filter(r=>r.today>0).length}</strong></div><div class="card"><small>No update today</small><strong class="${late.length?'r':''}">${late.length}</strong><em class="mute">reminders on only</em></div><div class="card"><small>Pending tasks</small><strong class="${rows.some(r=>r.tasks&&r.tasks.total)?'r':'g'}">${sum(rows,r=>r.tasks?r.tasks.total:0)}</strong><em class="mute">all companies</em></div></div>
  ${tbl([{h:'Company',v:r=>r.name,x:r=>`<b>${esc(r.name)}</b>`},{h:'Last update',v:r=>r.last,x:r=>r.err?`<span class="r">${esc(r.err)}</span>`:r.last?`${esc(new Date(r.last).toLocaleString('en-MY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}<br><small class="mute">${agoTxt(r.last)}</small>`:'<span class="mute">never</span>'},
   {h:'Changes today',n:1,v:r=>r.today,x:r=>String(r.today)},{h:'Status',v:r=>r.today?'Updated today':'No update today',x:r=>r.today?'<span class="pill g">Updated today</span>':`<span class="pill ${r.last<since&&hr>=13?'r':'w'}">No update today</span>`},
+  {h:'Pending tasks',n:1,v:r=>r.tasks?r.tasks.total:0,x:r=>!r.tasks?'<span class="mute">?</span>':r.tasks.total?`<button class="btn s p" data-a="taskgo" data-co="${esc(r.name)}">${r.tasks.total} task${r.tasks.total>1?'s':''}</button><br><small class="mute">${esc(actTaskTxt(r.tasks))}</small>`:'<span class="pill g">None</span>'},
   {h:'Leave to approve',n:1,v:r=>PEND?PEND.filter(x=>x.co===r.name).length:0,x:r=>{const n=PEND?PEND.filter(x=>x.co===r.name).length:0;return n?`<button class="btn s p" data-a="pendgo" data-co="${esc(r.name)}" data-staff="">${n} waiting</button>`:'<span class="mute">—</span>'}},{h:'Reminders',v:r=>r.remind?'On':'Off',x:r=>`<button class="btn s ${r.remind?'p':''}" data-a="remsw" data-i="${r.i}">${r.remind?'✓ On':'Off'}</button>`}],rows,{empty:'No companies yet.'})}
  <p class="note">At 8am, 1pm and 5pm (Monday to Saturday) you get a reminder listing companies with reminders on and no update — at 8am since the start of the previous working day, at 1pm and 5pm since midnight. With this page open on your phone or computer, it shows here${notif==='granted'?' and as a notification':''}. Turn reminders off for a company that doesn’t trade daily.</p>`};
 /* ---------- unpaid leave → payroll ---------- */
@@ -1692,6 +1703,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='nsundo'){const st=byId(LTRS),k=b.dataset.k;if(!st)return;const v=Object.assign({},st);delete v[k];try{await put(v);render()}catch(x){toast(x.message)}}
  else if(a==='ltrx')ltrPdf(b.dataset.k);
  else if(a==='arrem')remindBox(b.dataset.n);
+ else if(a==='taskgo'){const c=b.dataset.co;if(c&&c!==co&&cos().includes(c)){const sel=$('#co');sel.value=c;sel.dispatchEvent(new Event('change'))}location.hash='#dashboard';render()}
  else if(a==='rpt'&&r)rptOpen(r);
  else if(a==='rptrun'&&r)await rptRun([r.id]);
  else if(a==='rptall')await rptRun(L('rpt').filter(rptDue).map(x=>x.id));
