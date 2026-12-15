@@ -103,9 +103,11 @@ Each company can upload its own logo (Staff & Setup → Company details → Uplo
 
 Every page also carries the GL FUTURE TREND logo as a faint watermark in the centre (left off for companies where GL branding is turned off), and the footer shows which email generated the PDF and when.
 
-## New staff letters
+## Staff letters & checklist
 
-Menu → New Staff Letters. Pick a staff member, check the details (most are filled from the staff record), then print the Appointment Letter or the Confirmation Letter. Address, salary after confirmation and similar details are saved with the staff record; working hours, notice periods and the signatory are remembered for the company. Annual and medical leave in the letters come from the staff member's leave settings. Have the wording checked before use.
+Menu → Staff Letters & Checklist. Each staff member has a checklist: contract stamping and CP22 (both due 30 days after joining, with dashboard and scheduled reminders), EPF and PERKESO registration, and CP22A / CP21 when someone leaves. Besides the appointment and confirmation letters there are warning, show-cause, resignation acceptance and termination letters.
+
+Pick a staff member Pick a staff member, check the details (most are filled from the staff record), then print the Appointment Letter or the Confirmation Letter. Address, salary after confirmation and similar details are saved with the staff record; working hours, notice periods and the signatory are remembered for the company. Annual and medical leave in the letters come from the staff member's leave settings. Have the wording checked before use.
 
 Every printed letter is also saved in the system (stored with the receipt files) and listed under **Saved letters** on the same page, with who printed it and when. Download it again any time, and upload the signed copy once the staff member has signed. View-only log-ins can print letters but not store them.
 
@@ -122,6 +124,10 @@ A demo login sees every screen an admin sees (tax, Form E/EA, company activity, 
 To add one: Staff & Setup → Companies & customer log-ins → Demo accounts → enter the email → Add. The person registers with that email first. An email that already has real company access cannot be made a demo account.
 
 Needs SQL steps 1, 2 and 3 re-run (in that order) after this update. Demo companies are left out of the company activity report.
+
+## Payment reminders
+
+Customer Aging → **Remind** next to a customer prepares a polite message listing their open invoices (with days overdue). Edit it, then send by WhatsApp or email, or copy it.
 
 ## Company activity (admin)
 
