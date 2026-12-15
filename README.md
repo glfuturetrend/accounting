@@ -35,13 +35,12 @@ Also check in Supabase → Authentication → Email that **Confirm email** is on
 
 ## Opening balances
 
-When a company starts using the system, open Staff & Setup → **Opening balances** and enter:
+When a company starts using the system, open the **Opening Balance** page (menu) and enter:
 - the start date
-- what customers still owed you and what you still owed suppliers, one line per invoice
-- SST and EPF/SOCSO/EIS/PCB still owing
-- paid-up share capital
+- the **opening trial balance** in DR / CR columns, like the opening balance screen of other accounting software: share capital, retained earnings, reserves, fixed assets and accumulated depreciation, goodwill and investments, stock, other debtors, deposits, cash at bank and in hand, other creditors and accruals, SST, EPF/SOCSO/EIS/PCB and tax payable, hire purchase and bank loans
+- what customers still owed you and what you still owed suppliers, one line per invoice (these fill the Trade debtors / Trade creditors lines)
 
-Opening cash and bank go in Company details, and money owed to directors goes in Director Loans as "Opening balance owed". Opening balances appear in aging, statements and the balance sheet, and can be paid as usual. They are not counted in profit & loss, tax or commission. Enter them before setting a lock date.
+Leave **Retained earnings brought forward** blank and it becomes the balancing figure; type it in and the page shows whether DR and CR agree. A difference also shows under Needs attention and on the balance sheet as "Opening balance difference". Money owed to directors goes in Director Loans as "Opening balance owed". Fixed assets, stock and the other accounts are carried on the balance sheet at their opening amounts (the app does not post depreciation). Opening balances are not counted in profit & loss, tax or commission. Enter them before setting a lock date.
 
 ## e-Invoice (LHDN MyInvois)
 
