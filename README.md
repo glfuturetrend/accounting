@@ -169,12 +169,16 @@ Government rates live in `calc.js`. When one changes:
 - **e-Invoice**: the app produces the MyInvois JSON (UBL 2.1, version 1.0, unsigned) and checks the required details. It doesn't submit to LHDN, which needs MyInvois API credentials, usually through an e-Invoice service provider. Once LHDN validates an invoice, paste its UUID and long ID into the invoice, and the PDF will carry the QR code.
 - **Offline**: changes made without internet are kept in that browser and sent when it reconnects. Anything that can't be saved then is listed in Staff & Setup.
 
-## Packages (Starter / Business / Done for you)
+## Membership tiers (Bronze / Silver / Gold / Platinum / Diamond)
 
-Each company has a package, set by the admin in **Staff & Setup → Companies & customer log-ins → Package**.
+Each company has a tier, set by the admin in **Staff & Setup → Companies & customer log-ins → Membership**.
 
-- **Starter** (2 users): quotations, invoices, credit notes, purchases, expenses, recurring entries, director loans, important dates, P&L, balance sheet, aging and statements.
-- **Business** (5 users): everything in Starter plus payroll, EPF/SOCSO/PCB files, staff leave and the staff leave link, staff claims, staff letters and e-Invoice.
-- **Done for you**: same features as Business; our team keeps the books.
+| Tier | What it is | Users |
+|---|---|---|
+| 🥉 Bronze | Software Starter: invoices, expenses, reports | 2 |
+| 🥈 Silver | Software Business: + payroll, EPF/SOCSO/PCB files, leave link, claims, staff letters, e-Invoice | 5 |
+| 🥇 Gold | Advisory + software (Silver features) | 5 |
+| 💠 Platinum | Accounting + software, our team keys in (Silver features) | 5 |
+| 💎 Diamond | Platinum + priority team | 10 |
 
-Companies with no package chosen get everything (as before). On Starter, the Business pages show a lock and an "Ask us to upgrade on WhatsApp" button; records are never deleted. The admin and demo accounts always see every page. Adding a log-in beyond the package's user count asks for confirmation.
+Each tier has its own colour theme (top bar, buttons, badge), a dashboard greeting, and a welcome pop-up the first time a client opens the company each day. Bronze clients see a lock on Silver pages with an "Ask us to upgrade on WhatsApp" button; records are never deleted. Companies with no tier ("Not set") get every page and the normal orange look. The admin and demo accounts see every page, the selected company's theme, and no pop-up.
