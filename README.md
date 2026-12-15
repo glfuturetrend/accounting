@@ -125,6 +125,16 @@ To add one: Staff & Setup → Companies & customer log-ins → Demo accounts →
 
 Needs SQL steps 1, 2 and 3 re-run (in that order) after this update. Demo companies are left out of the company activity report.
 
+## Quotations
+**Quotation** (before Sales Invoice) makes a quotation with a "valid until" date (default 30 days) and a status: Draft, Sent, Accepted, Rejected or Invoiced. **Make invoice** opens a new sales invoice with the same customer, items and SST. When that invoice is saved, the quotation is marked Invoiced with the invoice number. Quotations do not affect the accounts.
+
+## Credit notes
+**Credit Note** (after Sales Invoice) reduces an invoice: a discount, returned goods, a cancelled service or a billing error. Press **Credit note** next to an invoice to fill it in from that invoice, then change the items or amounts being credited.
+- **Reduce what the customer owes**: the invoice balance goes down. It cannot go below zero.
+- **Refund paid to the customer**: for an invoice that is already paid. A "Refund CN-…" line is added to the invoice payments. Deleting the credit note removes that line again.
+
+A credit note lowers sales in Profit & Loss (by category), sales, receivables and SST in the Balance Sheet, and the customer's aging and statement. An invoice that has credit notes cannot be deleted until its credit notes are deleted.
+
 ## Payment reminders
 
 Customer Aging → **Remind** next to a customer prepares a polite message listing their open invoices (with days overdue). Edit it, then send by WhatsApp or email, or copy it.
