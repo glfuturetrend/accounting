@@ -48,7 +48,8 @@ create or replace function public.gl_recs_guard() returns trigger
   language plpgsql security definer set search_path = public as $$
 declare
   lk text; od text; nd text; op jsonb; np jsonb; i int;
-  pay_keys text[] := array['pays','paidDate','paidMethod','paidRef','paidIn','inv','u'];
+  pay_keys text[] := array['pays','paidDate','paidMethod','paidRef','paidIn','inv','u',
+                            'einvUuid','einvLong','einvStatus','einvErr','einvSubUid','einvAt'];  -- payments and LHDN results
   msg text;
 begin
   -- The lock date itself: only admins may change it.

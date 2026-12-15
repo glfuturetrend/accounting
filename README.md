@@ -11,8 +11,9 @@ A web app for running a Malaysian company's books: sales and purchase invoices, 
 | `config.js` | Supabase project URL and public key |
 | `calc.js` | Payroll and tax calculations: EPF/SOCSO/EIS tables, PCB/MTD, tax rates by year, document numbers, period lock |
 | `einvoice.js` | e-Invoice (LHDN MyInvois) export |
+| `supabase/functions/myinvois/` | Server function that submits e-Invoices to LHDN (see e-Invoice below) |
 | `sql/` | Database setup, run in Supabase (see below) |
-| `tests/` | Automatic checks for `calc.js` and `einvoice.js` |
+| `tests/` | Automatic checks for `calc.js`, `einvoice.js` and the MyInvois function |
 | `supabase.js`, `jspdf*.js`, `pdf-lib.min.js`, `qrcode.js` | Library files |
 
 ## Database setup
@@ -41,6 +42,32 @@ When a company starts using the system, open Staff & Setup → **Opening balance
 - paid-up share capital
 
 Opening cash and bank go in Company details, and money owed to directors goes in Director Loans as "Opening balance owed". Opening balances appear in aging, statements and the balance sheet, and can be paid as usual. They are not counted in profit & loss, tax or commission. Enter them before setting a lock date.
+
+## e-Invoice (LHDN MyInvois)
+
+On a sales invoice, press **e-Invoice**. The app checks the details LHDN needs, then:
+
+- **Submit to LHDN** sends it straight to MyInvois. The UUID, status and QR code are saved on the invoice, and the PDF carries the LHDN QR code once it is *Valid*.
+- **Check status** asks LHDN again (validation usually takes a few seconds).
+- **Cancel e-Invoice** (with a reason) is offered for 72 hours after validation, as LHDN allows.
+- **Download JSON** still gives the file for an outside e-Invoice provider.
+
+The sales list has an **e-Invoice** column (Not sent / Submitted / Valid / Rejected / Invalid / Cancelled), and rejected ones show under **Needs attention** with LHDN's reason. LHDN dates the e-Invoice at the moment of submission, so submit within 72 hours of the sale. View-only users can see the status but not submit.
+
+### One-time setup
+
+1. **MyInvois keys.** In the MyInvois portal, GL Future Trend registers an ERP system and gets a *Client ID* and *Client Secret*. Start with the sandbox portal (preprod) to test.
+2. **Each client company** adds GL Future Trend as its **intermediary** in its own MyInvois portal (by GL Future Trend's TIN), allowing it to submit, view and cancel documents. The function then submits *on behalf of* each company's TIN (from Staff & Setup).
+3. **Deploy the function.** Supabase → Edge Functions → *Deploy a new function* → *Via editor*. Name it `myinvois`, paste the whole of `supabase/functions/myinvois/index.ts`, and deploy.
+4. **Add the secrets.** Supabase → Edge Functions → *Secrets*:
+   - `MYINVOIS_ENV` = `sandbox` (change to `production` when testing is done, with the production keys)
+   - `MYINVOIS_CLIENT_ID` and `MYINVOIS_CLIENT_SECRET`
+   - Optional: a company with its own ERP keys instead of using the intermediary: `MYINVOIS_ID_<TIN>` and `MYINVOIS_SECRET_<TIN>` (TIN in capitals, letters and digits only).
+5. Re-run `sql/02-upgrade.sql`, so LHDN results can be saved on invoices in a locked month.
+
+The keys stay in Supabase; they are never in the website or the browser. The function only acts for people who can edit that company, and checks that the invoice number and the supplier TIN match the company.
+
+Documents are sent as UBL 2.1 JSON, version 1.0 (no digital signature), which MyInvois accepts at the time of writing. If LHDN makes signed documents (version 1.1) compulsory, each company will need a digital certificate.
 
 ## Important dates
 
