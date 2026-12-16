@@ -58,13 +58,14 @@ section{padding:86px 0}
 .phone{max-width:300px;margin:0 auto;border:10px solid #15171a;border-radius:38px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.25)}
 @media(max-width:880px){.split,.split.rev{grid-template-columns:1fr;gap:24px}.split.rev .txt{order:0}}
 /* pricing */
-.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+.plans{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:stretch}
+@media(max-width:1100px){.plans{grid-template-columns:repeat(3,minmax(0,1fr))}}.plan .for{min-height:42px}
 @media(max-width:880px){.plans{grid-template-columns:1fr}}
-.plan{border:1.5px solid var(--line);border-radius:20px;padding:28px;background:#fff;display:flex;flex-direction:column}
+.plan{border:1.5px solid var(--line);border-radius:20px;padding:22px;background:#fff;display:flex;flex-direction:column}
 .plan.hot{border-color:var(--acc);box-shadow:0 18px 50px rgba(255,79,0,.15);position:relative}
 .plan .tag{position:absolute;top:-13px;left:28px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.5px}
 .plan h3{margin:0;font-size:20px}.plan .for{color:var(--mute);font-size:14px;margin:4px 0 16px}
-.plan .price{font-size:40px;font-weight:800;letter-spacing:-1px}.plan .price small{font-size:15px;font-weight:600;color:var(--mute);letter-spacing:0}
+.plan .price{font-size:26px;font-weight:800;letter-spacing:-.5px;white-space:nowrap;line-height:1.2;min-height:44px}.plan .price small{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:0}
 .plan ul{flex:1;margin:18px 0 22px}
 .plan .btn{width:100%}
 .note{color:var(--mute);font-size:14px;text-align:center;margin-top:18px}
