@@ -1231,10 +1231,19 @@ function nsCard(st,ro){const a=today(),rows=NSTASKS.filter(k=>nsApplies(k,st));
  return `<div class="card"><b>Checklist for ${esc(st.name)}</b>${st.join?` <span class="mute">· joined ${esc(ldate(st.join))}</span>`:' <span class="mute">· add the join date in Staff &amp; Setup to get deadlines</span>'}${st.resign?` <span class="mute">· last day ${esc(ldate(st.resign))}</span>`:''}
  <div class="tw" style="margin-top:8px"><table><tbody>${rows.map(k=>row(k,st[k.k],k.due&&st.join?addDays(st.join,k.due):'',k.k==='stamped'?stampExtra:docExtra(k.k))).join('')}${leave}</tbody></table></div>
  <p class="note" style="margin:6px 0 0">Deadlines show on the dashboard and in the 8am / 1pm / 5pm reminders until marked done.</p></div>`}
-function otherLetters(st,ro){const v=Object.assign({},st.ltr2||{}),F2=(k,l,t)=>`<label class="f${t==='ta'?' full':''}"><span>${l}</span>${t==='ta'?`<textarea name="${k}" rows="3">${esc(v[k])}</textarea>`:`<input name="${k}" type="${t||'text'}" step="any" value="${esc(v[k])}">`}</label>`;
+function otherLetters(st,ro){const v=Object.assign({wvalid:'12'},st.ltr2||{}),F2=(k,l,t)=>`<label class="f${t==='ta'?' full':''}"><span>${l}</span>${t==='ta'?`<textarea name="${k}" rows="3">${esc(v[k])}</textarea>`:`<input name="${k}" type="${t||'text'}" step="any" value="${esc(v[k])}">`}</label>`;
  return `<div class="card" style="margin-top:14px"><b>Other HR letters</b><p class="note" style="margin-top:2px">Uses the staff, letter date and signatory above. Fill in only what the letter you print needs.</p><form id="ltrf2" class="fg" style="margin-top:8px">
- ${F2('evdate','Date of the incident (warning / show-cause)','date')}${F2('replyby','Reply by (show-cause)','date')}
- ${F2('evdesc','What happened (warning / show-cause / termination reason)','ta')}
+ <div class="f full"><b>Warning &amp; show-cause</b></div>
+ ${F2('evdate','Date of the incident','date')}${F2('evtime','Time (optional)')}${F2('evplace','Place (optional)')}
+ ${F2('evdesc','What happened (one allegation per line — warning / show-cause / termination reason)','ta')}
+ <label class="f full"><span>Company rule / policy / clause broken (optional — e.g. Clause 5 of your Letter of Appointment, Attendance Policy)</span><input name="rule" value="${esc(v.rule)}"></label>
+ ${F2('prev','Earlier warnings or counselling (optional — one per line, e.g. Verbal warning 3/3/2026)','ta')}
+ <label class="f"><span>Warning type</span><select name="wlevel">${['First written warning','Second written warning','Final written warning'].map(x=>`<option ${v.wlevel===x?'selected':''}>${x}</option>`).join('')}</select></label>
+ ${F2('screply','Date of the staff’s written explanation (if any)','date')}${F2('wvalid','Warning stays on file for (months)','number')}
+ ${F2('expect','What the staff must do from now on (one per line)','ta')}
+ ${F2('replyby','Reply by (show-cause)','date')}${F2('replyto','Submit the reply to (blank = the signatory)')}
+ ${F2('susFrom','Suspended from (show-cause, optional)','date')}${F2('susTo','Suspended until (max 2 weeks)','date')}
+ <div class="f full"><b>Resignation &amp; termination</b></div>
  ${F2('resdate','Date of the staff’s resignation letter','date')}${F2('lastday','Last working day (resignation)','date')}
  ${F2('termdate','Termination effective date','date')}${F2('termpay','Notice: e.g. “one month’s salary in lieu of notice”')}
  <div class="f full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-a="ltrx" data-k="warn">Warning Letter PDF</button><button class="btn" type="button" data-a="ltrx" data-k="sc">Show-Cause Letter PDF</button><button class="btn" type="button" data-a="ltrx" data-k="ra">Resignation Acceptance PDF</button><button class="btn" type="button" data-a="ltrx" data-k="term">Termination Letter PDF</button></div>
@@ -1247,11 +1256,11 @@ function ltrRead(){const f=$('#ltrf'),o={};['date','addr','pos','salary','join',
 async function ltrSave(st,o,quiet){if(myRole(co)==='viewer')return;try{await put(Object.assign({},st,{ltr:o}));const cs=sets();const cd={prob:o.prob,hours:o.hours,place:o.place,npro:o.npro,nconf:o.nconf,payday:o.payday,signer:o.signer,stitle:o.stitle,rest:o.rest,benefits:o.benefits};
  if(JSON.stringify(cs.ltr||{})!==JSON.stringify(cd))await put(Object.assign({},cs,{t:'set',co,id:cs.id||('set-'+uid()),ltr:cd}));if(!quiet)toast('Saved')}catch(x){toast(x.message)}}
 const LKIND={app:['Appointment Letter','LETTER OF APPOINTMENT'],con:['Confirmation Letter','CONFIRMATION OF EMPLOYMENT'],ext:['Probation Extension Letter','EXTENSION OF PROBATION'],warn:['Warning Letter','WARNING LETTER'],sc:['Show-Cause Letter','SHOW CAUSE LETTER'],ra:['Resignation Acceptance','ACCEPTANCE OF RESIGNATION'],term:['Termination Letter','TERMINATION OF EMPLOYMENT']};
-async function ltrPdf(kind){const st=byId(LTRS);if(!st)return;const o=ltrRead(),f2=$('#ltrf2'),x2={};if(f2)['evdate','replyby','evdesc','resdate','lastday','termdate','termpay'].forEach(k=>x2[k]=f2.elements[k]?f2.elements[k].value.trim():'');
- if((kind==='warn'||kind==='sc'||kind==='term')&&!x2.evdesc)return toast('Please describe what happened / the reason');if(kind==='sc'&&!x2.replyby)return toast('Please fill in the reply-by date');if(kind==='ra'&&!x2.lastday)return toast('Please fill in the last working day');if(kind==='term'&&!x2.termdate)return toast('Please fill in the termination effective date');if(kind==='app'&&(!o.join||!num(o.salary)))return toast('Please fill in the start date and basic salary');if(kind==='con'&&!o.confirm)return toast('Please fill in the confirmation date');
+async function ltrPdf(kind){const st=byId(LTRS);if(!st)return;const o=ltrRead(),f2=$('#ltrf2'),x2={};if(f2)['evdate','evtime','evplace','rule','prev','wlevel','screply','wvalid','expect','replyby','replyto','susFrom','susTo','evdesc','resdate','lastday','termdate','termpay'].forEach(k=>x2[k]=f2.elements[k]?f2.elements[k].value.trim():'');
+ if((kind==='warn'||kind==='sc'||kind==='term')&&!x2.evdesc)return toast('Please describe what happened / the reason');if(kind==='sc'&&!x2.replyby)return toast('Please fill in the reply-by date');if(kind==='sc'&&x2.susFrom&&(!x2.susTo||x2.susTo<x2.susFrom||addDays(x2.susFrom,13)<x2.susTo))return toast('Suspension: fill in the end date — at most 2 weeks');if(kind==='ra'&&!x2.lastday)return toast('Please fill in the last working day');if(kind==='term'&&!x2.termdate)return toast('Please fill in the termination effective date');if(kind==='app'&&(!o.join||!num(o.salary)))return toast('Please fill in the start date and basic salary');if(kind==='con'&&!o.confirm)return toast('Please fill in the confirmation date');
  if(kind==='ext'&&(!o.extTo||!o.extWhy))return toast('Please fill in the new probation end date and the reason');
  if(LKIND[kind]&&kind!=='app'&&kind!=='con'&&kind!=='ext'&&myRole(co)!=='viewer'){try{await put(Object.assign({},st,{ltr2:x2}))}catch(e){}}
- if(kind==='app'||kind==='con'||kind==='ext')await ltrSave(st,o,true);const S=sets(),nm=st.name||'',al=num(o.al)||lawAL(st),ml=num(o.ml)||lawML(st),flat=v=>String(v||'').split(/\s*\n\s*/).map(x=>x.replace(/,\s*$/,'')).filter(Boolean).join(', '),loc=st.cat==='Local',rm=v=>'RM '+fm(num(v));
+ await ltrSave(byId(LTRS)||st,o,true);const S=sets(),nm=st.name||'',al=num(o.al)||lawAL(st),ml=num(o.ml)||lawML(st),flat=v=>String(v||'').split(/\s*\n\s*/).map(x=>x.replace(/,\s*$/,'')).filter(Boolean).join(', '),loc=st.cat==='Local',rm=v=>'RM '+fm(num(v));
  const title=LKIND[kind][1],RC={app:'APP',con:'CON',ext:'EXT',warn:'WL',sc:'SC',ra:'RA',term:'TL'}[kind]||'HR',ly=String(o.date||today()).slice(0,4);
  const ref='HR/'+RC+'/'+ly+'/'+String(L('ltr').filter(x=>x.kind===LKIND[kind][0]&&String(x.ldate||'').slice(0,4)===ly).length+1).padStart(3,'0');
  const lines=v=>String(v||'').split(/\n+/).map(x=>x.trim().replace(/^[-•*\d.)\s]+/,'')).filter(Boolean);
@@ -1292,17 +1301,31 @@ async function ltrPdf(kind){const st=byId(LTRS);if(!st)return;const o=ltrRead(),
    C('General','This letter replaces all earlier discussions and offers. Any change to these terms must be in writing. This contract is governed by the laws of Malaysia and will be stamped with LHDN at the Company’s cost.');
    P('Please sign and return the duplicate copy of this letter within 7 days to accept this offer. We look forward to working with you.',{gap:3});
   }else if(kind==='warn'){
-   P('RE: WARNING LETTER',{b:true,gap:3});
-   P('It has come to the Company’s attention that'+(x2.evdate?' on '+ldate(x2.evdate):'')+':',{gap:2});P(x2.evdesc,{ind:6,gap:3});
-   P('This conduct is not acceptable and is against the Company’s rules and the terms of your employment.',{gap:3});
-   P('You are hereby formally warned. You are expected to improve your conduct immediately. Any repetition of this or similar misconduct may lead to further disciplinary action, which may include termination of your employment.',{gap:3});
-   P('A copy of this letter will be kept in your personal file. Please sign below to acknowledge that you have received it.',{gap:3});
+   const lvl=x2.wlevel||'First written warning',fin=/^Final/.test(lvl),when=[x2.evdate?ldate(x2.evdate):'',x2.evtime?'at '+x2.evtime:'',x2.evplace?'at '+x2.evplace:''].filter(Boolean).join(' ');
+   P('RE: '+lvl.toUpperCase(),{b:true,gap:3});
+   P('This letter is a '+lvl.toLowerCase()+' issued to you'+(o.pos?' as '+o.pos:'')+' for the following conduct'+(when?' on '+when:'')+':',{gap:2});
+   C('Details of the misconduct');BL(lines(x2.evdesc),6);
+   if(x2.rule)P('This is a breach of '+x2.rule+'.',{ind:6});else P('This conduct is against the Company’s rules and the terms of your employment.',{ind:6});
+   if(x2.screply)C('Your explanation','The Company has considered your written explanation dated '+ldate(x2.screply)+'. After reviewing it together with the facts available, the Company finds your explanation not acceptable.');
+   else C('Your explanation','You were given the opportunity to explain your conduct. After considering the facts available, the Company has decided to issue this warning.');
+   if(lines(x2.prev).length){C('Earlier warnings and counselling','This is not the first time the Company has raised your conduct with you:');BL(lines(x2.prev),6)}
+   C('What you must do',lines(x2.expect).length?'From the date of this letter, you are required to:':'You are expected to improve your conduct immediately and to follow the Company’s rules at all times.');if(lines(x2.expect).length)BL(lines(x2.expect),6);
+   C('Consequences',fin?'This is a FINAL written warning. Any repetition of this or any other misconduct may lead to further disciplinary action, including dismissal, after due inquiry.':'Any repetition of this or similar misconduct may lead to further disciplinary action, which may include a final warning or termination of your employment, after due inquiry.');
+   C('Record','A copy of this letter will be kept in your personal file'+(num(x2.wvalid)?' and will remain in force for '+num(x2.wvalid)+' months from the date of this letter':'')+'. It may be taken into account in your performance appraisal and in any future disciplinary matter.');
+   C('Your right to respond','If you disagree with this warning, you may reply in writing to '+(o.signer||'the undersigned')+' within 7 days of receiving this letter. Your reply will be kept together with this letter.');
+   P('Please sign below to acknowledge that you have received this letter. Signing does not mean that you agree with its contents.',{gap:3});
   }else if(kind==='sc'){
+   const when=[x2.evdate?ldate(x2.evdate):'',x2.evtime?'at '+x2.evtime:'',x2.evplace?'at '+x2.evplace:''].filter(Boolean).join(' '),al2=lines(x2.evdesc),to2=x2.replyto||o.signer||'the undersigned';
    P('RE: SHOW CAUSE LETTER',{b:true,gap:3});
-   P('It is alleged that'+(x2.evdate?' on '+ldate(x2.evdate):'')+':',{gap:2});P(x2.evdesc,{ind:6,gap:3});
-   P('If proven, this would be misconduct under the Company’s rules and the terms of your employment.',{gap:3});
-   P('You are required to explain in writing why disciplinary action should not be taken against you. Your written explanation must reach '+(o.signer||'the undersigned')+' by '+ldate(x2.replyby)+'.',{gap:3});
-   P('If we do not receive your explanation by that date, the Company will assume you have no explanation to give and will decide on the matter based on the information available.',{gap:3});
+   P('The Company has received information that you'+(o.pos?', as '+o.pos+',':'')+' may have committed misconduct. The Company has not made any decision yet. This letter sets out the allegation'+(al2.length>1?'s':'')+' and gives you the opportunity to explain before any decision is made.',{gap:3});
+   C('Allegation'+(al2.length>1?'s':''),'It is alleged that'+(when?' on '+when:'')+':');al2.forEach((t,i)=>P((al2.length>1?'('+String.fromCharCode(97+i)+')  ':'')+t,{ind:10,gap:1.2}));y+=1.5;
+   P(x2.rule?'If proven, this would be a breach of '+x2.rule+' and misconduct under the terms of your employment.':'If proven, this would be misconduct under the Company’s rules and the terms of your employment.',{ind:6});
+   if(lines(x2.prev).length){C('Earlier warnings and counselling','The Company’s records also show:');BL(lines(x2.prev),6)}
+   C('Your written explanation','You are required to explain in writing why disciplinary action should not be taken against you. Your explanation must reach '+to2+' by '+ldate(x2.replyby)+'. You may attach any documents and give the names of any witnesses that support your explanation.');
+   if(x2.susFrom)C('Suspension pending inquiry','To allow the matter to be investigated, you are suspended from duty from '+ldate(x2.susFrom)+' to '+ldate(x2.susTo)+' under section 14 of the Employment Act 1955. You will be paid at least half of your wages during the suspension. If no misconduct is found, the wages withheld will be paid to you in full. During the suspension you must not come to the workplace unless asked, and you must remain contactable.');
+   C('Conduct during the investigation','Please keep this matter confidential. You must not contact or influence any witness, or remove or change any Company document or record connected with this matter.');
+   C('If no reply is received','If your written explanation is not received by '+ldate(x2.replyby)+', the Company will assume that you have no explanation to give and will decide on the matter based on the information available. Depending on your reply, the Company may hold a domestic inquiry, at which you will be given a full opportunity to be heard.');
+   P('Please sign below to acknowledge that you have received this letter. Signing does not mean that you admit the allegation'+(al2.length>1?'s':'')+'.',{gap:3});
   }else if(kind==='ra'){
    P('RE: ACCEPTANCE OF RESIGNATION',{b:true,gap:3});
    P('We acknowledge receipt of your resignation letter'+(x2.resdate?' dated '+ldate(x2.resdate):'')+'. The Company accepts your resignation'+(o.pos?' as '+o.pos:'')+', and your last working day will be '+ldate(x2.lastday)+'.',{gap:3});
