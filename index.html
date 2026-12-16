@@ -47,8 +47,9 @@ a{color:inherit}.lk{background:none;border:0;padding:0;cursor:pointer;text-align
 .top select,.top input{background:#22252a;border-color:#3a3e45;color:#f2f3f4;min-height:40px}
 .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ctl label{font-size:13px;color:#a9aeb6;display:flex;gap:6px;align-items:center}
 .ctl input[type=date]{width:auto}
+.dmyw,.f span.dmyw{display:flex;align-items:stretch;gap:4px;position:relative;min-width:0;font-size:inherit;color:inherit;margin:0}.dmyw .dmyt{flex:1;min-width:0;width:100%}.dmyw .dmyb{flex:none;padding:0 9px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;cursor:pointer;font-size:15px}.dmyw .dmyt.bad{border-color:#d33;outline-color:#d33}.dmyw input[type=date]{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;padding:0;border:0}.ctl .dmyw .dmyt{width:118px}
 #st{font-size:13px;color:#a9aeb6;margin-left:auto}
-@media(max-width:600px){.top{padding:10px 12px;gap:8px}.row1{gap:8px}.ctl{flex-wrap:nowrap;gap:6px}.ctl label{font-size:11px;gap:3px}.ctl input[type=date]{width:128px;padding:4px 6px;font-size:13px;min-height:36px}#st{order:9;font-size:11px;width:auto!important}#who{margin-left:auto}#who span{display:none}}
+@media(max-width:600px){.top{padding:10px 12px;gap:8px}.row1{gap:8px}.ctl{flex-wrap:nowrap;gap:6px}.ctl label{font-size:11px;gap:3px}.ctl input[type=date]{width:128px;padding:4px 6px;font-size:13px;min-height:36px}.ctl .dmyw .dmyt{width:96px;padding:4px 6px;font-size:13px;min-height:36px}.ctl .dmyb{padding:0 6px}#st{order:9;font-size:11px;width:auto!important}#who{margin-left:auto}#who span{display:none}}
 .ai{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
 .ai input[type=text]{background:#fff;color:#111;border:2px solid var(--acc)}
 .ai .file{display:flex;align-items:center;gap:6px;background:#22252a;border:1px solid #3a3e45;border-radius:8px;padding:0 12px;cursor:pointer;font-size:14px;white-space:nowrap}
@@ -2426,10 +2427,28 @@ document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;const
    part.forEach(rec=>{const k=R.findIndex(x=>x.id===rec.id);if(k>=0)R[k]=rec;else R.push(rec)});n+=part.length;if(recs.length>200)toast(`Importing… ${n} of ${recs.length}`)}
   for(const nm of names)if(!cos().includes(nm)){await sb.from('companies').insert({name:nm,customer:''})}await loadMeta();
   co=names[0];ls.set('acc.co',co);render();toast(`Imported ${n} records`)})});
+// Date boxes: the browser's own date box follows the computer's language (often MM/DD/YYYY), so each one is
+// replaced on screen by a DD/MM/YYYY text box with a calendar button. The original box stays (hidden) and
+// still holds the saved YYYY-MM-DD value, so forms and filters keep working unchanged.
+const VD=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+const dmyParse=t=>{t=String(t||'').trim();if(!t)return '';let m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t),d,mo,y;if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=/^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{2}|\d{4})$/.exec(t)||/^(\d{2})(\d{2})(\d{4})$/.exec(t);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=2000}
+ const x=new Date(Date.UTC(y,mo-1,d));return x.getUTCFullYear()===y&&x.getUTCMonth()===mo-1&&x.getUTCDate()===d?x.toISOString().slice(0,10):null};
+function dmyBox(el){if(el.dataset.dmy||!el.parentNode)return;el.dataset.dmy='1';
+ const w=document.createElement('span');w.className='dmyw';const t=document.createElement('input');t.type='text';t.className='dmyt '+el.className;t.placeholder='DD/MM/YYYY';t.inputMode='numeric';t.autocomplete='off';
+ if(el.getAttribute('aria-label'))t.setAttribute('aria-label',el.getAttribute('aria-label'));if(el.required){t.required=true;el.required=false}if(el.style.cssText)t.style.cssText=el.style.cssText;
+ const b=document.createElement('button');b.type='button';b.className='dmyb';b.textContent='📅';b.setAttribute('aria-label','Pick a date');b.tabIndex=-1;
+ el.parentNode.insertBefore(w,el);w.append(t,b,el);
+ const show=()=>{const v=VD.get.call(el);t.value=v?dmy(v):'';t.classList.remove('bad');t.disabled=el.disabled;t.readOnly=el.readOnly;b.disabled=el.disabled||el.readOnly};
+ Object.defineProperty(el,'value',{configurable:true,get(){return VD.get.call(el)},set(v){VD.set.call(el,v);show()}});
+ const commit=()=>{const iso=dmyParse(t.value);if(iso===null){t.classList.add('bad');return}t.classList.remove('bad');if(iso===VD.get.call(el)){show();return}
+  if((el.min&&iso&&iso<el.min)||(el.max&&iso&&iso>el.max)){t.classList.add('bad');return}VD.set.call(el,iso);show();el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
+ t.addEventListener('change',commit);t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit()}});
+ el.addEventListener('input',show);el.addEventListener('change',show);
+ b.addEventListener('click',()=>{try{el.showPicker()}catch(e){t.focus()}});show()}
 // Show every date on the page as DD/MM/YYYY (form boxes and dropdown values are left alone).
 (()=>{const SK=new Set(['INPUT','TEXTAREA','OPTION','SELECT','SCRIPT','STYLE']),RX=/\d{4}-\d\d-\d\d/;
  const fix=n=>{if(n.nodeType===3){const p=n.parentNode;if(!p||SK.has(p.nodeName)||!RX.test(n.nodeValue))return;const w=dmy(n.nodeValue);if(w!==n.nodeValue)n.nodeValue=w}
-  else if(n.nodeType===1&&!SK.has(n.nodeName)){const tw=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while((t=tw.nextNode()))fix(t)}};
+  else if(n.nodeType===1){if(n.nodeName==='INPUT'){if(n.type==='date')dmyBox(n);return}if(SK.has(n.nodeName))return;n.querySelectorAll('input[type=date]').forEach(dmyBox);const tw=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while((t=tw.nextNode()))fix(t)}};
  new MutationObserver(ms=>ms.forEach(m=>m.type==='characterData'?fix(m.target):m.addedNodes.forEach(fix))).observe(document.body,{childList:true,subtree:true,characterData:true});fix(document.body)})();
 // New version check: compares this page's app code with the copy on the server, and offers a refresh.
 (()=>{const mine=[...document.scripts].filter(x=>!x.src).map(x=>x.textContent.length).sort().join(',');let shown=false;
