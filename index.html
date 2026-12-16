@@ -1018,7 +1018,7 @@ const LMON=['January','February','March','April','May','June','July','August','S
 const ldate=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');return m?(+m[3])+' '+LMON[+m[2]-1]+' '+m[1]:(v||'')};
 const NSTASKS=[
  {k:'stamped',short:'stamp the employment contract',l:'Employment contract stamped at LHDN (e-Duti Setem)',due:30,how:'Use LHDN MyTax e-Duti Setem, then upload the stamping document.'},
- {k:'cp22',short:'submit CP22 to LHDN',l:'CP22 (new employee) submitted to LHDN — e-CP22 in MyTax',due:30,how:'Submit e-CP22 in MyTax (e-Data Praisi), then mark it done.'},
+ {k:'cp22',short:'submit CP22 to LHDN',l:'CP22 (new employee) submitted to LHDN — e-CP22 in MyTax',due:30,how:'Submit e-CP22 in MyTax (e-Data Praisi), then upload the CP22 acknowledgement.'},
  {k:'epfReg',l:'Registered with EPF (KWSP i-Akaun Majikan)',when:x=>x.cat==='Local'},
  {k:'socsoReg',l:'Registered with PERKESO for SOCSO & EIS (ASSIST portal)',when:x=>x.cat!=='None'}];
 const nsApplies=(k,x)=>!k.when||k.when(x);
@@ -1065,9 +1065,11 @@ function nsCard(st,ro){const a=today(),rows=NSTASKS.filter(k=>nsApplies(k,st));
  const row=(k,done,due,extra)=>`<tr><td>${esc(k.l)}${k.due?`<div class="note" style="margin:0">Deadline: 30 days from joining</div>`:''}</td><td>${done?`<span class="pill g">Done ${esc(ldate(done))}</span>`:due?`<span class="pill ${due<a?'r':addDays(a,7)>=due?'r':'w'}">Due by ${esc(ldate(due))}</span>`:'<span class="pill w">To do</span>'}</td>
  <td><div class="rowa" style="flex-wrap:wrap">${extra||''}${ro?'':done?`<button class="btn s" type="button" data-a="nsundo" data-k="${k.k}">Undo</button>`:`<input type="date" id="nsd-${k.k}" value="${a}" aria-label="Date done" style="width:150px"><button class="btn s" type="button" data-a="nsdone" data-k="${k.k}">Mark done</button>`}</div></td></tr>`;
  const stampExtra=(st.stampDoc?`<button class="btn s" type="button" data-a="stampdl">Stamping certificate</button>`:'')+(ro?'':`<label class="btn s" style="cursor:pointer">${st.stampDoc?'Replace document':'Upload stamping document'}<input type="file" id="stampup" accept="application/pdf,image/png,image/jpeg" hidden></label>`);
- const leave=st.resign?row({k:'cp22a',l:'CP22A / CP21 to LHDN if required (at least 30 days before the last day; usually not needed when PCB is deducted and the staff stays in Malaysia)'},st.cp22a,addDays(st.resign,-30)):'';
+ const NSDOC={cp22:['cp22Doc','CP22 acknowledgement','Upload CP22 acknowledgement'],cp22a:['cp22aDoc','CP22A / CP21 document','Upload CP22A / CP21 document']};
+ const docExtra=k=>{const d=NSDOC[k];if(!d)return '';return (st[d[0]]?`<button class="btn s" type="button" data-a="nsdocdl" data-k="${k}">${d[1]}</button>`:'')+(ro?'':`<label class="btn s" style="cursor:pointer">${st[d[0]]?'Replace document':d[2]}<input type="file" class="nsdocup" data-k="${k}" accept="application/pdf,image/png,image/jpeg" hidden></label>`)};
+ const leave=st.resign?row({k:'cp22a',l:'CP22A / CP21 to LHDN if required (at least 30 days before the last day; usually not needed when PCB is deducted and the staff stays in Malaysia)'},st.cp22a,addDays(st.resign,-30),docExtra('cp22a')):'';
  return `<div class="card"><b>Checklist for ${esc(st.name)}</b>${st.join?` <span class="mute">· joined ${esc(ldate(st.join))}</span>`:' <span class="mute">· add the join date in Staff &amp; Setup to get deadlines</span>'}${st.resign?` <span class="mute">· last day ${esc(ldate(st.resign))}</span>`:''}
- <div class="tw" style="margin-top:8px"><table><tbody>${rows.map(k=>row(k,st[k.k],k.due&&st.join?addDays(st.join,k.due):'',k.k==='stamped'?stampExtra:'')).join('')}${leave}</tbody></table></div>
+ <div class="tw" style="margin-top:8px"><table><tbody>${rows.map(k=>row(k,st[k.k],k.due&&st.join?addDays(st.join,k.due):'',k.k==='stamped'?stampExtra:docExtra(k.k))).join('')}${leave}</tbody></table></div>
  <p class="note" style="margin:6px 0 0">Deadlines show on the dashboard and in the 8am / 1pm / 5pm reminders until marked done.</p></div>`}
 function otherLetters(st,ro){const v=Object.assign({},st.ltr2||{}),F2=(k,l,t)=>`<label class="f${t==='ta'?' full':''}"><span>${l}</span>${t==='ta'?`<textarea name="${k}" rows="3">${esc(v[k])}</textarea>`:`<input name="${k}" type="${t||'text'}" step="any" value="${esc(v[k])}">`}</label>`;
  return `<div class="card" style="margin-top:14px"><b>Other HR letters</b><p class="note" style="margin-top:2px">Uses the staff, letter date and signatory above. Fill in only what the letter you print needs.</p><form id="ltrf2" class="fg" style="margin-top:8px">
@@ -1840,6 +1842,9 @@ function sfPdf(k){const m=sfMonth(),K=SFK[k],R=sfRows(m).filter(K.f),T=K.tot(R),
   const bad=R.filter(r=>K.miss(r));if(bad.length){d.setFontSize(9);d.setTextColor(180,0,0);d.text(d.splitTextToSize('Missing details: '+bad.map(r=>r.name+' ('+K.miss(r)+')').join('; '),182),14,y);d.setTextColor(0)}})}
 function sfCsv(k){const m=sfMonth(),K=SFK[k],R=sfRows(m).filter(K.f);if(!R.length)return toast('Nothing to export for '+m);
  const txt=K.csv(R).map(r=>r.map(csvCell).join(',')).join('\r\n');saveFile(co.replace(/[^\w]+/g,'_')+'_'+k.toUpperCase()+'_'+m+'.csv',new Blob(['﻿'+txt],{type:'text/csv'}))}
+addEventListener('change',async e=>{const t=e.target;if(!t.classList||!t.classList.contains('nsdocup'))return;const f=t.files&&t.files[0];t.value='';const st=byId(LTRS),k=t.dataset.k,fd={cp22:'cp22Doc',cp22a:'cp22aDoc'}[k];if(!f||!st||!fd)return;
+ if(!/^(application\/pdf|image\/(png|jpeg))$/.test(f.type))return toast('Please choose a PDF, JPG or PNG file');
+ try{const old=st[fd];const att=await uploadAtt(st,f);const d=st[k]||(($('#nsd-'+k)||{}).value)||today();await put(Object.assign({},st,{[fd]:att,[k]:d},old&&old.path?{prevNsDocs:[].concat(st.prevNsDocs||[],[old]).slice(-10)}:{}));toast((k==='cp22'?'CP22':'CP22A / CP21')+' document saved — marked done on '+ldate(d));render()}catch(x){toast(x.message)}});
 addEventListener('change',async e=>{const t=e.target;if(t.id!=='stampup')return;const f=t.files&&t.files[0];t.value='';const st=byId(LTRS);if(!f||!st)return;
  if(!/^(application\/pdf|image\/(png|jpeg))$/.test(f.type))return toast('Please choose a PDF, JPG or PNG file');
  try{const old=st.stampDoc;const att=await uploadAtt(st,f);const d=st.stamped||(($('#nsd-stamped')||{}).value)||today();await put(Object.assign({},st,{stampDoc:att,stamped:d},old&&old.path?{prevStampDocs:[].concat(st.prevStampDocs||[],[old]).slice(-10)}:{}));toast('Stamping document saved — contract marked as stamped on '+ldate(d));render()}catch(x){toast(x.message)}});
@@ -1977,6 +1982,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='ltrdl'){const r=byId(b.dataset.i);if(r)ltrGet(r.att)}else if(a==='ltrdls'){const r=byId(b.dataset.i);if(r)ltrGet(r.signed)}
  else if(a==='ltrdel'){const r=byId(b.dataset.i);if(!r||!confirm('Remove this saved letter from the list? The file itself stays safely in storage.'))return;try{await del(r.id);toast('Letter removed from the list');render()}catch(x){toast(x.message)}}
  else if(a==='stampdl'){const st=byId(LTRS);if(st)ltrGet(st.stampDoc)}
+ else if(a==='nsdocdl'){const st=byId(LTRS),fd={cp22:'cp22Doc',cp22a:'cp22aDoc'}[b.dataset.k];if(st&&fd&&st[fd])ltrGet(st[fd])}
  else if(a==='nsdone'){const st=byId(LTRS),k=b.dataset.k,d=($('#nsd-'+k)||{}).value;if(!st||!d)return toast('Pick the date it was done');try{await put(Object.assign({},st,{[k]:d}));toast('Marked as done');render()}catch(x){toast(x.message)}}
  else if(a==='nsundo'){const st=byId(LTRS),k=b.dataset.k;if(!st)return;const v=Object.assign({},st);delete v[k];try{await put(v);render()}catch(x){toast(x.message)}}
  else if(a==='ltrx')ltrPdf(b.dataset.k);
