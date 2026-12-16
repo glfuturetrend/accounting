@@ -193,6 +193,12 @@ Set per log-in in Admin → Clients & log-ins → Manage (dropdown next to each 
 
 Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk limits (until then a Clerk log-in can only view).
 
+## Referrals (Refer & earn)
+
+Each client company has a fixed referral code made from its name (e.g. `NOVARA-7K3F`). Clients see it under **Company → Refer & earn**, plus a small card on the dashboard. They can share a link to the GL website (`site/company.html?ref=CODE`) on WhatsApp. Anyone who opens that link sees a "referred by a GL client" bar, and every WhatsApp button on the site adds the code to the message, for 60 days in that browser.
+
+Admins record each referred business under **Admin only → Referrals**, with the status New lead / Signed up / Reward given / Not proceeding and the reward (default: 1 free month). **Find client** turns a code back into the client's name. Clients see their own referrals and rewards, but cannot change them. Clerks and demo accounts don't see the page. Needs `sql/17-referrals.sql`.
+
 ## Customers cancel their own booking
 
 On the online booking page, customers tap **Need to cancel a booking?**, then enter their booking number and the phone number they booked with. They see the booking, and they can cancel it if it is still early enough. The shop chooses how early in Staff & Setup → Online booking → **Customers can cancel online**: no, until the appointment starts, or 2/6/12/24/48 hours before. The default is 2 hours. Too late, or turned off? The page offers a WhatsApp message to the shop instead. A cancelled booking shows "Cancelled · by customer" in Appointments, and the dashboard shows a reminder for the next day. Needs `sql/16-booking-cancel.sql`.

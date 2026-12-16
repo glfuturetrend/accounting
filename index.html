@@ -229,8 +229,8 @@ const APST=['Pending','Confirmed','Completed','Cancelled','No-show'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const CTYPES={'Medical':{},'Dental':{},'Optical':{},'Safety shoes':{},'Accommodation':{},'Travel / mileage':{},'Parking & toll':{},'Others':{}};
 const TIERS=GLCalc.TIERS;
-const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['bkdays','Booking days'],['members','Members'],['quotes','Quotation'],['sales','Sales Invoice'],['cnotes','Credit Note'],['purchase','Purchase Invoice'],['expenses','Expenses'],['recurring','Recurring entries'],['loans','Director Loans'],['payroll','Payroll'],['statfiles','EPF / SOCSO / PCB files'],['leave','Staff Leave'],['claims','Staff Claim'],['letters','Staff Letters & Checklist'],['dates','Important dates'],['guides','Registration guides'],['-'],['stock','Stock items'],['stockmv','Stock movements'],['fab','Fabrication'],['projects','Projects & cutting'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['opening','Opening Balance'],['setup','Staff & Setup'],['-'],['admin','Clients & log-ins'],['activity','Company activity'],['vault','🔐 Client passwords'],['tax','Tax Estimation'],['formea','Form E / EA']];
-const ADMV=['admin','activity','vault','tax','formea'];
+const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['bkdays','Booking days'],['members','Members'],['quotes','Quotation'],['sales','Sales Invoice'],['cnotes','Credit Note'],['purchase','Purchase Invoice'],['expenses','Expenses'],['recurring','Recurring entries'],['loans','Director Loans'],['payroll','Payroll'],['statfiles','EPF / SOCSO / PCB files'],['leave','Staff Leave'],['claims','Staff Claim'],['letters','Staff Letters & Checklist'],['dates','Important dates'],['guides','Registration guides'],['-'],['stock','Stock items'],['stockmv','Stock movements'],['fab','Fabrication'],['projects','Projects & cutting'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['opening','Opening Balance'],['setup','Staff & Setup'],['-'],['admin','Clients & log-ins'],['activity','Company activity'],['vault','🔐 Client passwords'],['referrals','🎁 Referrals'],['refer','🎁 Refer & earn'],['tax','Tax Estimation'],['formea','Form E / EA']];
+const ADMV=['admin','activity','vault','referrals','tax','formea'];
 const BK=['Current','1–30 days','31–60 days','61–90 days','Over 90 days'];
 
 const $=s=>document.querySelector(s);
@@ -763,7 +763,7 @@ function clerkDash(){const td=today(),ap=L('appt').filter(a=>a.date===td).sort((
 V.dashboard=()=>{if(isClerk())return clerkDash();const p=plCalc(from,to),b=bsCalc(to),ar=aging('ar',to),ap=aging('ap',to),al=alerts(),pc=pendCard();
  const arT=sum(ar,r=>r.tot),arOver=sum(ar,r=>r.tot-r.b[0]),apT=sum(ap,r=>r.tot),nm=p.revT?p.net/p.revT:0,gm=p.revT?p.gp/p.revT:0;
  const pos=Math.max(0,Math.min(100,(nm+0.2)/0.6*100)),lp=Math.max(4,Math.min(96,pos));
- return `${head('Dashboard',`<button class="btn" data-a="dashpdf">PDF summary</button>${sample?'<button class="btn k" data-a="review">AI review</button>':''}`,false)}${(()=>{const tp=planOf(co),t=TIER[tp];return t?`<div class="dgreet" style="background:${t.top.replace('#141517','#2a2c31')}"><span style="font-size:26px">${t.ic}</span><div><b>${esc(planName(co))} member</b><br><span>${esc(t.msg)}</span></div></div>`:''})()}${pc}${qaHtml()}
+ return `${head('Dashboard',`<button class="btn" data-a="dashpdf">PDF summary</button>${sample?'<button class="btn k" data-a="review">AI review</button>':''}`,false)}${(()=>{const tp=planOf(co),t=TIER[tp];return t?`<div class="dgreet" style="background:${t.top.replace('#141517','#2a2c31')}"><span style="font-size:26px">${t.ic}</span><div><b>${esc(planName(co))} member</b><br><span>${esc(t.msg)}</span></div></div>`:''})()}${pc}${qaHtml()}${refPromo()}
  <div class="kp">
   <div class="card"><small>Sales (${p.n} invoices)</small><strong>${RM(p.revT)}</strong><em class="mute">excl. SST</em></div>
   <div class="card"><small>Gross profit</small><strong>${RM(p.gp)}</strong><em class="${gm<0.1?'w':'g'}">${pct(gm)} margin</em></div>
@@ -1629,9 +1629,68 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   if(L('staff').some(x=>String(x.name).trim().toLowerCase()===v.name.toLowerCase())&&!confirm(v.name+' is already in the staff list. Add again?'))return;
   v.id='st-'+uid();try{await put(v);await put(Object.assign({},r,{status:'Added',staffId:v.id}))}catch(x){return}
   toast(v.name+' added — now fill in position, salary and join date');openForm('staff',byId(v.id))}});
+
+/* ---------- referrals (sql/17-referrals.sql) ----------
+ * Each client company has a fixed referral code made from its name. The code goes on a link to the GL website
+ * (site/company.html?ref=CODE), whose WhatsApp buttons then carry the code. Admins record each referred business
+ * in gl_referral (admin-only write); a client can read only the referrals made by its own company. */
+const REF_REWARD='1 free month';
+const REFST=['New lead','Signed up','Reward given','Not proceeding'];
+let REFS=null,REFERR='',REFBUSY=false;
+const refCode=n=>{n=String(n||'');let h=5381;for(const ch of n.toUpperCase())h=((h*33)^ch.charCodeAt(0))>>>0;const w=(n.toUpperCase().replace(/\b(SDN|BHD|BERHAD|ENTERPRISE|PLT|TRADING|RESOURCES|SERVICES?)\b/g,'').match(/[A-Z0-9]+/g)||['GL']).join('').slice(0,6)||'GL';
+ const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let t='';for(let i=0;i<4;i++){t+=c[h%32];h=Math.floor(h/32)}return w+'-'+t};
+const refUrl=c=>new URL('site/company.html',location.href).href.split('?')[0].split('#')[0]+'?ref='+encodeURIComponent(c);
+const refByCode=code=>cos().find(c=>refCode(c)===String(code||'').trim().toUpperCase())||'';
+async function refLoad(){if(REFBUSY)return;REFBUSY=true;try{const {data,error}=await sb.from('gl_referral').select('id,co,data,u');
+ if(error){REFERR=/relation|does not exist|schema cache/i.test(error.message)?'Referrals are not switched on yet (sql/17-referrals.sql).':'Could not load referrals: '+error.message;REFS=[]}
+ else{REFERR='';REFS=(data||[]).map(r=>Object.assign({},r.data||{},{id:r.id,co:r.co,u:r.u}))}}finally{REFBUSY=false}render()}
+const refMine=()=>(REFS||[]).filter(r=>r.co===co);
+function refPromo(){if(SUSP||isClerk()||DEMO)return '';const c=refCode(co);
+ return `<div class="card" style="margin:0 0 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="font-size:24px">🎁</span><div style="flex:1;min-width:200px"><b>Refer a business, get ${REF_REWARD}</b><br><span class="mute" style="font-size:14px">Know a business that needs accounts, payroll or e-Invoice? Share your code <b>${esc(c)}</b>.</span></div>${go('refer','','Share my code')}</div>`}
+V.refer=()=>{if(REFS===null){refLoad();}const c=refCode(co),u=refUrl(c),mine=refMine(),ok=mine.filter(r=>r.status==='Signed up'||r.status==='Reward given').length,given=mine.filter(r=>r.status==='Reward given').length;
+ const msg=`Hi! I use GL Future Trend for my company's accounts, payroll and e-Invoice. If you need help too, tell them I referred you (code ${c}):\n${u}`;
+ return head('Refer & earn','',false)+`<div class="card" style="max-width:760px"><h3 style="margin-top:0">🎁 Refer a business, get ${REF_REWARD}</h3>
+ <p>When a business you refer signs up for a GL package, your company gets <b>${REF_REWARD}</b> of your package free. There is no limit: refer 3 businesses, get 3 free months.</p>
+ <ol style="padding-left:20px;line-height:1.7"><li>Send your link to the business owner (WhatsApp is easiest).</li><li>They contact us through the link, or tell us your code <b>${esc(c)}</b>.</li><li>When they sign up, we add the free month to your account and you see it below.</li></ol>
+ <div class="rowa" style="flex-wrap:wrap;margin:12px 0"><span class="pill g" style="font-size:16px;padding:6px 14px">Your code: <b>${esc(c)}</b></span>
+ <a class="btn p" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn" type="button" data-a="refcopy" data-u="${esc(u)}">Copy link</button></div>
+ <p class="note" style="margin:0">Your link: ${esc(u)}</p></div>
+ <div class="card" style="max-width:760px;margin-top:14px"><h3 style="margin-top:0">Your referrals</h3>${REFERR?`<p class="mute">${esc(REFERR)}</p>`:REFS===null?'<p class="mute">Loading…</p>':mine.length?`<p><b>${ok}</b> signed up · <b>${given}</b> free month${given===1?'':'s'} given${ok>given?` · <b>${ok-given}</b> to come`:''}</p><div class="tw"><table><thead><tr><th>Date</th><th>Business</th><th>Status</th><th>Reward</th></tr></thead><tbody>${mine.sort((a,b)=>String(b.date).localeCompare(a.date)).map(r=>`<tr><td class="nw">${esc(r.date||'')}</td><td>${esc(r.biz||'')}</td><td><span class="pill ${r.status==='Reward given'?'g':r.status==='Signed up'?'w':r.status==='Not proceeding'?'r':''}">${esc(r.status||'')}</span></td><td>${esc(r.status==='Not proceeding'?'—':(r.reward||REF_REWARD)+(r.rewardDate?' · '+r.rewardDate:''))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">No referrals yet. Share your link to get started.</p>'}</div>`};
+V.referrals=()=>{if(REFS===null)refLoad();const all=(REFS||[]).slice().sort((a,b)=>String(b.date).localeCompare(a.date)),todo=all.filter(r=>r.status==='Signed up');
+ const by={};all.forEach(r=>{const k=r.co;by[k]=by[k]||{n:0,ok:0,g:0};by[k].n++;if(r.status==='Signed up'||r.status==='Reward given')by[k].ok++;if(r.status==='Reward given')by[k].g++});
+ return head('Referrals','<button class="btn p" data-a="refadd">+ Add referral</button>',false)+`<p class="mute" style="margin-top:-8px">Clients share their code (e.g. ${esc(refCode(co))}). The website's WhatsApp buttons carry the code, so the first message tells you who referred them. Reward: ${REF_REWARD} for each business that signs up. Clients see their own referrals under Company → Refer & earn.</p>
+ <form class="rowa" id="refq" style="margin:10px 0;flex-wrap:wrap;justify-content:flex-start;align-items:center" onsubmit="return false"><input name="code" placeholder="Look up a code, e.g. ${esc(refCode(co))}" style="max-width:260px"><button class="btn" type="button" data-a="reflook">Find client</button><span id="reflk" class="mute"></span></form>
+ ${REFERR?`<div class="card"><b class="r">${esc(REFERR)}</b></div>`:''}${todo.length?`<div class="card" style="margin-bottom:12px"><b class="w">${todo.length} reward${todo.length>1?'s':''} to give</b>: ${todo.map(r=>esc(r.co)).join(', ')} — give the free month in their next bill, then mark “Reward given”.</div>`:''}
+ <div class="tw"><table><thead><tr><th>Date</th><th>Referred by</th><th>New business</th><th>Contact</th><th>Status</th><th>Reward</th><th></th></tr></thead><tbody>${all.length?all.map(r=>`<tr><td class="nw">${esc(r.date||'')}</td><td>${esc(r.co)}<br><small class="mute">${esc(refCode(r.co))}</small></td><td><b>${esc(r.biz||'')}</b>${r.note?`<br><small class="mute">${esc(r.note)}</small>`:''}</td><td>${esc(r.contact||'')}<br><small class="mute">${esc(r.phone||'')}</small></td><td><span class="pill ${r.status==='Reward given'?'g':r.status==='Signed up'?'w':r.status==='Not proceeding'?'r':''}">${esc(r.status||'')}</span></td><td>${esc(r.reward||REF_REWARD)}${r.rewardDate?`<br><small class="mute">${esc(r.rewardDate)}</small>`:''}</td><td><div class="rowa">${r.status==='Signed up'?`<button class="btn s p" data-a="refgive" data-id="${esc(r.id)}">Reward given</button>`:''}<button class="btn s" data-a="refedit" data-id="${esc(r.id)}">Edit</button><button class="btn s" data-a="refdel" data-id="${esc(r.id)}">✕</button></div></td></tr>`).join(''):'<tr><td colspan="7" class="mute">No referrals yet.</td></tr>'}</tbody></table></div>
+ ${Object.keys(by).length?`<h3>By client</h3><div class="tw"><table><thead><tr><th>Client</th><th>Referrals</th><th>Signed up</th><th>Rewards given</th></tr></thead><tbody>${Object.entries(by).sort((a,b)=>b[1].ok-a[1].ok).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.n}</td><td>${v.ok}</td><td>${v.g}</td></tr>`).join('')}</tbody></table></div>`:''}`};
+function refBox(r){r=r||{co,date:today(),status:'New lead',reward:REF_REWARD};F={t:'refx',id:r.id||''};
+ $('#mf').innerHTML=`<h3>${r.id?'Edit':'Add'} referral</h3><div class="fg">
+ <label class="f"><span>Referred by (client)</span><select name="co">${cos().map(c=>`<option ${c===r.co?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+ <label class="f"><span>Date</span><input type="date" name="date" value="${esc(r.date||today())}"></label>
+ <label class="f"><span>New business name</span><input name="biz" value="${esc(r.biz||'')}" required></label>
+ <label class="f"><span>Contact person</span><input name="contact" value="${esc(r.contact||'')}"></label>
+ <label class="f"><span>Phone</span><input name="phone" type="tel" value="${esc(r.phone||'')}"></label>
+ <label class="f"><span>Status</span><select name="status">${REFST.map(x=>`<option ${x===r.status?'selected':''}>${x}</option>`).join('')}</select></label>
+ <label class="f"><span>Reward</span><input name="reward" value="${esc(r.reward||REF_REWARD)}"></label>
+ <label class="f"><span>Reward given on</span><input type="date" name="rewardDate" value="${esc(r.rewardDate||'')}"></label>
+ <label class="f full"><span>Notes (e.g. package they took)</span><textarea name="note" rows="2">${esc(r.note||'')}</textarea></label></div>
+ <div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="submit" class="btn p">Save</button></div>`;$('#modal').hidden=false}
+async function refSave(f){const e=f.elements,o={biz:e.biz.value.trim().slice(0,120),contact:e.contact.value.trim().slice(0,120),phone:e.phone.value.trim().slice(0,30),date:e.date.value,status:e.status.value,reward:e.reward.value.trim().slice(0,80)||REF_REWARD,rewardDate:e.rewardDate.value,note:e.note.value.trim().slice(0,500)};
+ if(!o.biz)return toast('Enter the new business name');if(o.status==='Reward given'&&!o.rewardDate)o.rewardDate=today();
+ const id=F.id||('ref-'+uid()),row={id,co:e.co.value,data:o,u:Date.now()};
+ const {error}=F.id?await sb.from('gl_referral').update({co:row.co,data:o,u:row.u}).eq('id',id):await sb.from('gl_referral').insert(row);if(error)return toast('Could not save: '+error.message);
+ closeM();toast('Saved');await refLoad()}
+document.addEventListener('submit',e=>{if(e.target.id==='mf'&&F&&F.t==='refx'){e.preventDefault();e.stopPropagation();refSave(e.target).catch(x=>toast(x.message))}},true);
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||!/^ref(add|edit|del|give|copy|look)$/.test(b.dataset.a))return;const a=b.dataset.a,r=(REFS||[]).find(x=>x.id===b.dataset.id);
+ if(a==='refcopy'){try{await navigator.clipboard.writeText(b.dataset.u);toast('Link copied')}catch(x){prompt('Copy this link:',b.dataset.u)}return}
+ if(!ADMIN)return;
+ if(a==='refadd')refBox();else if(a==='refedit'&&r)refBox(r);
+ else if(a==='reflook'){const v=($('#refq [name=code]')||{}).value||'',c=refByCode(v);$('#reflk').textContent=v?(c?'✓ '+c:'No client has that code'):''}
+ else if(a==='refgive'&&r){const o=Object.assign({},r);['id','co','u'].forEach(k=>delete o[k]);o.status='Reward given';o.rewardDate=today();const {error}=await sb.from('gl_referral').update({data:o,u:Date.now()}).eq('id',r.id);if(error)return toast(error.message);toast('Marked as given');refLoad()}
+ else if(a==='refdel'&&r)confirmBox(`Delete the referral of ${r.biz}?`,async()=>{const {error}=await sb.from('gl_referral').delete().eq('id',r.id);if(error)return toast(error.message);refLoad()})});
 /* ---------- render ---------- */
-const okV=k=>!(k==='vault'&&!ADMIN)&&!(isClerk()&&!CLV.includes(k))&&!(ADMV.includes(k)&&!BOSS())&&!(k==='appt'&&!apptOn())&&!(k==='members'&&!apptOK())&&!(k==='bkdays'&&!apptOK())&&!((k==='stock'||k==='stockmv')&&!stockOn())&&!((k==='fab'||k==='projects')&&!conOn());
-const NAVG=[['admin','🔒','Admin only',ADMV],['appt','📅','Appointments',['appt','bkdays','members']],['sell','🧾','Sales',['quotes','sales','cnotes']],['buy','🛒','Purchases & expenses',['purchase','expenses','recurring','loans']],['staff','👥','Staff & payroll',['payroll','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','fab','projects']],['rpt','📊','Reports',['pl','bs','ar','ap','cstmt','sstmt']],['co','⚙️','Company',['dates','guides','opening','setup']]];
+const okV=k=>!((k==='vault'||k==='referrals')&&!ADMIN)&&!(k==='refer'&&(DEMO||isClerk()))&&!(isClerk()&&!CLV.includes(k))&&!(ADMV.includes(k)&&!BOSS())&&!(k==='appt'&&!apptOn())&&!(k==='members'&&!apptOK())&&!(k==='bkdays'&&!apptOK())&&!((k==='stock'||k==='stockmv')&&!stockOn())&&!((k==='fab'||k==='projects')&&!conOn());
+const NAVG=[['admin','🔒','Admin only',ADMV],['appt','📅','Appointments',['appt','bkdays','members']],['sell','🧾','Sales',['quotes','sales','cnotes']],['buy','🛒','Purchases & expenses',['purchase','expenses','recurring','loans']],['staff','👥','Staff & payroll',['payroll','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','fab','projects']],['rpt','📊','Reports',['pl','bs','ar','ap','cstmt','sstmt']],['co','⚙️','Company',['dates','guides','refer','opening','setup']]];
 const vName=k=>(VIEWS.find(v=>v[0]===k)||[,''])[1];
 let NAVO=(()=>{try{return JSON.parse(ls.get('gl.navopen'))}catch(e){return null}})()||['admin','appt','sell','buy'];
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ng'))return;const g=d.dataset.g;NAVO=NAVO.filter(x=>x!==g);if(d.open)NAVO.push(g);ls.set('gl.navopen',JSON.stringify(NAVO))},true);
