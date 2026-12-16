@@ -266,5 +266,5 @@ Turned on per company by the admin in **Staff & Setup → Membership → Stock: 
 - **Annual leave (FACADE only)**: the full year's days from the start date — no wait for confirmation; only the joining year is pro-rated (as in its old ledger).
 - **Petty cash** (Purchases → Petty Cash): top-ups / returns to bank, running balance, cash spent by category.
 - **Attendance & OT** (Staff → Attendance & OT): paste thumbprint lines, OT rules, OT pay estimate (×1.5 / ×2 / ×3), *Put OT pay into payroll*. FACADE only: 08:30–17:30, Sat 13:00, lunch 12–13, 30-min minimum and rounding (morning and evening separately), early arrival counts, Sunday rest day, OT month 16th–15th, its 2026 public holidays.
-- **Profit by customer** and **Data check** (Reports): the old ledger's weekly checks (no cost, losses, high margin, overpaid, unpaid > 180 days, duplicates, number gaps, transport, documents, claims, staff details, open DOs).
+- **Profit by customer** (Reports): sales, linked cost, job costs and gross profit per customer and per salesperson.
 - Extra fields: customer code / area / salesperson; supplier contact and bank; purchase account code and foreign currency; staff leave scale A / B; company expense categories (FACADE's petty-cash categories); accommodation claim limit RM 150 a night (FACADE).
