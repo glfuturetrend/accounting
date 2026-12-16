@@ -86,6 +86,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0;font
 </form>
 <div id="done" class="card ok" hidden><div class="big">✅</div><h2 data-t="okh"></h2><p class="mute" data-t="okp"></p><dl id="sum"></dl></div>
 </main>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
 <script>
 (()=>{'use strict';
 const T={
@@ -121,6 +123,8 @@ zh:{title:'新员工资料',preview:'<b>仅供预览。</b>这是新员工会看
  need:'请填写：',agreeq:'请勾选确认您的资料正确。',bad_nric:'身份证号码应为 12 位数字，例如 900101-14-5678。'}};
 const BANKS=['Maybank','CIMB Bank','Public Bank','RHB Bank','Hong Leong Bank','AmBank','Bank Islam','Bank Rakyat','BSN','UOB','OCBC Bank','HSBC','Standard Chartered','Alliance Bank','Affin Bank','Agrobank','Bank Muamalat','MBSB Bank','Other'];
 const $=s=>document.querySelector(s),f=$('#f'),qs=new URLSearchParams(location.search),PREVIEW=qs.has('preview');
+const KEY=(new URLSearchParams(location.hash.slice(1))).get('k')||'',C=window.GL_CONFIG||window.CONFIG||{};
+const SB=!PREVIEW&&KEY.length>=32&&window.supabase&&C.supabaseUrl?supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}}):null;
 let L=localStorage.getItem('gl.nslang')||'en';
 function lang(l){L=T[l]?l:'en';localStorage.setItem('gl.nslang',L);document.documentElement.lang={en:'en',ms:'ms',zh:'zh-Hans'}[L];
  document.querySelectorAll('[data-t]').forEach(e=>{const v=T[L][e.dataset.t];if(v==null)return;if(e.dataset.t==='preview')e.innerHTML=v;else e.textContent=v});
@@ -144,12 +148,15 @@ f.addEventListener('submit',async ev=>{ev.preventDefault();const o=vals(),miss=[
  if(o.cit!=='Foreign'&&o.nric.replace(/\D/g,'').length!==12){f.elements.nric.classList.add('bad');return alert(T[L].bad_nric)}
  if(!f.elements.agree.checked)return alert(T[L].agreeq);
  if(PREVIEW){show(o,true);return}
- alert('Not connected yet.')});
+ if(!SB)return alert(T[L].badp);const btn=f.querySelector('[type=submit]');if(btn)btn.disabled=true;
+ const {error}=await SB.rpc('gl_newstaff_submit',{k:KEY,d:o});if(btn)btn.disabled=false;
+ if(error)return alert(String(error.message||error).replace(/^.*?exception:?\s*/i,''));show(o,false)});
 function show(o,prev){f.hidden=true;$('#done').hidden=false;$('#done .mute').textContent=prev?T[L].okprev:T[L].okp;
  const rows=[[T[L].name,o.name],[T[L].idtype,o.cit],[o.cit==='Foreign'?T[L].passport:T[L].nric,o.nric],[T[L].dob,o.dob],[T[L].phone,o.phone],[T[L].email,o.email],[T[L].addr,o.addr],[T[L].bank,o.bank],[T[L].acc,o.bankAcc],[T[L].holder,o.bankName],[T[L].epf,o.epfmem],[T[L].tax,o.taxno],[T[L].mstat,o.mstat],[T[L].kids,String(o.kids)],[T[L].spouse,o.spouseWork]].filter(r=>r[1]);
  const dl=$('#sum');dl.innerHTML='';rows.forEach(([k,v])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;dl.append(dt,dd)});window.scrollTo(0,0)}
 if(PREVIEW){$('#coname').textContent='SAMPLE COMPANY SDN BHD';$('#pv').hidden=false;f.hidden=false}
-else{$('#bad').hidden=false}
+else if(SB){f.hidden=true;SB.rpc('gl_newstaff_info',{k:KEY}).then(({data,error})=>{if(error||!data){$('#bad').hidden=false;return}$('#coname').textContent=data.company;f.hidden=false})}
+else{f.hidden=true;$('#bad').hidden=false}
 lang(L);
 })();
 </script>

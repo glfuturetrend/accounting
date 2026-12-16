@@ -193,6 +193,12 @@ Set per log-in in Admin → Clients & log-ins → Manage (dropdown next to each 
 
 Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk limits (until then a Clerk log-in can only view).
 
+## New staff details link
+
+Each company can have one private link (`newstaff.html#k=…`) for new staff to fill in their own details: name, IC/passport, date of birth, address, bank account, EPF and income tax numbers, marital status, children and whether the spouse works. Create it in **Staff & Setup → New staff details link**, then copy it or send it by WhatsApp. **Make a new link** stops the old one working.
+
+Each form arrives under the same card (and as a dashboard reminder). **Add as staff** creates the staff record with those details and opens it so you can add position, salary and dates. The page can only send details in; it cannot read any company data. Accountants and admins see the forms; clerks and viewers do not. Needs `sql/15-new-staff-link.sql`. A sample of the form: `newstaff.html?preview`.
+
 ## Registration guides
 
 `guides.html` is a public page (no log-in) with step-by-step guides: EPF employer registration (#epf), SOCSO & EIS on PERKESO ASSIST (#socso) and a director's income tax number on MyTax e-Daftar (#tax). In the app: Company → Registration guides (Open, Copy link, Send by WhatsApp). The staff checklist links to them too.
