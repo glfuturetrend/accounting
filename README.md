@@ -181,6 +181,18 @@ On a day a company has no transactions, tap **✓ Nothing to update today** on C
 
 Up to 2026 each staff member's single "carried forward" number is used, as before. From 2027 the days carried into a year are worked out automatically: the unused annual leave of the year before, 0 to 5 days. To change it, type a number in **Carried fwd** on the Staff Leave page for that year. Run `sql/12-leave-carry-forward.sql` once so the staff leave link shows the same number.
 
+## Log-in roles: Accountant, Clerk, Viewer
+
+Set per log-in in Admin → Clients & log-ins → Manage (dropdown next to each email, or when adding a log-in).
+
+| Role | Can do |
+|---|---|
+| **Accountant** | Everything included in the company's membership tier |
+| **Clerk** | Key in quotations, sales invoices (and receive payment), customers, appointments and members. Cannot see payroll, staff, purchases, expenses, loans or reports; cannot delete records or send e-Invoices |
+| **Viewer** | Look only |
+
+Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk limits (until then a Clerk log-in can only view).
+
 ## Suspended (paused) customers
 
 Admin → Clients & log-ins → **Suspend / reactivate**. A paused customer can still sign in and look at all their records, but every add, change, download and send button is greyed out. A friendly "Your account is paused" message (English / 中文 / BM) with a **Chat with us on WhatsApp** button sits on top of every page. Run `sql/10-suspend-view-only.sql` once in Supabase so the database lets paused customers *read* (changes stay blocked).

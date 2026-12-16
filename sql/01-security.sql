@@ -9,6 +9,7 @@
 -- What it sets up:
 --   * admins (table admins)          : see and change everything
 --   * company editors (company_access role 'editor') : read and write their companies' records and files
+--   * company clerks (role 'clerk')  : sales, quotations, customers, appointments, members only (13-clerk-role.sql)
 --   * company viewers (any other role): read only
 --   * demo accounts (table demos)    : the admin screens, but only for companies they create themselves
 --                                      (an empty sandbox); they can never see any other company
@@ -129,6 +130,25 @@ create policy gl_files_add    on storage.objects for insert to authenticated
 -- or a demo account in its own sandbox, may delete a file. Nobody may overwrite one (no update policy).
 create policy gl_files_delete on storage.objects for delete to authenticated
   using (bucket_id = 'receipts' and (gl_is_admin() or gl_demo_owns((storage.foldername(name))[1])));
+
+-- Keep the Clerk role rules (from 13-clerk-role.sql) if they were installed.
+do $$ begin
+  if to_regprocedure('public.gl_can_read_t(text, text)') is not null then
+    drop policy gl_recs_read on public.recs; drop policy gl_recs_add on public.recs; drop policy gl_recs_change on public.recs;
+    create policy gl_recs_read   on public.recs for select to authenticated using (public.gl_can_read_t(co, t));
+    create policy gl_recs_add    on public.recs for insert to authenticated with check (public.gl_can_edit_t(co, t));
+    create policy gl_recs_change on public.recs for update to authenticated using (public.gl_can_edit_t(co, t)) with check (public.gl_can_edit_t(co, t));
+    drop policy gl_files_read on storage.objects; drop policy gl_files_add on storage.objects;
+    create policy gl_files_read on storage.objects for select to authenticated
+      using (bucket_id = 'receipts' and public.gl_can_read((storage.foldername(name))[1])
+        and (public.gl_role((storage.foldername(name))[1]) <> 'clerk' or public.gl_is_admin() or exists (
+          select 1 from public.recs r where r.co = (storage.foldername(name))[1] and r.id = (storage.foldername(name))[2]
+            and r.t = any (array['set','cust','sale','quo','cn','appt','mem']))));
+    create policy gl_files_add on storage.objects for insert to authenticated
+      with check (bucket_id = 'receipts' and (public.gl_can_edit((storage.foldername(name))[1])
+        or (not public.gl_is_suspended() and public.gl_role((storage.foldername(name))[1]) = 'clerk')));
+  end if;
+end $$;
 
 -- Keep the staff leave-document upload rule (from 09-leave-docs.sql) if it was installed.
 do $$ begin
