@@ -193,6 +193,10 @@ Set per log-in in Admin → Clients & log-ins → Manage (dropdown next to each 
 
 Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk limits (until then a Clerk log-in can only view).
 
+## Transactions per year (admin)
+
+**Admin only → 📈 Transactions per year** counts what each client keyed in during a chosen year: sales invoices, credit notes, purchase invoices, expenses (by invoice date), payslips (by payroll month), staff claims, director loans and EPF/SOCSO/tax payments. Opening balances are not counted. It shows the total, the monthly average and the package, with appointments in a separate column. Choose any of the last 6 years, and use **Download CSV** for Excel. Useful for checking each client fits their package. No database change is needed.
+
 ## Referrals (Refer & earn)
 
 Each client company has a fixed referral code made from its name (e.g. `NOVARA-7K3F`). Clients see it under **Company → Refer & earn**, plus a small card on the dashboard. They can share a link to the GL website (`site/company.html?ref=CODE`) on WhatsApp. Anyone who opens that link sees a "referred by a GL client" bar, and every WhatsApp button on the site adds the code to the message, for 60 days in that browser.

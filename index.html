@@ -229,8 +229,8 @@ const APST=['Pending','Confirmed','Completed','Cancelled','No-show'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const CTYPES={'Medical':{},'Dental':{},'Optical':{},'Safety shoes':{},'Accommodation':{},'Travel / mileage':{},'Parking & toll':{},'Others':{}};
 const TIERS=GLCalc.TIERS;
-const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['bkdays','Booking days'],['members','Members'],['quotes','Quotation'],['sales','Sales Invoice'],['cnotes','Credit Note'],['purchase','Purchase Invoice'],['expenses','Expenses'],['recurring','Recurring entries'],['loans','Director Loans'],['payroll','Payroll'],['statfiles','EPF / SOCSO / PCB files'],['leave','Staff Leave'],['claims','Staff Claim'],['letters','Staff Letters & Checklist'],['dates','Important dates'],['guides','Registration guides'],['-'],['stock','Stock items'],['stockmv','Stock movements'],['fab','Fabrication'],['projects','Projects & cutting'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['opening','Opening Balance'],['setup','Staff & Setup'],['-'],['admin','Clients & log-ins'],['activity','Company activity'],['vault','🔐 Client passwords'],['referrals','🎁 Referrals'],['refer','🎁 Refer & earn'],['tax','Tax Estimation'],['formea','Form E / EA']];
-const ADMV=['admin','activity','vault','referrals','tax','formea'];
+const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['bkdays','Booking days'],['members','Members'],['quotes','Quotation'],['sales','Sales Invoice'],['cnotes','Credit Note'],['purchase','Purchase Invoice'],['expenses','Expenses'],['recurring','Recurring entries'],['loans','Director Loans'],['payroll','Payroll'],['statfiles','EPF / SOCSO / PCB files'],['leave','Staff Leave'],['claims','Staff Claim'],['letters','Staff Letters & Checklist'],['dates','Important dates'],['guides','Registration guides'],['-'],['stock','Stock items'],['stockmv','Stock movements'],['fab','Fabrication'],['projects','Projects & cutting'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['opening','Opening Balance'],['setup','Staff & Setup'],['-'],['admin','Clients & log-ins'],['activity','Company activity'],['vault','🔐 Client passwords'],['referrals','🎁 Referrals'],['txvol','📈 Transactions per year'],['refer','🎁 Refer & earn'],['tax','Tax Estimation'],['formea','Form E / EA']];
+const ADMV=['admin','activity','txvol','vault','referrals','tax','formea'];
 const BK=['Current','1–30 days','31–60 days','61–90 days','Over 90 days'];
 
 const $=s=>document.querySelector(s);
@@ -1688,6 +1688,43 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='reflook'){const v=($('#refq [name=code]')||{}).value||'',c=refByCode(v);$('#reflk').textContent=v?(c?'✓ '+c:'No client has that code'):''}
  else if(a==='refgive'&&r){const o=Object.assign({},r);['id','co','u'].forEach(k=>delete o[k]);o.status='Reward given';o.rewardDate=today();const {error}=await sb.from('gl_referral').update({data:o,u:Date.now()}).eq('id',r.id);if(error)return toast(error.message);toast('Marked as given');refLoad()}
  else if(a==='refdel'&&r)confirmBox(`Delete the referral of ${r.biz}?`,async()=>{const {error}=await sb.from('gl_referral').delete().eq('id',r.id);if(error)return toast(error.message);refLoad()})});
+
+/* ---------- transactions per year (admin) ----------
+ How many transactions each client keyed in during a year, by kind. Opening-balance documents are left out.
+ Payslips count by payroll month; everything else by its document date (expenses by invoice date). */
+const TXV=[['sale','Sales invoices'],['cn','Credit notes'],['pur','Purchase invoices'],['exp','Expenses'],['pay','Payslips'],['claim','Staff claims'],['loan','Director loans'],['stat','EPF / SOCSO / tax payments']];
+let TXVD={};
+async function txvLoad(y){TXVD[y]={busy:true};render();
+ const page=async q=>{let all=[],o=0;for(;;){const {data,error}=await q().range(o,o+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;o+=1000}return all};
+ try{const dated=TXV.map(x=>x[0]).filter(t=>t!=='pay');
+  const [a,b,c,d]=await Promise.all([
+   page(()=>sb.from('recs').select('co,t,d:data->>date,ob:data->>ob').in('t',dated.filter(t=>t!=='exp')).gte('data->>date',y+'-01-01').lte('data->>date',y+'-12-31').order('id')),
+   page(()=>sb.from('recs').select('co,t,d:data->>date,i:data->>invDate').eq('t','exp').gte('data->>date',(y-1)+'-01-01').lte('data->>date',(y+1)+'-12-31').order('id')),
+   page(()=>sb.from('recs').select('co,t,m:data->>month').eq('t','pay').like('data->>month',y+'-%').order('id')),
+   page(()=>sb.from('recs').select('co,t,d:data->>date').in('t',['appt']).gte('data->>date',y+'-01-01').lte('data->>date',y+'-12-31').order('id'))]);
+  const g=(r,k)=>r[k]!==undefined?r[k]:r.data?({d:r.data.date,i:r.data.invDate,m:r.data.month,ob:r.data.ob})[k]:undefined;
+  const out={};const add=(co,t)=>{const o=out[co]||(out[co]={});o[t]=(o[t]||0)+1};
+  a.forEach(r=>{if(String(g(r,'ob'))!=='true')add(r.co,r.t)});
+  b.forEach(r=>{const dd=g(r,'i')||g(r,'d');if(String(dd||'').slice(0,4)===String(y))add(r.co,'exp')});
+  c.forEach(r=>add(r.co,'pay'));d.forEach(r=>add(r.co,'appt'));
+  TXVD[y]={rows:out,at:Date.now()}}catch(e){TXVD[y]={err:String(e.message||e)}}render()}
+V.txvol=()=>{const y=+(Q.txy||today().slice(0,4)),D=TXVD[y];if(!D){txvLoad(y);return head('Transactions per year','',false)+'<p class="mute">Counting…</p>'}
+ const yrs=[];for(let k=+today().slice(0,4);k>=+today().slice(0,4)-5;k--)yrs.push(k);
+ const ctl=`<div class="rowa" style="justify-content:flex-start;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap"><label class="rowa" style="gap:6px;align-items:center">Year <select id="txy">${yrs.map(k=>`<option ${k===y?'selected':''}>${k}</option>`).join('')}</select></label><button class="btn" data-a="txre">Refresh</button>${D.rows?'<button class="btn" data-a="txcsv">Download CSV</button>':''}</div>`;
+ if(D.busy)return head('Transactions per year','',false)+ctl+'<p class="mute">Counting…</p>';
+ if(D.err)return head('Transactions per year','',false)+ctl+`<div class="card"><b class="r">Could not count: ${esc(D.err)}</b></div>`;
+ const cur=y===+today().slice(0,4),mo=cur?Math.max(1,+today().slice(5,7)):12;
+ const rows=cos().map(c=>{const o=D.rows[c]||{},tot=TXV.reduce((t,[k])=>t+(o[k]||0),0);return {c,o,tot,avg:tot/mo,appt:o.appt||0,plan:planName(c)}}).sort((p,q)=>q.tot-p.tot);
+ const all=rows.reduce((t,r)=>t+r.tot,0);
+ return head('Transactions per year','',false)+`<p class="mute" style="margin-top:-8px">Documents each client keyed in during ${y}${cur?' (so far, '+mo+' month'+(mo>1?'s':'')+')':''}: sales and purchase invoices, credit notes, expenses (by invoice date), payslips (by payroll month), staff claims, director loans and EPF / SOCSO / tax payments. Opening balances are not counted. Appointments are shown separately and are not in the total.</p>`+ctl+
+ `<div class="kp" style="margin-bottom:12px"><div class="card"><small>All clients ${y}</small><strong>${all.toLocaleString()}</strong></div><div class="card"><small>Clients with transactions</small><strong>${rows.filter(r=>r.tot).length} / ${rows.length}</strong></div></div>
+ <div class="tw"><table><thead><tr><th>Client</th><th>Package</th>${TXV.map(([,l])=>`<th class="n">${l}</th>`).join('')}<th class="n">Total</th><th class="n">Per month</th><th class="n">Appointments</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.c)}</b></td><td>${esc(r.plan||'')}</td>${TXV.map(([k])=>`<td class="n">${r.o[k]||''}</td>`).join('')}<td class="n"><b>${r.tot}</b></td><td class="n">${r.tot?(r.avg<10?r.avg.toFixed(1):Math.round(r.avg)):''}</td><td class="n">${r.appt||''}</td></tr>`).join('')}</tbody></table></div>`};
+document.addEventListener('change',e=>{if(e.target.id==='txy'){Q.txy=e.target.value;render()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!ADMIN&&!BOSS())return;const y=+(Q.txy||today().slice(0,4));
+ if(b.dataset.a==='txre')txvLoad(y);
+ else if(b.dataset.a==='txcsv'){const D=TXVD[y];if(!D||!D.rows)return;const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=[['Client','Package',...TXV.map(x=>x[1]),'Total','Appointments'].map(q).join(',')].concat(cos().map(c=>{const o=D.rows[c]||{};return [c,planName(c)||'',...TXV.map(([k])=>o[k]||0),TXV.reduce((t,[k])=>t+(o[k]||0),0),o.appt||0].map(q).join(',')}));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}));a.download='transactions-'+y+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}});
 /* ---------- render ---------- */
 const okV=k=>!((k==='vault'||k==='referrals')&&!ADMIN)&&!(k==='refer'&&(DEMO||isClerk()))&&!(isClerk()&&!CLV.includes(k))&&!(ADMV.includes(k)&&!BOSS())&&!(k==='appt'&&!apptOn())&&!(k==='members'&&!apptOK())&&!(k==='bkdays'&&!apptOK())&&!((k==='stock'||k==='stockmv')&&!stockOn())&&!((k==='fab'||k==='projects')&&!conOn());
 const NAVG=[['admin','🔒','Admin only',ADMV],['appt','📅','Appointments',['appt','bkdays','members']],['sell','🧾','Sales',['quotes','sales','cnotes']],['buy','🛒','Purchases & expenses',['purchase','expenses','recurring','loans']],['staff','👥','Staff & payroll',['payroll','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','fab','projects']],['rpt','📊','Reports',['pl','bs','ar','ap','cstmt','sstmt']],['co','⚙️','Company',['dates','guides','refer','opening','setup']]];
