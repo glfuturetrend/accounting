@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>New staff details</title>
+<link rel="icon" href="gl-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#141517);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#d4d6da,#2d3036);--soft:light-dark(#f4f5f6,#23262a);--acc:#ff4f00;--good:light-dark(#0b7a3b,#4fd08a);--bad:light-dark(#b3261e,#ff8a80);--warn:light-dark(#fff6e0,#2a2410)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:#111214;color:#fff;padding:18px}
+header .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header img{height:34px}header h1{font-size:20px;margin:0;line-height:1.2}header p{margin:0;color:#b9bdc3;font-size:14px}
+.lang{margin-left:auto;display:flex;gap:4px;flex:none}.lang button{white-space:nowrap;background:#22252a;border:1px solid #3a3e45;color:#fff;border-radius:8px;padding:4px 9px;font-size:13px;cursor:pointer}.lang button.on{background:var(--acc);border-color:var(--acc)}
+main{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+h2{font-size:18px;margin:0 0 4px}
+.mute{color:var(--mute)}.small{font-size:13px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-top:12px}
+label b{color:var(--bad);font-weight:600}
+input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%;color:var(--ink);font-size:16px}
+textarea{min-height:76px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input.bad,select.bad,textarea.bad{border-color:var(--bad)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;min-height:46px;cursor:pointer;font-weight:600}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff;width:100%;margin-top:18px;font-size:17px}
+.prev{background:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:6px}
+.ok{text-align:center;padding:26px 16px}.ok .big{font-size:46px}
+.privacy{font-size:13px;color:var(--mute);margin-top:12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0;font-size:14px}dt{color:var(--mute)}dd{margin:0;font-weight:600;word-break:break-word}
+@media(max-width:480px){.row{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="in"><img src="gl-icon.png" alt="GL Future Trend logo"><div><h1 data-t="title">New staff details</h1><p id="coname">—</p></div>
+ <div class="lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="ms">BM</button><button data-l="zh">中文</button></div></div></header>
+<main>
+<div id="pv" class="prev" hidden data-t="preview"></div>
+<div id="bad" class="card" hidden><h2 data-t="badh"></h2><p class="mute" data-t="badp"></p></div>
+<form id="f" novalidate hidden>
+ <p class="mute" style="margin:4px 0 0" data-t="intro"></p>
+
+ <section class="card"><h2 data-t="s1"></h2>
+  <label><span><span data-t="name"></span> <b>*</b></span><input name="name" autocomplete="name" required></label>
+  <div class="row">
+   <label><span><span data-t="idtype"></span> <b>*</b></span><select name="cit"><option value="Malaysian" data-t="cit_my"></option><option value="PR" data-t="cit_pr"></option><option value="Foreign" data-t="cit_fr"></option></select></label>
+   <label><span><span data-t="nric" id="nricl"></span> <b>*</b></span><input name="nric" inputmode="numeric" autocomplete="off" placeholder="900101-14-5678" required></label>
+  </div>
+  <div class="row">
+   <label><span><span data-t="dob"></span> <b>*</b></span><input name="dob" type="date" required></label>
+   <label><span data-t="phone"></span><input name="phone" type="tel" autocomplete="tel" placeholder="012-345 6789"></label>
+  </div>
+  <label><span data-t="email"></span><input name="email" type="email" autocomplete="email"></label>
+  <label><span><span data-t="addr"></span> <b>*</b></span><textarea name="addr" autocomplete="street-address" required></textarea></label>
+ </section>
+
+ <section class="card"><h2 data-t="s2"></h2>
+  <div class="row">
+   <label><span><span data-t="bank"></span> <b>*</b></span><select name="bank" required><option value="" data-t="choose"></option></select></label>
+   <label><span><span data-t="acc"></span> <b>*</b></span><input name="bankAcc" inputmode="numeric" autocomplete="off" required></label>
+  </div>
+  <label><span data-t="holder"></span><input name="bankName" autocomplete="off"></label>
+ </section>
+
+ <section class="card"><h2 data-t="s3"></h2>
+  <div class="row">
+   <label><span data-t="epf"></span><input name="epfmem" inputmode="numeric" autocomplete="off"></label>
+   <label><span data-t="tax"></span><input name="taxno" autocomplete="off" placeholder="IG 12345678090"></label>
+  </div>
+  <p class="small mute" style="margin:6px 0 0" data-t="dontknow"></p>
+ </section>
+
+ <section class="card"><h2 data-t="s4"></h2>
+  <div class="row">
+   <label><span><span data-t="mstat"></span> <b>*</b></span><select name="mstat" required><option value="Single" data-t="m_single"></option><option value="Married" data-t="m_married"></option><option value="Divorced / widowed" data-t="m_div"></option></select></label>
+   <label><span data-t="kids"></span><input name="kids" type="number" min="0" max="20" step="1" value="0" inputmode="numeric"></label>
+  </div>
+  <label id="spw" hidden><span><span data-t="spouse"></span> <b>*</b></span><select name="spouseWork"><option value="" data-t="choose"></option><option value="Working" data-t="sp_yes"></option><option value="Not working" data-t="sp_no"></option></select></label>
+  <p class="small mute" style="margin:6px 0 0" data-t="pcbnote"></p>
+ </section>
+
+ <label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);margin-top:16px"><input type="checkbox" name="agree" style="width:24px;height:24px;min-height:24px;padding:0;margin-top:1px;flex:none;accent-color:#ff4f00"><span data-t="agree"></span></label>
+ <button class="btn p" type="submit" data-t="send"></button>
+ <p class="privacy" data-t="privacy"></p>
+</form>
+<div id="done" class="card ok" hidden><div class="big">✅</div><h2 data-t="okh"></h2><p class="mute" data-t="okp"></p><dl id="sum"></dl></div>
+</main>
+<script>
+(()=>{'use strict';
+const T={
+en:{title:'New staff details',preview:'<b>Preview only.</b> This is a sample of the form your new staff will see. Nothing is saved.',badh:'This link is not valid',badp:'Please ask your employer for a new link.',
+ intro:'Welcome! Please fill in your details for payroll, EPF, SOCSO and income tax. It takes about 3 minutes. Fields marked * are required.',
+ s1:'1. About you',name:'Full name (as in IC / passport)',idtype:'Citizenship',cit_my:'Malaysian',cit_pr:'Permanent resident',cit_fr:'Foreigner',nric:'NRIC no.',passport:'Passport no.',dob:'Date of birth',phone:'Phone (WhatsApp)',email:'Email (for payslips)',addr:'Home address',
+ s2:'2. Bank account for salary',bank:'Bank',acc:'Account no.',holder:'Account holder name (if different from your name)',choose:'— choose —',
+ s3:'3. EPF & income tax',epf:'EPF (KWSP) member no.',tax:'Income tax no. (LHDN)',dontknow:'Don’t know or don’t have one yet? Leave it blank — we will help you.',
+ s4:'4. Family (for income tax / PCB)',mstat:'Marital status',m_single:'Single',m_married:'Married',m_div:'Divorced / widowed',kids:'Number of children',spouse:'Is your spouse working?',sp_yes:'Yes, working',sp_no:'No, not working',
+ pcbnote:'This affects how much monthly tax (PCB) is deducted from your salary.',agree:'I confirm these details are correct and agree that my employer and GL Future Trend use them for payroll, EPF, SOCSO, EIS and income tax.',
+ send:'Send my details',privacy:'Your details go only to your employer’s payroll in GL Accounting. They are not shared with anyone else.',
+ okh:'Thank you!',okp:'Your details have been sent to your employer.',okprev:'Preview: this is what would be sent to the employer.',
+ need:'Please fill in: ',agreeq:'Please tick the box to confirm your details.',bad_nric:'NRIC should have 12 digits, e.g. 900101-14-5678.'},
+ms:{title:'Maklumat pekerja baharu',preview:'<b>Pratonton sahaja.</b> Ini contoh borang yang akan dilihat oleh pekerja baharu. Tiada apa-apa disimpan.',badh:'Pautan ini tidak sah',badp:'Sila minta pautan baharu daripada majikan anda.',
+ intro:'Selamat datang! Sila isi maklumat anda untuk gaji, KWSP, PERKESO dan cukai pendapatan. Ambil masa kira-kira 3 minit. Ruangan bertanda * wajib diisi.',
+ s1:'1. Tentang anda',name:'Nama penuh (seperti dalam IC / pasport)',idtype:'Kewarganegaraan',cit_my:'Warganegara Malaysia',cit_pr:'Penduduk tetap',cit_fr:'Warga asing',nric:'No. kad pengenalan',passport:'No. pasport',dob:'Tarikh lahir',phone:'Telefon (WhatsApp)',email:'E-mel (untuk slip gaji)',addr:'Alamat rumah',
+ s2:'2. Akaun bank untuk gaji',bank:'Bank',acc:'No. akaun',holder:'Nama pemegang akaun (jika berbeza)',choose:'— pilih —',
+ s3:'3. KWSP & cukai pendapatan',epf:'No. ahli KWSP',tax:'No. cukai pendapatan (LHDN)',dontknow:'Tidak tahu atau belum ada? Biarkan kosong — kami akan bantu.',
+ s4:'4. Keluarga (untuk cukai / PCB)',mstat:'Status perkahwinan',m_single:'Bujang',m_married:'Berkahwin',m_div:'Bercerai / balu / duda',kids:'Bilangan anak',spouse:'Adakah pasangan anda bekerja?',sp_yes:'Ya, bekerja',sp_no:'Tidak bekerja',
+ pcbnote:'Ini menentukan potongan cukai bulanan (PCB) daripada gaji anda.',agree:'Saya mengesahkan maklumat ini betul dan bersetuju majikan saya dan GL Future Trend menggunakannya untuk gaji, KWSP, PERKESO, SIP dan cukai pendapatan.',
+ send:'Hantar maklumat saya',privacy:'Maklumat anda hanya dihantar kepada sistem gaji majikan anda dalam GL Accounting dan tidak dikongsi dengan pihak lain.',
+ okh:'Terima kasih!',okp:'Maklumat anda telah dihantar kepada majikan.',okprev:'Pratonton: inilah yang akan dihantar kepada majikan.',
+ need:'Sila isi: ',agreeq:'Sila tandakan kotak untuk mengesahkan maklumat anda.',bad_nric:'No. kad pengenalan perlu 12 digit, cth. 900101-14-5678.'},
+zh:{title:'新员工资料',preview:'<b>仅供预览。</b>这是新员工会看到的表格样本，不会保存任何资料。',badh:'此链接无效',badp:'请向您的雇主索取新的链接。',
+ intro:'欢迎！请填写您的资料，用于薪资、公积金（EPF）、社险（SOCSO）和所得税。大约需要 3 分钟。标有 * 的为必填项。',
+ s1:'1. 个人资料',name:'全名（与身份证 / 护照相同）',idtype:'国籍',cit_my:'马来西亚公民',cit_pr:'永久居民',cit_fr:'外籍人士',nric:'身份证号码',passport:'护照号码',dob:'出生日期',phone:'电话（WhatsApp）',email:'电邮（接收工资单）',addr:'住家地址',
+ s2:'2. 领薪银行户口',bank:'银行',acc:'户口号码',holder:'户口持有人姓名（如与您不同）',choose:'— 请选择 —',
+ s3:'3. 公积金与所得税',epf:'公积金（KWSP）会员号码',tax:'所得税号码（LHDN）',dontknow:'不清楚或还没有？请留空 — 我们会协助您。',
+ s4:'4. 家庭（用于所得税 / PCB）',mstat:'婚姻状况',m_single:'单身',m_married:'已婚',m_div:'离婚 / 丧偶',kids:'孩子数目',spouse:'配偶是否有工作？',sp_yes:'有，在工作',sp_no:'没有工作',
+ pcbnote:'这会影响每月从薪水中扣除的所得税（PCB）。',agree:'本人确认以上资料正确，并同意雇主与 GL Future Trend 将其用于薪资、公积金、社险、就业保险和所得税。',
+ send:'提交我的资料',privacy:'您的资料只会送到雇主在 GL Accounting 的薪资系统，不会与其他人分享。',
+ okh:'谢谢！',okp:'您的资料已送交雇主。',okprev:'预览：以下是将会送交雇主的资料。',
+ need:'请填写：',agreeq:'请勾选确认您的资料正确。',bad_nric:'身份证号码应为 12 位数字，例如 900101-14-5678。'}};
+const BANKS=['Maybank','CIMB Bank','Public Bank','RHB Bank','Hong Leong Bank','AmBank','Bank Islam','Bank Rakyat','BSN','UOB','OCBC Bank','HSBC','Standard Chartered','Alliance Bank','Affin Bank','Agrobank','Bank Muamalat','MBSB Bank','Other'];
+const $=s=>document.querySelector(s),f=$('#f'),qs=new URLSearchParams(location.search),PREVIEW=qs.has('preview');
+let L=localStorage.getItem('gl.nslang')||'en';
+function lang(l){L=T[l]?l:'en';localStorage.setItem('gl.nslang',L);document.documentElement.lang={en:'en',ms:'ms',zh:'zh-Hans'}[L];
+ document.querySelectorAll('[data-t]').forEach(e=>{const v=T[L][e.dataset.t];if(v==null)return;if(e.dataset.t==='preview')e.innerHTML=v;else e.textContent=v});
+ document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===L));nricLbl();document.title=T[L].title}
+const nricLbl=()=>{$('#nricl').textContent=f.elements.cit.value==='Foreign'?T[L].passport:T[L].nric;f.elements.nric.placeholder=f.elements.cit.value==='Foreign'?'A12345678':'900101-14-5678';f.elements.nric.inputMode=f.elements.cit.value==='Foreign'?'text':'numeric'};
+BANKS.forEach(b=>{const o=document.createElement('option');o.value=o.textContent=b;f.elements.bank.append(o)});
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>lang(b.dataset.l));
+f.elements.cit.onchange=nricLbl;
+f.elements.mstat.onchange=()=>{$('#spw').hidden=f.elements.mstat.value!=='Married';if($('#spw').hidden)f.elements.spouseWork.value=''};
+// Date of birth from a Malaysian NRIC (YYMMDD-PB-###G)
+f.elements.nric.addEventListener('input',()=>{if(f.elements.cit.value==='Foreign')return;const d=f.elements.nric.value.replace(/\D/g,'');
+ if(d.length>=6&&!f.elements.dob.dataset.touched){const yy=+d.slice(0,2),cy=new Date().getFullYear()%100,y=(yy>cy?1900:2000)+yy,m=d.slice(2,4),dd=d.slice(4,6);
+  if(+m>=1&&+m<=12&&+dd>=1&&+dd<=31)f.elements.dob.value=y+'-'+m+'-'+dd}});
+f.elements.dob.addEventListener('input',()=>{f.elements.dob.dataset.touched='1'});
+const vals=()=>{const e=f.elements,o={};['name','cit','nric','dob','phone','email','addr','bank','bankAcc','bankName','epfmem','taxno','mstat','kids','spouseWork'].forEach(k=>o[k]=String(e[k].value||'').trim());o.kids=Math.max(0,Math.min(20,parseInt(o.kids,10)||0));
+ if(o.cit!=='Foreign'){const d=o.nric.replace(/\D/g,'');if(d.length===12)o.nric=d.slice(0,6)+'-'+d.slice(6,8)+'-'+d.slice(8)}return o};
+f.addEventListener('submit',async ev=>{ev.preventDefault();const o=vals(),miss=[];f.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));
+ const req=[['name','name'],['nric','nric'],['dob','dob'],['addr','addr'],['bank','bank'],['bankAcc','acc']];if(o.mstat==='Married')req.push(['spouseWork','spouse']);
+ req.forEach(([k,t])=>{if(!o[k]){miss.push(k==='nric'&&o.cit==='Foreign'?T[L].passport:T[L][t]);f.elements[k].classList.add('bad')}});
+ if(miss.length)return alert(T[L].need+miss.join(', '));
+ if(o.cit!=='Foreign'&&o.nric.replace(/\D/g,'').length!==12){f.elements.nric.classList.add('bad');return alert(T[L].bad_nric)}
+ if(!f.elements.agree.checked)return alert(T[L].agreeq);
+ if(PREVIEW){show(o,true);return}
+ alert('Not connected yet.')});
+function show(o,prev){f.hidden=true;$('#done').hidden=false;$('#done .mute').textContent=prev?T[L].okprev:T[L].okp;
+ const rows=[[T[L].name,o.name],[T[L].idtype,o.cit],[o.cit==='Foreign'?T[L].passport:T[L].nric,o.nric],[T[L].dob,o.dob],[T[L].phone,o.phone],[T[L].email,o.email],[T[L].addr,o.addr],[T[L].bank,o.bank],[T[L].acc,o.bankAcc],[T[L].holder,o.bankName],[T[L].epf,o.epfmem],[T[L].tax,o.taxno],[T[L].mstat,o.mstat],[T[L].kids,String(o.kids)],[T[L].spouse,o.spouseWork]].filter(r=>r[1]);
+ const dl=$('#sum');dl.innerHTML='';rows.forEach(([k,v])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;dl.append(dt,dd)});window.scrollTo(0,0)}
+if(PREVIEW){$('#coname').textContent='SAMPLE COMPANY SDN BHD';$('#pv').hidden=false;f.hidden=false}
+else{$('#bad').hidden=false}
+lang(L);
+})();
+</script>
+</body></html>
