@@ -24,6 +24,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .sthumb{width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block;background:var(--soft)}.sthumb.none{display:grid;place-items:center;color:var(--mute)}
 .navadm{margin-top:10px;padding:6px;border-radius:10px;background:color-mix(in srgb,var(--acc) 7%,transparent);border:1px dashed color-mix(in srgb,var(--acc) 45%,transparent)}.navh{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--acc);padding:4px 10px 6px}
 body.clerk [data-a=del],body.clerk [data-a=mkcn],body.clerk [data-a=einv],body.clerk [data-a=einvsub]{display:none!important}
+.newver{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:#141517;color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14px;max-width:calc(100vw - 24px)}
 .susoff{opacity:.4;cursor:not-allowed!important}
 .card.susb{border:2px solid #f0b429;background:light-dark(#fffaeb,#2a2410);margin-bottom:16px}.susb.full{max-width:640px}
 #tierb{margin-left:10px;font-size:12px;letter-spacing:.06em;padding:3px 10px;border-radius:999px;border:1px solid var(--tierhi);color:var(--tierhi);white-space:nowrap}
@@ -2045,6 +2046,11 @@ document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;const
   let n=0;for(const r of recs){try{await put(Object.assign({},r,{co:r.co.trim(),src:'client'}));n++}catch(x){break}}
   for(const nm of names)if(!cos().includes(nm)){await sb.from('companies').insert({name:nm,customer:''})}await loadMeta();
   co=names[0];ls.set('acc.co',co);render();toast(`Imported ${n} records`)})});
+// New version check: compares this page's app code with the copy on the server, and offers a refresh.
+(()=>{const mine=[...document.scripts].filter(x=>!x.src).map(x=>x.textContent.length).sort().join(',');let shown=false;
+ const chk=async()=>{if(shown||document.hidden)return;try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const d=new DOMParser().parseFromString(t,'text/html');
+  const srv=[...d.querySelectorAll('script:not([src])')].map(x=>x.textContent.length).sort().join(',');if(srv&&srv!==mine){shown=true;const b=document.createElement('div');b.className='newver';b.innerHTML='A new version of GL Accounting is ready. <button class="btn s p" type="button">Refresh</button>';b.querySelector('button').onclick=()=>location.reload();document.body.append(b)}}catch(e){}};
+ setTimeout(chk,8000);setInterval(chk,10*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 boot();
 }
 </script>
