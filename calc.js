@@ -59,6 +59,16 @@
   const RULES_FROM = '2026-12';
 
   /* Aged 60 or over for this payroll month: from the month after the 60th birthday. */
+  // Date of birth from a Malaysian NRIC (YYMMDD-PB-####). Passports and anything else give ''.
+  // A two-digit year after this year belongs to the 1900s (990728 -> 1999-07-28, 050101 -> 2005-01-01).
+  function nricDob(nric, today) {
+    const m = String(nric || '').replace(/[\s-]/g, '').match(/^(\d{2})(\d{2})(\d{2})\d{6}$/); if (!m) return '';
+    const cy = +String(today || new Date().toISOString()).slice(0, 4);
+    let y = 2000 + +m[1]; if (y > cy) y -= 100;
+    const d = new Date(Date.UTC(y, +m[2] - 1, +m[3]));
+    if (d.getUTCFullYear() !== y || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return '';
+    return d.toISOString().slice(0, 10);
+  }
   function isSenior(dob, month) {
     const m = String(dob || '').match(/^(\d{4})-(\d{2})/); if (!m || !/^\d{4}-\d{2}/.test(String(month || ''))) return false;
     const sixty = (+m[1] + 60) + '-' + m[2]; return String(month).slice(0, 7) > sixty;
@@ -228,7 +238,7 @@
       hBal: (st.join || yS) > end ? 0 : r2(LEAVE_MIN.hosp - tM - tH), unpaid: sumD(lv.filter(l => l.type === 'Unpaid')) };
   }
 
-  const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, LEAVE_MIN, serviceIdx,
+  const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, LEAVE_MIN, serviceIdx,
     PCB_CATS, pcb, nextDocNo, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, cfOf, CF_BASE };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;
 })(typeof self !== 'undefined' ? self : this);
