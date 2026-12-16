@@ -169,6 +169,14 @@ Government rates live in `calc.js`. When one changes:
 - **e-Invoice**: the app produces the MyInvois JSON (UBL 2.1, version 1.0, unsigned) and checks the required details. It doesn't submit to LHDN, which needs MyInvois API credentials, usually through an e-Invoice service provider. Once LHDN validates an invoice, paste its UUID and long ID into the invoice, and the PDF will carry the QR code.
 - **Offline**: changes made without internet are kept in that browser and sent when it reconnects. Anything that can't be saved then is listed in Staff & Setup.
 
+## Menu and dashboard
+
+The left menu is grouped (Appointments, Sales, Purchases & expenses, Staff & payroll, Stock, Reports, Company); tap a group name to open or close it, and the app remembers your choice. Admins see the **🔒 Admin only** group at the top. On a phone the menu sits behind a **☰ Menu** button. The dashboard has big quick buttons (new invoice, quotation, expense, supplier bill, leave, claim) for users who can enter records.
+
+## Company activity: "Nothing to update today"
+
+On a day a company has no transactions, tap **✓ Nothing to update today** on Company activity (Undo is there too). That company is then treated as up to date: it drops out of today's reminders on the page and in the 8am / 1pm / 5pm scheduled reminders (after running `sql/11-nothing-to-update.sql` once).
+
 ## Suspended (paused) customers
 
 Admin → Clients & log-ins → **Suspend / reactivate**. A paused customer can still sign in and look at all their records, but every add, change, download and send button is greyed out. A friendly "Your account is paused" message (English / 中文 / BM) with a **Chat with us on WhatsApp** button sits on top of every page. Run `sql/10-suspend-view-only.sql` once in Supabase so the database lets paused customers *read* (changes stay blocked).

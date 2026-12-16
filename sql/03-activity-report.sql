@@ -41,7 +41,8 @@ begin
         select jsonb_build_object(
           'company', c.name,
           'reminders', not coalesce((c.perms ->> 'noRemind')::boolean, false),
-          'last_update', to_char(to_timestamp(a.last_ms / 1000.0) at time zone 'Asia/Kuala_Lumpur', 'YYYY-MM-DD HH24:MI'),
+          'last_update', to_char(to_timestamp(greatest(a.last_ms, nl.ms) / 1000.0) at time zone 'Asia/Kuala_Lumpur', 'YYYY-MM-DD HH24:MI'),
+          'nothing_to_update_today', coalesce(nl.ms >= day0, false),
           'changes_today', a.today,
           'dates_due', coalesce(d.due, '[]'::jsonb),
           'leave_pending', coalesce(lp.items, '[]'::jsonb),
@@ -53,6 +54,9 @@ begin
                  count(*) filter (where (r.data ->> 'u')::bigint >= day0) as today
           from recs r
           where r.co = c.name and r.t = any (tx) and r.data ->> 'u' ~ '^\d{10,15}$') a on true
+        left join lateral (
+          -- "Nothing to update today" button on the Company activity page (counts as an update)
+          select case when c.perms ->> 'nilAt' ~ '^\d{10,15}$' then (c.perms ->> 'nilAt')::bigint end as ms) nl on true
         left join lateral (
           -- Important dates that are overdue or inside their reminder window
           select jsonb_agg(jsonb_build_object('title', coalesce(nullif(i.data ->> 'title', ''), i.data ->> 'kind'),
