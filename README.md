@@ -193,6 +193,14 @@ Set per log-in in Admin → Clients & log-ins → Manage (dropdown next to each 
 
 Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk limits (until then a Clerk log-in can only view).
 
+## Registration guides
+
+`guides.html` is a public page (no log-in) with step-by-step guides: EPF employer registration (#epf), SOCSO & EIS on PERKESO ASSIST (#socso) and a director's income tax number on MyTax e-Daftar (#tax). In the app: Company → Registration guides (Open, Copy link, Send by WhatsApp). The staff checklist links to them too.
+
+## Client passwords (TOP P&C, admins only)
+
+Admin only → 🔐 Client passwords. Set a master passphrase the first time (at least 12 characters). Each entry (company, what it is for, user ID, password, link, notes) is encrypted in the browser with AES-GCM before it is saved to the `gl_vault` table, which only admins can read. The passphrase is never stored: **if it is lost, the entries cannot be recovered.** Locks after 5 minutes idle. Run `sql/14-vault.sql` once in Supabase first.
+
 ## Suspended (paused) customers
 
 Admin → Clients & log-ins → **Suspend / reactivate**. A paused customer can still sign in and look at all their records, but every add, change, download and send button is greyed out. A friendly "Your account is paused" message (English / 中文 / BM) with a **Chat with us on WhatsApp** button sits on top of every page. Run `sql/10-suspend-view-only.sql` once in Supabase so the database lets paused customers *read* (changes stay blocked).

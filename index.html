@@ -229,8 +229,8 @@ const APST=['Pending','Confirmed','Completed','Cancelled','No-show'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const CTYPES={'Medical':{},'Dental':{},'Optical':{},'Safety shoes':{},'Accommodation':{},'Travel / mileage':{},'Parking & toll':{},'Others':{}};
 const TIERS=GLCalc.TIERS;
-const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['bkdays','Booking days'],['members','Members'],['quotes','Quotation'],['sales','Sales Invoice'],['cnotes','Credit Note'],['purchase','Purchase Invoice'],['expenses','Expenses'],['recurring','Recurring entries'],['loans','Director Loans'],['payroll','Payroll'],['statfiles','EPF / SOCSO / PCB files'],['leave','Staff Leave'],['claims','Staff Claim'],['letters','Staff Letters & Checklist'],['dates','Important dates'],['-'],['stock','Stock items'],['stockmv','Stock movements'],['fab','Fabrication'],['projects','Projects & cutting'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['opening','Opening Balance'],['setup','Staff & Setup'],['-'],['admin','Clients & log-ins'],['activity','Company activity'],['tax','Tax Estimation'],['formea','Form E / EA']];
-const ADMV=['admin','activity','tax','formea'];
+const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['bkdays','Booking days'],['members','Members'],['quotes','Quotation'],['sales','Sales Invoice'],['cnotes','Credit Note'],['purchase','Purchase Invoice'],['expenses','Expenses'],['recurring','Recurring entries'],['loans','Director Loans'],['payroll','Payroll'],['statfiles','EPF / SOCSO / PCB files'],['leave','Staff Leave'],['claims','Staff Claim'],['letters','Staff Letters & Checklist'],['dates','Important dates'],['guides','Registration guides'],['-'],['stock','Stock items'],['stockmv','Stock movements'],['fab','Fabrication'],['projects','Projects & cutting'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['opening','Opening Balance'],['setup','Staff & Setup'],['-'],['admin','Clients & log-ins'],['activity','Company activity'],['vault','🔐 Client passwords'],['tax','Tax Estimation'],['formea','Form E / EA']];
+const ADMV=['admin','activity','vault','tax','formea'];
 const BK=['Current','1–30 days','31–60 days','61–90 days','Over 90 days'];
 
 const $=s=>document.querySelector(s);
@@ -1020,8 +1020,8 @@ const ldate=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');return m?(+m[3])+'
 const NSTASKS=[
  {k:'stamped',short:'stamp the employment contract',l:'Employment contract stamped at LHDN (e-Duti Setem)',due:30,how:'Use LHDN MyTax e-Duti Setem, then upload the stamping document.'},
  {k:'cp22',short:'submit CP22 to LHDN',l:'CP22 (new employee) submitted to LHDN — e-CP22 in MyTax',due:30,how:'Submit e-CP22 in MyTax (e-Data Praisi), then upload the CP22 acknowledgement.'},
- {k:'epfReg',l:'Registered with EPF (KWSP i-Akaun Majikan)',when:x=>x.cat==='Local'},
- {k:'socsoReg',l:'Registered with PERKESO for SOCSO & EIS (ASSIST portal)',when:x=>x.cat!=='None'}];
+ {k:'epfReg',g:'epf',l:'Registered with EPF (KWSP i-Akaun Majikan)',when:x=>x.cat==='Local'},
+ {k:'socsoReg',g:'socso',l:'Registered with PERKESO for SOCSO & EIS (ASSIST portal)',when:x=>x.cat!=='None'}];
 const nsApplies=(k,x)=>!k.when||k.when(x);
 const addDays=(v,n)=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');if(!m)return '';return new Date(Date.UTC(+m[1],+m[2]-1,+m[3]+num(n))).toISOString().slice(0,10)};
 const addMon=(v,n)=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');if(!m)return '';const d=new Date(Date.UTC(+m[1],+m[2]-1+num(n),+m[3]));return d.toISOString().slice(0,10)};
@@ -1063,7 +1063,7 @@ function remindBox(name){const r=aging('ar',today()).find(x=>x.name===name);if(!
  <label class="f"><span>WhatsApp number</span><input id="remph" value="${esc(c.phone||'')}" placeholder="e.g. 012-345 6789"></label><label class="f"><span>Email</span><input id="remem" value="${esc(c.email||'')}" placeholder="name@company.com"></label></div>
  <div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn" data-a="arcp">Copy</button>${perm('mail')?'<button type="button" class="btn" data-a="arem">Email</button>':''}${perm('wa')?'<button type="button" class="btn p" data-a="arwa">WhatsApp</button>':''}</div>`;$('#modal').hidden=false}
 function nsCard(st,ro){const a=today(),rows=NSTASKS.filter(k=>nsApplies(k,st));
- const row=(k,done,due,extra)=>`<tr><td>${esc(k.l)}${k.due?`<div class="note" style="margin:0">Deadline: 30 days from joining</div>`:''}</td><td>${done?`<span class="pill g">Done ${esc(ldate(done))}</span>`:due?`<span class="pill ${due<a?'r':addDays(a,7)>=due?'r':'w'}">Due by ${esc(ldate(due))}</span>`:'<span class="pill w">To do</span>'}</td>
+ const row=(k,done,due,extra)=>`<tr><td>${esc(k.l)}${k.g?` · <a href="${esc(guideUrl(k.g))}" target="_blank" rel="noopener">How to register</a>`:''}${k.due?`<div class="note" style="margin:0">Deadline: 30 days from joining</div>`:''}</td><td>${done?`<span class="pill g">Done ${esc(ldate(done))}</span>`:due?`<span class="pill ${due<a?'r':addDays(a,7)>=due?'r':'w'}">Due by ${esc(ldate(due))}</span>`:'<span class="pill w">To do</span>'}</td>
  <td><div class="rowa" style="flex-wrap:wrap">${extra||''}${ro?'':done?`<button class="btn s" type="button" data-a="nsundo" data-k="${k.k}">Undo</button>`:`<input type="date" id="nsd-${k.k}" value="${a}" aria-label="Date done" style="width:150px"><button class="btn s" type="button" data-a="nsdone" data-k="${k.k}">Mark done</button>`}</div></td></tr>`;
  const stampExtra=(st.stampDoc?`<button class="btn s" type="button" data-a="stampdl">Stamping certificate</button>`:'')+(ro?'':`<label class="btn s" style="cursor:pointer">${st.stampDoc?'Replace document':'Upload stamping document'}<input type="file" id="stampup" accept="application/pdf,image/png,image/jpeg" hidden></label>`);
  const NSDOC={cp22:['cp22Doc','CP22 acknowledgement','Upload CP22 acknowledgement'],cp22a:['cp22aDoc','CP22A / CP21 document','Upload CP22A / CP21 document']};
@@ -1528,9 +1528,79 @@ const SUSTXT={en:['Your account is paused','Your GL Accounting subscription has 
 let SUSL=ls.get('gl.suslang')||'en';
 function susBanner(full){const t=SUSTXT[SUSL]||SUSTXT.en,wa='https://wa.me/'+WA_NUM+'?text='+encodeURIComponent('Hi GL Future Trend, my GL Accounting account ('+myEmail()+') is paused. I would like to settle my subscription and restore access. Thank you!');
  return `<div class="card susb${full?' full':''}"><div class="rowa" style="justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:240px"><h2 style="margin:0 0 4px">⏸️ ${esc(t[0])}</h2><p style="margin:0">${esc(t[1])}</p></div><div class="rowa" style="gap:4px">${[['en','EN'],['zh','中文'],['ms','BM']].map(([k,l])=>`<button class="btn s ${SUSL===k?'p':''}" data-a="suslang" data-k="${k}">${l}</button>`).join('')}</div></div><a class="wabtn" href="${wa}" target="_blank" rel="noopener" style="margin-top:12px">${WA_ICON} ${esc(t[2])}</a><p class="note" style="margin:8px 0 0">Or call 010-356 8678 · zacgoh.glft@gmail.com</p></div>`}
+/* ---------- registration guides (public page guides.html) ---------- */
+const GUIDES=[['epf','🏦','EPF (KWSP) — register as an employer','Form KWSP 1, employer number, activate i-Akaun (Employer), register staff. Within 7 days of hiring.'],
+ ['socso','🛡️','SOCSO & EIS (PERKESO) — register as an employer','Portal ID, ASSIST portal, Borang 1 & 2. Within 30 days of hiring.'],
+ ['tax','🧾','Income tax (LHDN) — register a director','e-Daftar on MyTax for the director’s tax number, plus the employer (E) number.']];
+const guideUrl=g=>new URL('guides.html#'+g,location.href).href;
+V.guides=()=>head('Registration guides','',false)+`<p class="mute" style="margin-top:-8px">Step-by-step guides you can open or send to a client. The page needs no log-in.</p>`
+ +GUIDES.map(([g,ic,t,d])=>`<div class="card" style="margin-bottom:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span style="font-size:30px">${ic}</span><div style="flex:1 1 260px"><b>${esc(t)}</b><div class="mute" style="font-size:14px">${esc(d)}</div></div><div class="rowa"><a class="btn p" href="${esc(guideUrl(g))}" target="_blank" rel="noopener">Open guide</a><button class="btn" type="button" data-a="gdcopy" data-g="${g}">Copy link</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(t+'\n'+guideUrl(g))}" target="_blank" rel="noopener">Send by WhatsApp</a></div></div>`).join('');
+
+/* ---------- client passwords (admin only, encrypted in the browser) ----------
+ * Table gl_vault (sql/14-vault.sql): only admins can read or write it. Every entry is encrypted with
+ * AES-GCM; the key comes from the admin's master passphrase (PBKDF2-SHA256, 310,000 rounds) and lives only
+ * in this tab's memory. The passphrase is never stored or sent: if it is lost, the entries cannot be read. */
+let VK=null,VROWS=null,VMETA=null,VT=null,VSHOW={},VERR='';
+const vB64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),vU8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+async function vKey(pass,salt){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:vU8(salt),iterations:310000},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function vEnc(k,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)));return vB64(iv)+'.'+vB64(c)}
+async function vDec(k,s){const [iv,c]=String(s).split('.');const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:vU8(iv)},k,vU8(c));return JSON.parse(new TextDecoder().decode(p))}
+const vTouch=()=>{clearTimeout(VT);if(VK)VT=setTimeout(vLock,5*60e3)};
+function vLock(){VK=null;VROWS=null;VSHOW={};clearTimeout(VT);if(view==='vault')render()}
+async function vLoad(){const {data,error}=await sb.from('gl_vault').select('id,co,data,u');if(error){VERR=/relation|does not exist|schema cache/i.test(error.message)?'Run sql/14-vault.sql in Supabase first.':'Could not load: '+error.message;VMETA=false;return}
+ VERR='';const m=(data||[]).find(r=>r.id==='meta');VMETA=m?m.data:'';if(VK){const out=[];for(const r of data||[]){if(r.id==='meta')continue;try{out.push(Object.assign({id:r.id,co:r.co,u:r.u},await vDec(VK,r.data)))}catch(e){out.push({id:r.id,co:r.co,bad:true})}}VROWS=out}}
+const VLBL=['MyTax / e-Filing (LHDN)','MyInvois (e-Invoice)','KWSP i-Akaun (Employer)','PERKESO ASSIST','SSM MyCoID / ezBiz','Online banking','Company email','e-Duti Setem (Stamping)','HRDF / HRD Corp'];
+V.vault=()=>{const h=head('Client passwords',VK?'<button class="btn" data-a="vlock">🔒 Lock</button><button class="btn" data-a="vpass">Change passphrase</button><button class="btn p" data-a="vadd">+ Add</button>':'',false)+'<p class="mute" style="margin-top:-8px">TOP P&amp;C — admins only. Encrypted on this device with your master passphrase before it is saved; nobody else (not clients, not Supabase) can read it. Locks itself after 5 minutes.</p>';
+ if(VMETA===null){vLoad().then(()=>{if(view==='vault')render()});return h+'<p class="mute">Loading…</p>'}
+ if(VERR)return h+`<div class="card"><b>Not set up yet.</b> <span class="mute">${esc(VERR)}</span></div>`;
+ if(!VK)return h+`<div class="card" style="max-width:520px"><form id="vunl" autocomplete="off">${VMETA?'<b>Unlock</b><p class="mute" style="margin:4px 0 10px">Enter your master passphrase.</p>':'<b>Set a master passphrase</b><p class="mute" style="margin:4px 0 10px">At least 12 characters — a short sentence works well. <b>Write it down somewhere safe: if it is lost, the saved passwords cannot be recovered</b>, not even by us.</p>'}
+  <label class="f"><span>Master passphrase</span><input type="password" name="p1" autocomplete="off" required></label>${VMETA?'':'<label class="f"><span>Type it again</span><input type="password" name="p2" autocomplete="off" required></label>'}
+  <div class="mb" style="justify-content:flex-start"><button class="btn p" type="submit">${VMETA?'Unlock':'Set passphrase'}</button></div></form></div>`;
+ vTouch();const sel=Q.vco==null?co:Q.vco,rows=(VROWS||[]).filter(r=>!sel||r.co===sel).sort((a,b)=>String(a.co).localeCompare(b.co)||String(a.label||'').localeCompare(b.label||''));
+ const pick=`<div class="rowa" style="margin-bottom:10px"><label class="f" style="width:280px"><span>Company</span><select id="vco"><option value="" ${!sel?'selected':''}>All companies</option>${cos().map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>`;
+ return h+pick+tbl([{h:'Company',v:r=>r.co},{h:'For',v:r=>r.label||'',x:r=>r.bad?'<span class="r">Cannot decrypt</span>':`<b>${esc(r.label||'')}</b>`},{h:'User ID',v:r=>r.user||'',x:r=>r.user?`${esc(r.user)} <button class="btn s" data-a="vcopy" data-id="${esc(r.id)}" data-k="user">Copy</button>`:''},
+  {h:'Password',v:()=>'',x:r=>r.pw?`<code>${VSHOW[r.id]?esc(r.pw):'••••••••'}</code> <button class="btn s" data-a="vshow" data-id="${esc(r.id)}">${VSHOW[r.id]?'Hide':'Show'}</button> <button class="btn s" data-a="vcopy" data-id="${esc(r.id)}" data-k="pw">Copy</button>`:''},
+  {h:'Link',v:r=>r.url||'',x:r=>/^https?:\/\//i.test(r.url||'')?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open</a>`:esc(r.url||'')},{h:'Notes',v:r=>r.note||''},
+  {h:'',v:()=>'',x:r=>`<div class="rowa"><button class="btn s" data-a="vedit" data-id="${esc(r.id)}">Edit</button><button class="btn s" data-a="vdel" data-id="${esc(r.id)}">✕</button></div>`}],rows,{empty:'No passwords saved'+(sel?' for '+esc(sel):'')+' yet.'})};
+function vBox(r){r=r||{co:Q.vco||co};F={t:'vault',id:r.id||''};
+ $('#mf').innerHTML=`<h3>${r.id?'Edit':'Add'} password</h3><div class="fg">
+ <label class="f"><span>Company</span><select name="co">${cos().map(c=>`<option ${c===r.co?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+ <label class="f"><span>For (system / website)</span><input name="label" list="vlbl" value="${esc(r.label||'')}" required><datalist id="vlbl">${VLBL.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>
+ <label class="f"><span>User ID / login</span><input name="user" value="${esc(r.user||'')}" autocomplete="off"></label>
+ <label class="f"><span>Password</span><input name="pw" type="text" value="${esc(r.pw||'')}" autocomplete="off" spellcheck="false"></label>
+ <label class="f full"><span>Website link</span><input name="url" value="${esc(r.url||'')}" placeholder="https://"></label>
+ <label class="f full"><span>Notes (e.g. security question, who holds the TAC phone)</span><textarea name="note" rows="2">${esc(r.note||'')}</textarea></label></div>
+ <div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="submit" class="btn p">Save</button></div>`;$('#modal').hidden=false}
+async function vSave(f){if(!VK)return toast('Locked — unlock first');const e=f.elements,o={label:e.label.value.trim(),user:e.user.value.trim(),pw:e.pw.value,url:e.url.value.trim(),note:e.note.value.trim()};if(!o.label)return toast('Enter what the password is for');
+ const enc=await vEnc(VK,o),id=F.id||('v-'+uid()),row={id,co:e.co.value,data:enc,u:Date.now()};
+ const {error}=F.id?await sb.from('gl_vault').update({co:row.co,data:enc,u:row.u}).eq('id',id):await sb.from('gl_vault').insert(row);if(error)return toast('Could not save: '+error.message);
+ closeM();toast('Saved (encrypted)');await vLoad();render()}
+async function vUnlock(f){const p1=f.elements.p1.value,p2=f.elements.p2&&f.elements.p2.value;
+ if(!VMETA){if(p1.length<12)return toast('Use at least 12 characters');if(p1!==p2)return toast('The two passphrases are different');
+  const salt=vB64(crypto.getRandomValues(new Uint8Array(16))),k=await vKey(p1,salt),meta=salt+'|'+await vEnc(k,{ok:'gl-vault'});
+  const {error}=await sb.from('gl_vault').insert({id:'meta',co:'',data:meta,u:Date.now()});if(error)return toast('Could not save: '+error.message);VMETA=meta;VK=k}
+ else{const [salt,chk]=VMETA.split('|');toast('Unlocking…');const k=await vKey(p1,salt);try{const x=await vDec(k,chk);if(x.ok!=='gl-vault')throw 0}catch(e){return toast('Wrong passphrase')}VK=k}
+ f.elements.p1.value='';await vLoad();render()}
+async function vChangePass(){if(!VK)return;const p1=prompt('New master passphrase (at least 12 characters):');if(p1==null)return;if(p1.length<12)return toast('Use at least 12 characters');if(prompt('Type the new passphrase again:')!==p1)return toast('The two passphrases are different');
+ const {data,error}=await sb.from('gl_vault').select('id,co,data');if(error)return toast(error.message);const salt=vB64(crypto.getRandomValues(new Uint8Array(16))),k=await vKey(p1,salt);
+ const out=[];for(const r of data){if(r.id==='meta')continue;try{out.push([r.id,await vEnc(k,await vDec(VK,r.data))])}catch(e){return toast('An entry could not be decrypted — passphrase not changed')}}
+ for(const [id,d] of out){const {error:e2}=await sb.from('gl_vault').update({data:d}).eq('id',id);if(e2)return toast('Stopped part-way: '+e2.message+' — keep using the OLD passphrase and try again')}
+ const meta=salt+'|'+await vEnc(k,{ok:'gl-vault'});const {error:e3}=await sb.from('gl_vault').update({data:meta,u:Date.now()}).eq('id','meta');if(e3)return toast('Could not save: '+e3.message);VMETA=meta;VK=k;toast('Passphrase changed — write the new one down');render()}
+document.addEventListener('submit',e=>{if(e.target.id==='vunl'){e.preventDefault();e.stopPropagation();vUnlock(e.target).catch(x=>toast(x.message))}else if(e.target.id==='mf'&&F&&F.t==='vault'){e.preventDefault();e.stopPropagation();vSave(e.target).catch(x=>toast(x.message))}},true);
+document.addEventListener('change',e=>{if(e.target.id==='vco'){Q.vco=e.target.value;render()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(!/^(v[a-z]+|gdcopy)$/.test(a)||['view'].includes(a))return;
+ if(a==='gdcopy'){try{await navigator.clipboard.writeText(guideUrl(b.dataset.g));toast('Link copied')}catch(x){prompt('Copy this link:',guideUrl(b.dataset.g))}return}
+ if(!ADMIN)return;vTouch();const r=b.dataset.id&&VROWS?VROWS.find(x=>x.id===b.dataset.id):null;
+ if(a==='vlock')vLock();else if(a==='vadd')vBox();else if(a==='vedit'&&r)vBox(r);else if(a==='vpass')vChangePass().catch(x=>toast(x.message));
+ else if(a==='vshow'&&r){VSHOW[r.id]=!VSHOW[r.id];render()}
+ else if(a==='vcopy'&&r){const v=r[b.dataset.k]||'';try{await navigator.clipboard.writeText(v);toast('Copied — clipboard clears in 30 seconds');setTimeout(()=>navigator.clipboard.writeText('').catch(()=>{}),30e3)}catch(x){toast('Could not copy')}}
+ else if(a==='vdel'&&r)confirmBox(`Delete the saved password for ${r.label||'this entry'} (${r.co})?`,async()=>{const {error}=await sb.from('gl_vault').delete().eq('id',r.id);if(error)return toast(error.message);await vLoad();render()})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&VK)VT=setTimeout(vLock,60e3)});
+
 /* ---------- render ---------- */
-const okV=k=>!(isClerk()&&!CLV.includes(k))&&!(ADMV.includes(k)&&!BOSS())&&!(k==='appt'&&!apptOn())&&!(k==='members'&&!apptOK())&&!(k==='bkdays'&&!apptOK())&&!((k==='stock'||k==='stockmv')&&!stockOn())&&!((k==='fab'||k==='projects')&&!conOn());
-const NAVG=[['admin','🔒','Admin only',ADMV],['appt','📅','Appointments',['appt','bkdays','members']],['sell','🧾','Sales',['quotes','sales','cnotes']],['buy','🛒','Purchases & expenses',['purchase','expenses','recurring','loans']],['staff','👥','Staff & payroll',['payroll','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','fab','projects']],['rpt','📊','Reports',['pl','bs','ar','ap','cstmt','sstmt']],['co','⚙️','Company',['dates','opening','setup']]];
+const okV=k=>!(k==='vault'&&!ADMIN)&&!(isClerk()&&!CLV.includes(k))&&!(ADMV.includes(k)&&!BOSS())&&!(k==='appt'&&!apptOn())&&!(k==='members'&&!apptOK())&&!(k==='bkdays'&&!apptOK())&&!((k==='stock'||k==='stockmv')&&!stockOn())&&!((k==='fab'||k==='projects')&&!conOn());
+const NAVG=[['admin','🔒','Admin only',ADMV],['appt','📅','Appointments',['appt','bkdays','members']],['sell','🧾','Sales',['quotes','sales','cnotes']],['buy','🛒','Purchases & expenses',['purchase','expenses','recurring','loans']],['staff','👥','Staff & payroll',['payroll','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','fab','projects']],['rpt','📊','Reports',['pl','bs','ar','ap','cstmt','sstmt']],['co','⚙️','Company',['dates','guides','opening','setup']]];
 const vName=k=>(VIEWS.find(v=>v[0]===k)||[,''])[1];
 let NAVO=(()=>{try{return JSON.parse(ls.get('gl.navopen'))}catch(e){return null}})()||['admin','appt','sell','buy'];
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ng'))return;const g=d.dataset.g;NAVO=NAVO.filter(x=>x!==g);if(d.open)NAVO.push(g);ls.set('gl.navopen',JSON.stringify(NAVO))},true);
