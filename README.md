@@ -8,7 +8,6 @@ A web app for running a Malaysian company's books: sales and purchase invoices, 
 |---|---|
 | `index.html` | The app |
 | `book.html` | Public online booking page |
-| `site/index.html` | Public website of GL Future Trend: services, GL Accounting software, websites & apps, 5 packages, FAQ (EN / 中文 / BM). `site/company.html` forwards here |
 | `leave.html` | Staff leave page, opened from each staff member's personal link |
 | `config.js` | Supabase project URL and public key |
 | `calc.js` | Payroll and tax calculations: EPF/SOCSO/EIS tables, PCB/MTD, tax rates by year, document numbers, period lock |
@@ -200,7 +199,7 @@ Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk 
 
 ## Referrals (Refer & earn)
 
-Each client company has a fixed referral code made from its name (e.g. `NOVARA-7K3F`). Clients see it under **Company → Refer & earn**, plus a small card on the dashboard. They can share a link to the GL website (`site/index.html?ref=CODE`) on WhatsApp. Anyone who opens that link sees a "referred by a GL client" bar, and every WhatsApp button on the site adds the code to the message, for 60 days in that browser.
+Each client company has a fixed referral code made from its name (e.g. `NOVARA-7K3F`). Clients see it under **Company → Refer & earn**, plus a small card on the dashboard. They share a WhatsApp link to GL that already has their code in the message, so the first message tells you who referred the business.
 
 Admins record each referred business under **Admin only → Referrals**, with the status New lead / Signed up / Reward given / Not proceeding and the reward (default: 1 free month). **Find client** turns a code back into the client's name. Clients see their own referrals and rewards, but cannot change them. Clerks and demo accounts don't see the page. Needs `sql/17-referrals.sql`.
 
