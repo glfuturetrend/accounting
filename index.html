@@ -1545,7 +1545,7 @@ function render(){
  $('#bname').textContent=BOSS()?'GL Accounting':co;
  const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)&&okV(h)?h:'dashboard';
  const al=alerts().length;
- const navA=v=>v[0]==='-'?'<div class="sep"></div>':`<a href="#${v[0]}" class="${v[0]===view?'on':''}">${v[1]}${locked(v[0])?' 🔒':BOSS()&&planOf(co)==='bronze'&&BIZV.includes(v[0])?' <small class="pill" title="Not in Bronze — the client sees a lock">Silver+</small>':''}${v[0]==='dashboard'&&al?`<b>${al}</b>`:''}${v[0]==='leave'&&PEND&&PEND.length?`<b title="Leave waiting for approval, all companies">${PEND.length}</b>`:''}</a>`;
+ const navA=v=>v[0]==='-'?'<div class="sep"></div>':`<a href="#${v[0]}" class="${v[0]===view?'on':''}">${v[1]}${locked(v[0])?' 🔒':BOSS()&&planOf(co)==='bronze'&&BIZV.includes(v[0])?' <small class="pill" title="Not in Bronze — the client sees a lock">Silver+</small>':''}${v[0]==='dashboard'&&al&&!isClerk()?`<b>${al}</b>`:''}${v[0]==='leave'&&PEND&&PEND.length?`<b title="Leave waiting for approval, all companies">${PEND.length}</b>`:''}</a>`;
  const grp=([g,ic,nm,ks])=>{const its=VIEWS.filter(v=>ks.includes(v[0])&&okV(v[0]));if(!its.length)return '';const on=its.some(v=>v[0]===view),bd=g==='staff'&&PEND&&PEND.length?`<b>${PEND.length}</b>`:'';return `<details class="ng${g==='admin'?' navadm':''}" data-g="${g}" ${on||NAVO.includes(g)?'open':''}><summary><span>${ic} ${nm}</span>${bd?`<span class="gb">${bd}</span>`:''}</summary>${its.map(navA).join('')}</details>`};
  $('#nav').innerHTML=(BOSS()?grp(NAVG[0]):'')+navA(['dashboard','🏠 Dashboard'])+NAVG.slice(1).map(grp).join('');
  document.body.classList.remove('navopen');$('#navbtn').innerHTML=`<span>☰ Menu</span><b>${esc(vName(view))}</b>`;
