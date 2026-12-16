@@ -1632,14 +1632,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
 
 /* ---------- referrals (sql/17-referrals.sql) ----------
  * Each client company has a fixed referral code made from its name. The code goes on a link to the GL website
- * (site/company.html?ref=CODE), whose WhatsApp buttons then carry the code. Admins record each referred business
+ * (site/index.html?ref=CODE), whose WhatsApp buttons then carry the code. Admins record each referred business
  * in gl_referral (admin-only write); a client can read only the referrals made by its own company. */
 const REF_REWARD='1 free month';
 const REFST=['New lead','Signed up','Reward given','Not proceeding'];
 let REFS=null,REFERR='',REFBUSY=false;
 const refCode=n=>{n=String(n||'');let h=5381;for(const ch of n.toUpperCase())h=((h*33)^ch.charCodeAt(0))>>>0;const w=(n.toUpperCase().replace(/\b(SDN|BHD|BERHAD|ENTERPRISE|PLT|TRADING|RESOURCES|SERVICES?)\b/g,'').match(/[A-Z0-9]+/g)||['GL']).join('').slice(0,6)||'GL';
  const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let t='';for(let i=0;i<4;i++){t+=c[h%32];h=Math.floor(h/32)}return w+'-'+t};
-const refUrl=c=>new URL('site/company.html',location.href).href.split('?')[0].split('#')[0]+'?ref='+encodeURIComponent(c);
+const refUrl=c=>new URL('site/index.html',location.href).href.split('?')[0].split('#')[0]+'?ref='+encodeURIComponent(c);
 const refByCode=code=>cos().find(c=>refCode(c)===String(code||'').trim().toUpperCase())||'';
 async function refLoad(){if(REFBUSY)return;REFBUSY=true;try{const {data,error}=await sb.from('gl_referral').select('id,co,data,u');
  if(error){REFERR=/relation|does not exist|schema cache/i.test(error.message)?'Referrals are not switched on yet (sql/17-referrals.sql).':'Could not load referrals: '+error.message;REFS=[]}

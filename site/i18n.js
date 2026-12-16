@@ -3,6 +3,7 @@
 (function(){'use strict';
 const T={
 en:{
+ sw_eb:'GL Accounting · our own software',foot_guides:'Registration guides',
  nav_features:'Features',nav_pricing:'Packages',nav_faq:'FAQ',nav_services:'Services',nav_software:'Software',nav_about:'About us',nav_contact:'Contact',signin:'Sign in',demo:'Book a free demo',
  draft:'Draft website for review — sample prices, not yet live.',
  // software page
@@ -75,6 +76,7 @@ en:{
  d_quote:'Get a quote on WhatsApp'
 },
 zh:{
+ sw_eb:'GL Accounting · 我们自己的软件',foot_guides:'注册指南',
  nav_features:'功能',nav_pricing:'配套',nav_faq:'常见问题',nav_services:'服务',nav_software:'软件',nav_about:'关于我们',nav_contact:'联系',signin:'登录',demo:'预约免费演示',
  draft:'网站草稿，供审阅 — 价格仅为示例，尚未正式上线。',
  s_eyebrow:'马来西亚本地会计软件',
@@ -145,6 +147,7 @@ zh:{
  d_quote:'WhatsApp 获取报价'
 },
 ms:{
+ sw_eb:'GL Accounting · perisian kami sendiri',foot_guides:'Panduan pendaftaran',
  nav_features:'Ciri-ciri',nav_pricing:'Pakej',nav_faq:'Soalan lazim',nav_services:'Perkhidmatan',nav_software:'Perisian',nav_about:'Tentang kami',nav_contact:'Hubungi',signin:'Log masuk',demo:'Tempah demo percuma',
  draft:'Draf laman web untuk semakan — harga contoh, belum dilancarkan.',
  s_eyebrow:'Perisian perakaunan buatan Malaysia',
