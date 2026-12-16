@@ -313,7 +313,8 @@ async function loadCo(c,force){if(!c||(!force&&LOADED.has(c)))return;setStatus('
 // Live updates for the selected company only. After a dropped connection, reload it to catch anything missed.
 function live(){if(chan)sb.removeChannel(chan);const c=co,spec={event:'*',schema:'public',table:'recs'};if(c&&!/[,()]/.test(c))spec.filter='co=eq.'+c;
  chan=sb.channel('recs-live').on('postgres_changes',spec,p=>{
-  if(p.eventType==='DELETE'){R=R.filter(x=>x.id!==(p.old&&p.old.id))}else if(p.new&&p.new.id){const r=fromRow(p.new);if(r.co!==co&&r.t!=='set')return;if(p.eventType==='INSERT'&&r.t==='appt'&&r.src==='online'&&r.co===co)toast('New online booking: '+(r.cust||'')+' · '+(r.date||'')+' '+(r.time||''));const i=R.findIndex(x=>x.id===r.id);if(i>=0)R[i]=r;else R.push(r)}
+  if(p.eventType==='DELETE'){R=R.filter(x=>x.id!==(p.old&&p.old.id))}else if(p.new&&p.new.id){const r=fromRow(p.new);if(r.co!==co&&r.t!=='set')return;if(p.eventType==='INSERT'&&r.t==='appt'&&r.src==='online'&&r.co===co)toast('New online booking: '+(r.cust||'')+' · '+(r.date||'')+' '+(r.time||''));const i=R.findIndex(x=>x.id===r.id);if(i>=0)R[i]=r;else R.push(r);
+   if(!$('#modal').hidden&&F&&F.rec&&F.rec.id===r.id&&num(r.u)!==num(F.rec.u)&&num(r.u)!==MINE[r.id]&&!$('#mf .conflict')){const fx=document.createElement('div');fx.className='card conflict';fx.style.cssText='border-left:4px solid #b80;margin:0 0 12px';fx.innerHTML='<b>Someone else just saved a change to this record.</b><br><small>If you save now you will be asked to confirm. Cancel and open it again to see their version.</small>';const h=$('#mf h3');if(h)h.after(fx)}}
   // Don't redraw while a form is open or someone is typing on the page; try again shortly.
   clearTimeout(live.t);const redraw=()=>{if(!$('#modal').hidden)return;const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main form')){live.t=setTimeout(redraw,2000);return}render()};live.t=setTimeout(redraw,300)}).subscribe(st=>{
   if(st==='SUBSCRIBED'){if(live.down&&c===co){live.down=false;flushQueue().then(()=>loadCo(c,true)).then(()=>{if($('#modal').hidden)render()}).catch(()=>{})}}
@@ -346,10 +347,18 @@ function lockErr(old,rec){const lk=lockOf((rec||old).co);if(!lk)return '';const 
  const op=old.pays||[],np=rec.pays||[];if(np.length<op.length||op.some((p,i)=>JSON.stringify(p)!==JSON.stringify(np[i]))||np.slice(op.length).some(p=>!(String(p.d||'')>lk)))return msg+' New payments must be dated after the lock date.';
  if((old.paidDate||'')!==(rec.paidDate||'')&&(String(old.paidDate||'9')<=lk||String(rec.paidDate||'9')<=lk))return msg+' The payment date must be after the lock date.';
  if((old.paidIn||'')!==(rec.paidIn||'')&&(String(old.paidIn||'9999-99')+'-31'<=lk||String(rec.paidIn||'9999-99')+'-31'<=lk))return msg;return ''}
+const MINE={};
+// A save stopped because someone else changed the record has already told the user; don't treat it as a crash.
+window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&(r.conflict||r.dup||r.locked))e.preventDefault()});
+async function refreshRec(id){try{const {data}=await sb.from('recs').select('*').eq('id',id);const row=data&&data[0];if(!row)return;const r=fromRow(row),i=R.findIndex(x=>x.id===id);if(i>=0)R[i]=r;else R.push(r);if($('#modal').hidden)render()}catch(e){}}
 async function put(rec,o){if(isClerk()&&rec&&rec.co===co&&!CLW.includes(rec.t)){toast('A Clerk log-in can key in quotations, temporary orders, sales invoices, purchase invoices, petty cash, customers, suppliers, appointments and members only.');throw new Error('clerk')}o=o||{};if(SUSP){toast('Your account is paused — view only. Chat with us on WhatsApp to restore it.');throw new Error('paused')}rec=clean(rec);if(!rec.id)rec.id=uid();
  if(rec.t!=='set'){const le=lockErr(byId(rec.id),rec);if(le){toast(le);const e=new Error(le);e.locked=true;throw e}}
  else{const old=byId(rec.id)||{};if((old.lockdt||'')!==(rec.lockdt||'')&&!BOSS()){toast('Only an admin can change the lock date');throw new Error('lock')}}
- rec.u=Date.now();
+ // Several people can work on one company at once. Before changing a record, check nobody else saved it since
+ // this copy was opened (versions this browser wrote itself don't count); if they did, load theirs and stop.
+ {const base=num(rec.u);if(base&&!o.force&&navigator.onLine&&byId(rec.id)){let cu=0;try{const {data:cr,error:ce}=await sb.from('recs').select('u:data->u').eq('id',rec.id);if(!ce&&cr&&cr[0])cu=num(cr[0].u)}catch(e){}
+  if(cu&&cu!==base&&cu!==MINE[rec.id]){await refreshRec(rec.id);const e=new Error('conflict');e.conflict=true;e.at=cu;if(!o.inForm)toast(`Someone else changed ${rec.no||'this record'} at ${new Date(cu).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}. Their version is loaded — please do it again.`);throw e}}}
+ rec.u=Date.now();MINE[rec.id]=rec.u;
  let error=null;if(navigator.onLine){try{({error}=await sb.from('recs').upsert(toRow(rec)))}catch(e){error=e}}
  if(!navigator.onLine||(error&&isNet(error))){queue({op:'put',rec});const i=R.findIndex(x=>x.id===rec.id);if(i>=0)R[i]=rec;else R.push(rec);if(!o.quiet)toast('Offline — saved on this device. It will sync when you reconnect.');render();return rec.id}
  if(error){if(error.code==='23505'){const e=new Error('Duplicate number');e.dup=true;if(!o.quiet)toast('That number is already used: '+(rec.no||''));throw e}toast(/row-level security/i.test(error.message)?'You have view-only access to this company':'Could not save: '+error.message);throw error}
@@ -742,7 +751,8 @@ async function saveForm(){const v=vals();const t=F.t;let autoNo='';
  if(DEF[t].f.some(f=>f[2]==='file')){const fi=$('#mf [name=attf]');const old=F.rec.att;if(!v.id)v.id=uid();
   if(fi&&fi.files&&fi.files[0]){try{toast('Uploading file…');v.att=await uploadAtt(v,fi.files[0])}catch(e){return toast(e.message)}}
   if(old&&old.path&&(!v.att||v.att.path!==old.path))v.prevAtt=[].concat(F.rec.prevAtt||[],[old]).slice(-10)}  /* a replaced or removed file is kept in storage and listed in prevAtt */
- for(let tries=0;;tries++){try{await put(v,{quiet:!!autoNo});break}catch(e){
+ for(let tries=0;;tries++){try{await put(v,{quiet:!!autoNo,inForm:true,force:!!F.force});break}catch(e){
+  if(e&&e.conflict){F.force=true;const fx=$('#mf .conflict')||document.createElement('div');fx.className='card conflict';fx.style.cssText='border-left:4px solid #d33;margin:0 0 12px';fx.innerHTML=`<b class="r">Not saved — someone else changed this at ${new Date(e.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}.</b><br><small>Press <b>Save</b> again to replace their version with yours, or <b>Cancel</b> and open it again to see their changes.</small>`;$('#mf h3').after(fx);return}
   // Someone else took this number a moment ago: fetch the latest numbers and take the next one.
   if(e&&e.dup&&autoNo&&tries<3){await loadCo(co,true);v.no=nextNo(t,autoNo,v.date);continue}
   if(e&&e.dup)toast((autoNo?'Could not get a free number':'Number '+v.no+' is already used')+' — please try again');return}}

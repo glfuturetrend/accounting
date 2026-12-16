@@ -188,10 +188,14 @@ Set per log-in in Admin → Clients & log-ins → Manage (dropdown next to each 
 | Role | Can do |
 |---|---|
 | **Accountant** | Everything included in the company's membership tier |
-| **Clerk** | Key in quotations, sales invoices (and receive payment), customers, appointments and members. Cannot see payroll, staff, purchases, expenses, loans or reports; cannot delete records or send e-Invoices |
+| **Clerk** | Key in quotations, temporary orders (where switched on), sales invoices (and receive payment), purchase invoices, suppliers, petty cash (top-ups and cash expenses), customers, appointments and members. Sees Customer Aging and Customer Statement, and a **Documents to update** list on the Dashboard. Cannot see payroll, staff, the Expenses page, loans or other reports; cannot delete records or send e-Invoices |
 | **Viewer** | Look only |
 
-Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk limits (until then a Clerk log-in can only view).
+Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk limits (until then a Clerk log-in can only view). Then run `sql/18-clerk-and-team.sql` so a Clerk can also save temporary orders, purchase invoices, suppliers and petty cash.
+
+### Several people at the same time
+
+A company can have several Accountants and Clerks working at once. Changes appear on everyone's screen within a second. If two people change the **same** record, the second save is stopped with "Not saved — someone else changed this" (and an open form shows a warning as soon as the other change arrives); pressing Save again replaces their version on purpose. Buttons such as Receive payment reload the latest version and ask you to do it again, so a payment keyed by someone else is never wiped out. Document numbers are unique per company: if two people take the next number at the same moment, the second one automatically gets the following number (quotations, credit/debit notes and temporary orders need `sql/18-clerk-and-team.sql`).
 
 ## Transactions per year (admin)
 
