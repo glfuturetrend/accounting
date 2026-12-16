@@ -197,3 +197,31 @@ test('fullYear leave (FACADE): no wait for confirmation, pro-rated only in the j
   assert.equal(C.leaveBal({ name: 'L', join: '2027-01-01', fullYear: true }, [], 2026, '2026-06-01').earned, 0);
   assert.equal(C.leaveBal({ name: 'L', join: '2026-04-01' }, lv, 2026, '2026-06-01').earned, 0); // other companies: no confirmation date, nothing earned
 });
+
+test('bonus: EPF on salary + bonus (employer rate by salary), no SOCSO / EIS on bonus', () => {
+  const a = C.statutory(5000, 'Local', '2026-12', null, {}), b = C.statutory(5000, 'Local', '2026-12', null, { bonus: 10000 });
+  assert.equal(b.epfE, 1650); // 11% of 15,000
+  assert.equal(b.epfR, 1950); // 13%: salary RM5,000 is not above RM5,000
+  assert.equal(b.socE, a.socE); assert.equal(b.eisE, a.eisE); assert.equal(b.socR, a.socR); assert.equal(b.eisR, a.eisR);
+  assert.equal(C.statutory(6000, 'Local', '2026-12', null, { bonus: 6000 }).epfR, 1440); // 12% of 12,000 band
+});
+
+test('bonus PCB: December bonus makes the year total equal the full-year tax', () => {
+  const r = C.pcbBonus({ month: '2026-12', gross: 5000, epf: 550, bonus: 10000, bonusEpf: 1100, prevGross: 55000, prevEpf: 6050, prevPcb: 1210, status: 'Single', kids: 0 });
+  assert.equal(r.normal, 110);
+  assert.equal(r.onBonus, 950);
+  assert.equal(r.pcb, 1060);
+  // full year: 70,000 - EPF 4,000 (cap) - 9,000 relief = 57,000 -> 1,500 + 11% x 7,000 = 2,270
+  assert.equal(1210 + r.pcb, 2270);
+});
+
+test('bonus PCB: no bonus gives the normal PCB; non-resident 30% on the bonus', () => {
+  const o = { month: '2027-01', gross: 5000, epf: 550, status: 'Single', kids: 0 };
+  assert.equal(C.pcbBonus(o).pcb, C.pcb(o).pcb);
+  const nr = C.pcbBonus(Object.assign({}, o, { bonus: 2000, resident: 'Non-resident' }));
+  assert.equal(nr.onBonus, 600);
+  assert.equal(nr.pcb, r2(C.pcb(Object.assign({}, o, { resident: 'Non-resident' })).pcb + 600));
+  const jan = C.pcbBonus(Object.assign({}, o, { bonus: 5000, bonusEpf: 550 }));
+  assert.ok(jan.onBonus > 0 && jan.pcb === Math.round((jan.normal + jan.onBonus) * 100) / 100);
+});
+function r2(x) { return Math.round(x * 100) / 100; }
