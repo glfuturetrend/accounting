@@ -260,3 +260,16 @@ Turned on per company by the admin in **Staff & Setup → Membership → Stock: 
   - shows sheets ordered / used / left and the usable offcut balance across the whole project;
   - shows a cutting plan picture for each drawing;
   - warns on the dashboard when sheets are running low or short, so you remind the customer to place a new order before the next drawing.
+
+## Functions brought over from the FACADE RESOURCES ledger (branch — not live yet)
+
+- **Debit notes** (Sales → Debit Note): add to an invoice; raise sales, SST and what the customer owes.
+- **Delivery orders** (Sales → Delivery Order): goods out before the invoice; PDF with signature lines; *Make invoice* marks the DO Invoiced.
+- **Cancel invoice**: keeps the number, shows *Cancelled* with the reason; amount drops out of sales, SST and debtors; *Undo cancel* restores it.
+- **Contra**: offsets a customer invoice against a supplier invoice; both balances go down, no money moves.
+- **Commission** (Sales → Commission): status per invoice (waiting / ready / paid), *Set* for "boss decides" amounts, *Mark selected as paid* (adds a Commission expense unless paid with salary). FACADE rules: no commission without profit, if not fully paid within 180 days or paid after day 180; Percy's tiered rates; Management account none.
+- **Job costing**: labour, finance and other job cost on the invoice (job profit only, not in P&L).
+- **Petty cash** (Purchases → Petty Cash): top-ups / returns to bank, running balance, cash spent by category.
+- **Attendance & OT** (Staff → Attendance & OT): paste thumbprint lines, OT rules, OT pay estimate (×1.5 / ×2 / ×3), *Put OT pay into payroll*. FACADE defaults: 08:30–17:30, Sat 13:00, lunch 12–13, 30-min minimum and rounding (morning and evening separately), early arrival counts, Sunday rest day, OT month 16th–15th, its 2026 public holidays.
+- **Profit by customer** and **Data check** (Reports): the old ledger's weekly checks (no cost, losses, high margin, overpaid, unpaid > 180 days, duplicates, number gaps, transport, documents, claims, staff details, open DOs).
+- Extra fields: customer code / area / salesperson; supplier contact and bank; purchase account code and foreign currency; staff leave scale A / B; company expense categories (FACADE's petty-cash categories); accommodation claim limit RM 150 a night (FACADE).
