@@ -195,7 +195,7 @@ Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk 
 
 ## Expense dates
 
-Each expense has an **Invoice / bill date** and a **Payment date**. Profit and loss counts the expense on the invoice date, and cash or bank goes down on the payment date. If a bill is received but not paid yet at the balance sheet date, it shows under liabilities as *Expenses owed*. If it is paid before the invoice date (for example a deposit), it shows under assets as *Expenses paid in advance*. Older expenses with only one date use it for both.
+Each expense has an **Invoice / bill date** and a **Payment date**. Profit and loss counts the expense on the invoice date, and cash or bank goes down on the payment date. If a bill is received but not paid yet at the balance sheet date, it shows under liabilities as *Expenses owed*. If it is paid before the invoice date (for example a deposit), it shows under assets as *Expenses paid in advance*. The Expenses list, its period filter, the order and the voucher number (PV-yy) all follow the invoice date. Older expenses with only one date use it for both.
 
 ## New staff details link
 

@@ -698,7 +698,7 @@ async function saveForm(){const v=vals();const t=F.t;let autoNo='';
  if(t==='rpt'){if(!v.tpl||!v.src)return toast('Make a recurring entry from an expense or sales invoice: press “Repeat” next to it');if(!/^\d{4}-\d{2}-\d{2}$/.test(v.next||''))return toast('Choose the next date');if(!v.name)v.name=v.src==='exp'?(v.tpl.payee||v.tpl.cat||'Expense'):(v.tpl.cust||'Sales invoice');if(!v.day||v.next!==F.rec.next)v.day=+v.next.slice(8,10)}
  if(t==='item'){if(!v.desc)return toast('Description is required');if(!v.code)v.code=itemCode();if(L('item').some(x=>x.code===v.code&&x.id!==v.id))return toast('Item code already used')}
  if(t==='prj'){if(!v.name)return toast('Project name is required');if(!v.no){v.no=nextNo('prj','PRJ',v.date);autoNo='PRJ'}if(L('prj').some(x=>x.no===v.no&&x.id!==v.id))return toast('Project number already used')}
- if(t==='exp'){if(!v.amt)return toast('Amount is required');if(!v.no){v.no=nextNo('exp','PV',v.date);autoNo='PV'}if(L('exp').some(x=>x.no===v.no&&x.id!==v.id))return toast('Voucher number already used')}
+ if(t==='exp'){if(!v.amt)return toast('Amount is required');if(!v.no){v.no=nextNo('exp','PV',v.invDate||v.date);autoNo='PV'}if(L('exp').some(x=>x.no===v.no&&x.id!==v.id))return toast('Voucher number already used')}
  if((t==='pay'||t==='leave'||t==='claim')&&!v.staff)return toast('Choose a staff (add staff in Staff & Setup)');
  if(t==='pay'&&L('pay').some(p=>p.staff===v.staff&&p.month===v.month&&p.id!==v.id))return toast('Payroll for this staff and month already exists');
  if((t==='staff'||t==='cust'||t==='sup')&&!v.name)return toast('Name is required');
@@ -804,12 +804,12 @@ function rptStep(d,every,day){const [y,m]=d.split('-').map(Number),k=RPT_M[every
 const rptDue=r=>r.on!=='Paused'&&r.next&&r.next<=today()&&(!r.until||r.next<=r.until);
 const rptAmt=r=>r.src==='exp'?num(r.tpl&&r.tpl.amt):cnc(r.tpl||{}).tot;
 function rptOpen(src){const t=clean(src),tpl={};const keep=t.t==='exp'?['cat','payee','desc','amt','method','link']:['cust','terms','paym','sp','ship','trans','tax','items','note'];keep.forEach(k=>{if(t[k]!=null)tpl[k]=k==='items'?JSON.parse(JSON.stringify(t[k])):t[k]});
- openForm('rpt',{src:t.t,tpl,name:t.t==='exp'?(t.payee||t.desc||t.cat||''):(t.cust||''),next:rptStep(t.date||today(),'Every month',+(t.date||today()).slice(8,10))});
+ openForm('rpt',{src:t.t,tpl,name:t.t==='exp'?(t.payee||t.desc||t.cat||''):(t.cust||''),next:rptStep((t.t==='exp'?eD(t):t.date)||today(),'Every month',+((t.t==='exp'?eD(t):t.date)||today()).slice(8,10))});
  const fx=$('#fx');if(fx)fx.innerHTML=`<p class="note">Copies ${t.t==='exp'?'expense':'sales invoice'} <b>${esc(t.no||'')}</b> (${RM(t.t==='exp'?num(t.amt):cnc(t).tot)}${t.t==='exp'?' to '+esc(t.payee||t.cat||''):' for '+esc(t.cust||'')}) on each date. A new number is given each time; a sales invoice starts unpaid. The day of the month is kept (31st becomes the last day in shorter months).</p>`}
 async function rptRun(ids){if(!ED())return toast('View-only access');let made=0,stop='';
  for(const id of ids){let r=byId(id);if(!r||!rptDue(r))continue;let next=r.next,n=0;
   while(next<=today()&&(!r.until||next<=r.until)&&n<24){const rec=Object.assign({},JSON.parse(JSON.stringify(r.tpl||{})),{t:r.src,co,date:next,rpt:r.id});
-   if(r.src==='sale'){rec.pays=[];rec.no=nextNo('sale','INV',next)}else rec.no=nextNo('exp','PV',next);
+   if(r.src==='sale'){rec.pays=[];rec.no=nextNo('sale','INV',next)}else{rec.no=nextNo('exp','PV',next);rec.invDate=next}
    try{await put(rec,{quiet:true})}catch(e){stop=e.message||'could not save';break}
    made++;n++;next=rptStep(next,r.every,r.day)}
   try{await put(Object.assign({},byId(id)||r,{next,last:today()}),{quiet:true})}catch(e){stop=stop||e.message}
@@ -825,7 +825,7 @@ V.purchase=()=>{const rows=filt(L('pur').filter(s=>inP(s.date))).sort((a,b)=>Str
  const cols=[{h:'Supplier inv.',cl:()=>'nw',v:r=>r.no,x:r=>`<button class="lk" data-a="edit" data-id="${esc(r.id)}">${esc(r.no)}</button>`},{h:'Date',cl:()=>'nw',v:r=>r.date},{h:'Supplier',v:r=>r.sup,x:r=>go('ap',r.sup)},{h:'For job',v:r=>r.sale,x:r=>r.sale?go('sales',r.sale):'<span class="mute">stock / general</span>'},{h:'Total',n:1,sum:1,v:r=>pc(r).tot},{h:'Paid',n:1,sum:1,v:r=>pc(r).paid},{h:'Balance',n:1,sum:1,v:r=>pc(r).bal,cl:r=>{const c=pc(r);return c.bal>0.01&&c.due<today()?'r':''}},docCol,{h:'',v:()=>'',x:r=>acts(r,pc(r).bal>0.01?`<button class="btn s" data-a="recv" data-id="${esc(r.id)}">Pay</button>`:'<span class="pill g">Paid</span>')}];
  const nd=rows.filter(r=>!hasDoc(r));
  return listView('Purchase invoices','pur',rows,cols,nd.length?`<div class="card" style="margin-bottom:12px"><b class="r">${nd.length} purchase invoice${nd.length>1?'s':''} without the supplier’s invoice attached</b> in this period. Open each one and upload the file.</div>`:'')};
-V.expenses=()=>{const rows=filt(L('exp').filter(s=>inP(eD(s))||inP(s.date))).sort(byNo);
+V.expenses=()=>{const rows=filt(L('exp').filter(s=>inP(eD(s)))).sort((a,b)=>String(eD(b)).localeCompare(eD(a))||byNo(a,b));
  const cols=[{h:'Voucher',cl:()=>'nw',v:r=>r.no},{h:'Invoice date',cl:()=>'nw',v:r=>r.invDate||r.date},{h:'Paid on',cl:()=>'nw',v:r=>r.date},{h:'Category',v:r=>r.cat},{h:'Paid to',v:r=>r.payee},{h:'Description',v:r=>r.desc},{h:'Method',v:r=>r.method},{h:'Amount',n:1,sum:1,v:r=>r.amt},docCol,{h:'',v:()=>'',x:r=>acts(r,`<button class="btn s" data-a="rpt" data-id="${esc(r.id)}" title="Make this repeat every month">Repeat</button>`)}];
  const nd=rows.filter(r=>!hasDoc(r));
  return listView('Expenses','exp',rows,cols,nd.length?`<div class="card" style="margin-bottom:12px"><b class="r">${nd.length} expense${nd.length>1?'s':''} without a supporting document</b> (${RM(r2(sum(nd,r=>r.amt)))}) in this period. Open each one and upload the receipt.</div>`:'')};
