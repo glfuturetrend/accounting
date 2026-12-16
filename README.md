@@ -193,6 +193,10 @@ Set per log-in in Admin → Clients & log-ins → Manage (dropdown next to each 
 
 Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk limits (until then a Clerk log-in can only view).
 
+## Expense dates
+
+Each expense has an **Invoice / bill date** and a **Payment date**. Profit and loss counts the expense on the invoice date, and cash or bank goes down on the payment date. If a bill is received but not paid yet at the balance sheet date, it shows under liabilities as *Expenses owed*. If it is paid before the invoice date (for example a deposit), it shows under assets as *Expenses paid in advance*. Older expenses with only one date use it for both.
+
 ## New staff details link
 
 Each company can have one private link (`newstaff.html#k=…`) for new staff to fill in their own details: name, IC/passport, date of birth, address, bank account, EPF and income tax numbers, marital status, children and whether the spouse works. Create it in **Staff & Setup → New staff details link**, then copy it or send it by WhatsApp. **Make a new link** stops the old one working.
