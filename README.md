@@ -193,6 +193,10 @@ Set per log-in in Admin → Clients & log-ins → Manage (dropdown next to each 
 
 Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk limits (until then a Clerk log-in can only view).
 
+## Customers cancel their own booking
+
+On the online booking page, customers tap **Need to cancel a booking?**, then enter their booking number and the phone number they booked with. They see the booking, and they can cancel it if it is still early enough. The shop chooses how early in Staff & Setup → Online booking → **Customers can cancel online**: no, until the appointment starts, or 2/6/12/24/48 hours before. The default is 2 hours. Too late, or turned off? The page offers a WhatsApp message to the shop instead. A cancelled booking shows "Cancelled · by customer" in Appointments, and the dashboard shows a reminder for the next day. Needs `sql/16-booking-cancel.sql`.
+
 ## Expense dates
 
 Each expense has an **Invoice / bill date** and a **Payment date**. Profit and loss counts the expense on the invoice date, and cash or bank goes down on the payment date. If a bill is received but not paid yet at the balance sheet date, it shows under liabilities as *Expenses owed*. If it is paid before the invoice date (for example a deposit), it shows under assets as *Expenses paid in advance*. The Expenses list, its period filter, the order and the voucher number (PV-yy) all follow the invoice date. Older expenses with only one date use it for both.

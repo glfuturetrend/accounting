@@ -60,6 +60,8 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 .wa{display:inline-flex;gap:8px;align-items:center;justify-content:center;background:#25d366;color:#fff;text-decoration:none;font-weight:600;border-radius:14px;padding:14px 20px;margin-top:14px}
 footer{text-align:center;color:var(--mute);font-size:12px;padding:20px 18px 30px;display:flex;gap:8px;justify-content:center;align-items:center}
 footer img{height:22px}
+.cxl{display:block;margin:18px auto 0;background:none;border:0;color:var(--mute);text-decoration:underline;font-size:14px;cursor:pointer;min-height:44px}
+#cx h2{margin:18px 0 6px}#cx label{margin-top:12px}#cx .go.red{background:var(--bad)}
 .load{padding:60px 0;text-align:center;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
@@ -104,11 +106,23 @@ footer img{height:22px}
    <div class="err" id="err" role="alert"></div>
   </section>
  </form>
+ <section id="cx" hidden>
+  <h2>Cancel a booking</h2>
+  <p style="color:var(--mute);margin:0">Enter your booking number and the phone number you booked with.</p>
+  <label>Booking number<input id="cxref" autocomplete="off" maxlength="30" placeholder="e.g. APT-26-0012"></label>
+  <label>Phone number<input id="cxph" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="e.g. 012-345 6789"></label>
+  <div id="cxsum" class="sum" hidden></div>
+  <div class="nav"><button class="back" id="cxback" type="button">Back</button><button class="go" id="cxgo" type="button">Find my booking</button></div>
+  <div class="err" id="cxerr" role="alert"></div>
+  <a id="cxwa" class="wa" href="#" target="_blank" rel="noopener" hidden>Message the shop on WhatsApp</a>
+ </section>
+ <button type="button" class="cxl" id="cxopen" hidden>Need to cancel a booking?</button>
  <div id="ok" class="done" hidden>
   <div class="tick">✓</div><h2>Booking received</h2>
   <p>Your booking number is <b id="ref"></b>.<br>We’ll confirm your appointment on WhatsApp shortly.</p>
   <div id="okSum" class="sum" style="text-align:left"></div>
   <a id="wa" class="wa" href="#" target="_blank" rel="noopener" hidden>Message us on WhatsApp</a>
+  <p style="color:var(--mute);font-size:14px">Need to cancel? Open this booking page again and tap “Need to cancel a booking?”. Keep your booking number.</p>
   <p><button type="button" class="chip" id="again">Make another booking</button></p>
  </div>
 </main>
@@ -209,7 +223,24 @@ $('#f').addEventListener('submit',async e=>{e.preventDefault();upd();if($('#go')
   $('#wa').href='https://wa.me/'+n+'?text='+encodeURIComponent('Hi '+P.name+', I just booked '+svcName()+' on '+d.getDate()+' '+MON[d.getMonth()]+' at '+nice(S.time)+'. Booking no. '+data+'. Name: '+b.name+'.');$('#wa').hidden=false}
  $('#f').hidden=true;$('#ok').hidden=false;window.scrollTo(0,0)});
 $('#again').onclick=()=>{busyFor='';S.svcs=[];S.time=null;S.date='';document.querySelectorAll('#svcs .opt').forEach(x=>{x.setAttribute('aria-pressed','false');const pr=x.querySelector('.pr');if(pr)pr.textContent='+'});svcHint();$('#next1').disabled=true;$('#nm').value='';$('#ph').value='';$('#em').value='';$('#nt').value='';$('#ok').hidden=true;$('#f').hidden=false;const first=$('#days .day:not(.off)');if(first)setDate(first.dataset.d,true);goStep(1)};
-init().catch(()=>{$('#load').hidden=true;$('#gone').hidden=false});
+
+// ---- customer cancels their own booking (sql/16-booking-cancel.sql) ----
+let CX=null;const shopWa=t=>{const shop=String((P&&P.phone)||'').replace(/\D/g,'');if(shop.length<9)return '';return 'https://wa.me/'+(shop.startsWith('0')?'6'+shop:shop)+'?text='+encodeURIComponent(t)};
+function cxShow(on){$('#cx').hidden=!on;$('#f').hidden=on;$('#ok').hidden=true;$('#cxopen').hidden=on;if(on){CX=null;$('#cxsum').hidden=true;$('#cxerr').textContent='';$('#cxwa').hidden=true;$('#cxgo').textContent='Find my booking';$('#cxgo').className='go';$('#cxgo').disabled=false;$('#cxref').disabled=$('#cxph').disabled=false;$('#cxref').focus()}window.scrollTo(0,0)}
+$('#cxopen').onclick=()=>cxShow(true);$('#cxback').onclick=()=>{cxShow(false);goStep(step)};
+$('#cxgo').onclick=async()=>{const ref=$('#cxref').value.trim(),ph=$('#cxph').value.trim(),b=$('#cxgo');$('#cxerr').textContent='';$('#cxwa').hidden=true;
+ if(ref.length<2||ph.replace(/\D/g,'').length<9){$('#cxerr').textContent='Enter your booking number and phone number.';return}
+ const go=!!(CX&&CX.can);if(go&&!confirm('Cancel this booking? This cannot be undone.'))return;
+ b.disabled=true;const {data,error}=await sb.rpc('book_cancel',{slug,ref,phone:ph,go});b.disabled=false;
+ if(error){$('#cxerr').textContent=(error.message||'Sorry, something went wrong. Please try again.').replace(/^.*?:\s*(?=[A-Z])/,'');const w=shopWa('Hi '+((P&&P.name)||'')+', I would like to cancel my booking '+ref+'.');if(w&&/too late|contact the shop/i.test($('#cxerr').textContent)){$('#cxwa').href=w;$('#cxwa').hidden=false}return}
+ CX=data;$('#cxref').disabled=$('#cxph').disabled=true;const d=data.date?pd(data.date):null,t=tmin(data.time);
+ const rows=[['Booking no.',data.no],['Service',data.service||''],['Date',d?DOW[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear():''],['Time',t!=null?nice(t):''],...(data.staff?[['Therapist',data.staff]]:[]),['Status',data.status||'']].filter(r=>r[1]);
+ $('#cxsum').replaceChildren(...rows.map(([k,v])=>{const r=el('div');r.append(el('span',null,k),el('b',null,v));return r}));$('#cxsum').hidden=false;
+ if(go){$('#cxerr').textContent='';b.textContent='Booking cancelled ✓';b.className='go';b.disabled=true;const w=shopWa('Hi '+((P&&P.name)||'')+', I have cancelled my booking '+data.no+' online.');if(w){$('#cxwa').textContent='Tell the shop on WhatsApp';$('#cxwa').href=w;$('#cxwa').hidden=false}return}
+ if(data.can){b.textContent='Cancel this booking';b.className='go red'}
+ else{b.disabled=true;b.textContent=data.status==='Cancelled'?'Already cancelled':'Cannot cancel online';
+  if(!/Cancelled|Completed|No-show/.test(data.status||'')){$('#cxerr').textContent=data.hours==null?'Please contact the shop to cancel this booking.':'Bookings can be cancelled online up to '+data.hours+' hour'+(data.hours===1?'':'s')+' before. Please contact the shop.';const w=shopWa('Hi '+((P&&P.name)||'')+', I would like to cancel my booking '+data.no+'.');if(w){$('#cxwa').textContent='Message the shop on WhatsApp';$('#cxwa').href=w;$('#cxwa').hidden=false}}}};
+init().then(()=>{if(P){$('#cxopen').hidden=false;if(/cancel/.test(location.hash))cxShow(true)}}).catch(()=>{$('#load').hidden=true;$('#gone').hidden=false});
 }
 </script>
 </body></html>
