@@ -896,8 +896,9 @@ V.petty=()=>{const op=r2(bsCalc(addD(from,-1)).cashHand),end=r2(bsCalc(to).cashH
  L('exp').filter(e=>isCash(e.method)&&inP(e.date)).forEach(e=>E.push({d:e.date,ref:e.no||'',desc:[e.cat,e.payee,e.desc].filter(Boolean).join(' · '),inn:0,out:num(e.amt),id:e.id,k:'exp',cat:e.cat||'Other'}));
  L('sale').forEach(s=>(s.pays||[]).filter(x=>isCash(x.m)&&inP(x.d)).forEach(x=>E.push({d:x.d,ref:s.no||'',desc:'Cash received from '+(s.cust||''),inn:num(x.a)>0?num(x.a):0,out:num(x.a)<0?-num(x.a):0,k:'sale'})));
  L('pur').forEach(p=>(p.pays||[]).filter(x=>isCash(x.m)&&inP(x.d)).forEach(x=>E.push({d:x.d,ref:p.no||'',desc:'Cash paid to '+(p.sup||''),inn:0,out:num(x.a),k:'pur'})));
- E.sort((a,b)=>String(a.d).localeCompare(b.d)||(a.k==='ptc'?-1:1));let bal=op;const rows=E.map(e=>(bal=r2(bal+e.inn-e.out),Object.assign({bal},e)));const oth=r2(end-bal);
+ E.sort((a,b)=>String(a.d).localeCompare(b.d)||(b.k==='ptc')-(a.k==='ptc')||String(a.ref).localeCompare(String(b.ref),undefined,{numeric:true}));let bal=op;const rows=E.map(e=>(bal=r2(bal+e.inn-e.out),Object.assign({bal},e)));const oth=r2(end-bal);
  if(Math.abs(oth)>0.005)rows.push({d:to,ref:'',desc:'Other cash movements (salary, loans or statutory paid in cash)',inn:oth>0?oth:0,out:oth<0?-oth:0,bal:end,k:'oth'});
+ rows.reverse(); // newest first; the balance is still worked out oldest to newest
  const top=sum(E.filter(e=>e.k==='ptc'),e=>e.inn-e.out),spent=sum(E.filter(e=>e.k==='exp'),e=>e.out),cats={};E.filter(e=>e.k==='exp').forEach(e=>cats[e.cat]=(cats[e.cat]||0)+e.out);
  const cols=[{h:'Date',cl:()=>'nw',v:r=>r.d},{h:'Ref',v:r=>r.ref,x:r=>r.k==='exp'?go('expenses',r.ref):r.k==='sale'?go('sales',r.ref):r.k==='pur'?go('purchase',r.ref):esc(r.ref)},{h:'Details',v:r=>r.desc},{h:'In',n:1,sum:1,v:r=>r.inn},{h:'Out',n:1,sum:1,v:r=>r.out},{h:'Balance',n:1,v:r=>r.bal,cl:r=>r.bal<0?'r':''},{h:'',v:()=>'',x:r=>r.k==='ptc'?`<div class="rowa"><button class="btn s" data-a="edit" data-id="${esc(r.id)}">Edit</button><button class="btn s" data-a="del" data-id="${esc(r.id)}" aria-label="Delete">✕</button></div>`:''}];
  CUR={cols:cols.slice(0,-1),rows,title:'Petty cash'};
