@@ -118,6 +118,12 @@ test('60+ rates start the month after the 60th birthday', () => {
   assert.equal(C.isSenior('1966-12-05', '2026-12'), false);
   assert.equal(C.isSenior('1966-12-05', '2027-01'), true);
   assert.equal(C.isSenior('1970-01-01', '2026-12'), false);
+  assert.equal(C.nricDob('990728-04-5259', '2026-12-16'), '1999-07-28');
+  assert.equal(C.nricDob('050101101234', '2026-12-16'), '2005-01-01');
+  assert.equal(C.nricDob('660315 10 1234', '2026-12-16'), '1966-03-15');
+  assert.equal(C.nricDob('991332-04-5259', '2026-12-16'), '');
+  assert.equal(C.nricDob('A12345678', '2026-12-16'), '');
+  assert.equal(C.nricDob('', '2026-12-16'), '');
   assert.equal(C.isSenior('', '2026-12'), false);
 });
 
