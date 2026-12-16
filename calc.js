@@ -212,8 +212,18 @@
     let end = String(year) === td.slice(0, 4) ? td : yE; if (st.resign && st.resign < end) end = st.resign;
     const e = pd(addD(end, 1)), a = pd(from_);
     const months = !start || end < from_ ? 0 : Math.max(0, Math.min(12, (e.getFullYear() - a.getFullYear()) * 12 + (e.getMonth() - a.getMonth()) - (e.getDate() < a.getDate() ? 1 : 0)));
-    const confirmed = !!st.confirm && st.confirm <= td, earned = !start || start > end ? 0 : Math.floor(al * months / 12 * 2) / 2, mlE = (st.join || yS) > end ? 0 : ml; // medical leave from the first day of work
-    const status = st.resign && st.resign <= td ? 'Resigned ' + st.resign : !st.confirm ? 'No confirm date' : st.confirm > td ? 'Probation until ' + st.confirm : 'Confirmed';
+    let confirmed = !!st.confirm && st.confirm <= td, earned = !start || start > end ? 0 : Math.floor(al * months / 12 * 2) / 2;
+    const mlE = (st.join || yS) > end ? 0 : ml; // medical leave from the first day of work
+    let status = st.resign && st.resign <= td ? 'Resigned ' + st.resign : !st.confirm ? 'No confirm date' : st.confirm > td ? 'Probation until ' + st.confirm : 'Confirmed';
+    // fullYear (a company rule, e.g. FACADE RESOURCES): the whole year's annual leave from the start date, no wait for confirmation;
+    // only the year of joining is pro-rated by the months left (a start on the 1st counts that month), rounded to the nearest day.
+    if (st.fullYear) {
+      const j = String(st.join || '');
+      if (j && j.slice(0, 4) > String(year)) earned = 0;
+      else if (j && j.slice(0, 4) === String(year)) { const mon = 12 - num(j.slice(5, 7)) + (num(j.slice(8, 10)) === 1 ? 1 : 0), x = al * mon / 12; earned = Math.floor(x) + (x - Math.floor(x) >= 0.5 ? 1 : 0); }
+      else earned = al;
+      confirmed = true; if (!(st.resign && st.resign <= td)) status = 'Full year from start date';
+    }
     return { al, ml, raised, cf, tA, tM, tH, months, earned, mlE, status, confirmed, aBal: r2(earned + cf - tA), mBal: r2(mlE - tM),
       hBal: (st.join || yS) > end ? 0 : r2(LEAVE_MIN.hosp - tM - tH), unpaid: sumD(lv.filter(l => l.type === 'Unpaid')) };
   }

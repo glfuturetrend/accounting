@@ -180,3 +180,14 @@ test('annual leave carry forward per year', () => {
   // joined in 2027 -> nothing to carry
   assert.equal(C.leaveBal({ name: 'B', join: '2027-01-02', confirm: '2027-01-02' }, [], 2027, '2027-01-05').cf, 0);
 });
+
+test('fullYear leave (FACADE): no wait for confirmation, pro-rated only in the joining year', () => {
+  const lv = [{ staff: 'L', type: 'Annual', status: 'Approved', from: '2026-05-04', to: '2026-05-05', days: 2 }];
+  const a = C.leaveBal({ name: 'L', join: '2026-04-01', fullYear: true }, lv, 2026, '2026-06-01');
+  assert.equal(a.earned, 9); // 12 days x 9 months (April counts: started on the 1st)
+  assert.equal(a.aBal, 7);
+  assert.equal(C.leaveBal({ name: 'L', join: '2026-04-15', fullYear: true }, [], 2026, '2026-06-01').earned, 8); // 12 x 8/12
+  assert.equal(C.leaveBal({ name: 'L', join: '2020-01-01', tier: 'B', fullYear: true }, [], 2026, '2026-02-01').earned, 20); // full year at once
+  assert.equal(C.leaveBal({ name: 'L', join: '2027-01-01', fullYear: true }, [], 2026, '2026-06-01').earned, 0);
+  assert.equal(C.leaveBal({ name: 'L', join: '2026-04-01' }, lv, 2026, '2026-06-01').earned, 0); // other companies: no confirmation date, nothing earned
+});
