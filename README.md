@@ -193,6 +193,10 @@ Set per log-in in Admin → Clients & log-ins → Manage (dropdown next to each 
 
 Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk limits (until then a Clerk log-in can only view).
 
+## Transactions per year (admin)
+
+**Admin only → 📈 Transactions per year** counts what each client keyed in during a chosen year: sales invoices, credit notes, purchase invoices, expenses (by invoice date), payslips (by payroll month), staff claims, director loans and EPF/SOCSO/tax payments. Opening balances are not counted. It shows the total, the monthly average and the package, with appointments in a separate column. Choose any of the last 6 years, and use **Download CSV** for Excel. Useful for checking each client fits their package. No database change is needed.
+
 ## Customers cancel their own booking
 
 On the online booking page, customers tap **Need to cancel a booking?**, then enter their booking number and the phone number they booked with. They see the booking, and they can cancel it if it is still early enough. The shop chooses how early in Staff & Setup → Online booking → **Customers can cancel online**: no, until the appointment starts, or 2/6/12/24/48 hours before. The default is 2 hours. Too late, or turned off? The page offers a WhatsApp message to the shop instead. A cancelled booking shows "Cancelled · by customer" in Appointments, and the dashboard shows a reminder for the next day. Needs `sql/16-booking-cancel.sql`.
