@@ -2327,7 +2327,10 @@ document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;const
  const names=[...new Set(recs.map(r=>r.co.trim()))];
  confirmBox(`Import ${recs.length} records for ${names.join(', ')}? Records with the same ID are updated; nothing else is deleted.`,async()=>{
   const pre=[...new Set(recs.map(r=>r.co.trim()))].filter(nm=>!cos().includes(nm));for(const nm of pre){const {error}=await sb.from('companies').insert({name:nm,customer:''});if(error)return toast('Could not create '+nm+': '+error.message)}await loadMeta();
-  let n=0;for(const r of recs){try{await put(Object.assign({},r,{co:r.co.trim(),src:'client'}));n++}catch(x){break}}
+  // Saved 200 at a time (one request each, one redraw at the end) so a large backup imports in seconds, not minutes.
+  let n=0;for(let i=0;i<recs.length;i+=200){const part=recs.slice(i,i+200).map(r=>Object.assign(clean(r),{co:r.co.trim(),src:'client',u:Date.now()}));let error=null;try{({error}=await sb.from('recs').upsert(part.map(toRow)))}catch(x){error=x}
+   if(error){toast(`Stopped after ${n} of ${recs.length} records: `+(error.code==='23505'?'a document number is already used in this company':error.message));break}
+   part.forEach(rec=>{const k=R.findIndex(x=>x.id===rec.id);if(k>=0)R[k]=rec;else R.push(rec)});n+=part.length;if(recs.length>200)toast(`Importing… ${n} of ${recs.length}`)}
   for(const nm of names)if(!cos().includes(nm)){await sb.from('companies').insert({name:nm,customer:''})}await loadMeta();
   co=names[0];ls.set('acc.co',co);render();toast(`Imported ${n} records`)})});
 // New version check: compares this page's app code with the copy on the server, and offers a refresh.
