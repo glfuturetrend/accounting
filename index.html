@@ -1185,7 +1185,8 @@ function ltrVals(st){const cd=sets().ltr||{},sv=st.ltr||{},prob=sv.prob||cd.prob
   confirm:sv.confirm||st.confirm||addMon(st.join,prob),csalary:sv.csalary||'',allow:sv.allow||'',report:sv.report||'',
   hours:setsP().whours||sv.hours||cd.hours||'Monday to Friday, 9.00 am to 6.00 pm, with a one-hour lunch break',place:sv.place||cd.place||'',
   npro:sv.npro||cd.npro||'2 weeks',nconf:sv.nconf||cd.nconf||'1 month',payday:sv.payday||cd.payday||'7th',
-  signer:sv.signer||cd.signer||'',stitle:sv.stitle||cd.stitle||'Director',al:sv.al||String(lawAL(st)),ml:sv.ml||String(lawML(st))}}
+  signer:sv.signer||cd.signer||'',stitle:sv.stitle||cd.stitle||'Director',al:sv.al||String(lawAL(st)),ml:sv.ml||String(lawML(st)),
+  dept:sv.dept||'',duties:sv.duties||'',rest:sv.rest||cd.rest||'Sunday',benefits:sv.benefits||cd.benefits||'',extTo:sv.extTo||'',extWhy:sv.extWhy||'',extGoals:sv.extGoals||''}}
 V.letters=()=>{const list=L('staff').slice().sort((a,b)=>(!!(a.resign&&a.resign<today()))-(!!(b.resign&&b.resign<today()))||String(a.name).localeCompare(b.name));
  if(!list.length)return head('New staff letters','',false)+'<div class="card"><p class="mute">Add the staff member first in <a href="#setup">Staff &amp; Setup</a>, then come back here to print the Appointment Letter and Confirmation Letter.</p></div>';
  const st=list.find(x=>x.id===LTRS)||list[0];LTRS=st.id;const v=ltrVals(st),ro=myRole(co)==='viewer';
@@ -1193,19 +1194,24 @@ V.letters=()=>{const list=L('staff').slice().sort((a,b)=>(!!(a.resign&&a.resign<
  return head('New staff letters','',false)+`<p class="mute" style="margin-top:-8px">Prepare the <b>Appointment Letter</b> for a new staff member and the <b>Confirmation Letter</b> when probation ends. Both print on ${esc(co)}’s letterhead${sets().logo?' with your logo':''} (add a logo in <a href="#setup">Staff &amp; Setup</a>).</p>
  ${nsCard(st,ro)}<div class="card" style="margin-top:14px"><b>Appointment &amp; confirmation letters</b><form id="ltrf" class="fg" style="margin-top:8px">
  <label class="f full"><span>Staff</span><select id="ltrst">${list.map(x=>`<option value="${esc(x.id)}" ${x.id===st.id?'selected':''}>${esc(x.name)}${x.pos?' — '+esc(x.pos):''}</option>`).join('')}</select></label>
- ${F('date','Letter date','date')}${F('pos','Position')}
+ ${F('date','Letter date','date')}${F('pos','Position')}${F('dept','Department (optional)')}
  ${F('addr','Staff home address','ta',true)}
+ ${F('duties','Main duties (optional — one per line)','ta',true)}
  ${F('join','Start (join) date','date')}${F('prob','Probation (months)','number')}
  ${F('salary','Basic salary during probation (RM / month)','number')}${F('allow','Allowances (optional, e.g. Transport RM200)')}
  ${F('report','Reports to (optional)')}${F('place','Place of work (blank = company address)')}
  ${setsP().whours?`<div class="f full"><span class="mute" style="font-size:13px">Working days &amp; hours (from company setup)</span><div style="padding:6px 0">${esc(setsP().whours)} <a href="#setup" style="margin-left:6px">Change in Staff &amp; Setup</a></div><input type="hidden" name="hours" value="${esc(sets().whours)}"></div>`:F('hours','Working days &amp; hours (tip: set it once in Staff &amp; Setup → Company working hours)','ta',true)}
+ ${F('rest','Rest day (e.g. Sunday)')}
+ ${F('benefits','Other benefits (optional — e.g. medical card, insurance, phone allowance; one per line)','ta',true)}
  ${F('al','Annual leave (days a year, after confirmation)','number')}${F('ml','Medical leave (days a year)','number')}
  ${F('payday','Salary paid by (day of next month)')}${F('npro','Notice during probation')}${F('nconf','Notice after confirmation')}
  <div class="f full" style="margin-top:6px"><b>Confirmation</b></div>
  ${F('confirm','Confirmation date','date')}${F('csalary','New basic salary from confirmation (blank = no change)','number')}
+ <div class="f full" style="margin-top:6px"><b>Probation extension</b> <span class="note">(only if probation is not yet passed)</span></div>
+ ${F('extTo','Extend probation until','date')}${F('extWhy','Reason for the extension','ta',true)}${F('extGoals','What the staff must improve (one per line)','ta',true)}
  <div class="f full" style="margin-top:6px"><b>Signed for the company by</b></div>
  ${F('signer','Name')}${F('stitle','Title')}
- <div class="f full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" type="button" data-a="ltrapp">Appointment Letter PDF</button><button class="btn p" type="button" data-a="ltrcon">Confirmation Letter PDF</button>${ro?'':'<button class="btn" type="button" data-a="ltrsave">Save details</button>'}</div>
+ <div class="f full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" type="button" data-a="ltrapp">Appointment Letter PDF</button><button class="btn p" type="button" data-a="ltrcon">Confirmation Letter PDF</button><button class="btn" type="button" data-a="ltrx" data-k="ext">Probation Extension Letter PDF</button>${ro?'':'<button class="btn" type="button" data-a="ltrsave">Save details</button>'}</div>
  <p class="note f full" style="margin:0">${ro?'Letters you print download to your device (only the company’s editors can store them in the system).':'Every letter you print is also <b>saved in the system</b> (list below).'} Annual and medical leave are filled in from this staff member’s leave settings — change them above if this letter should say something different. Details you type here are saved with the staff record${ro?'':' when you press Save or print'}. Please have the letter checked before signing.</p>
  </form></div>${otherLetters(st,ro)}${ltrList(ro)}`};
 function remindBox(name){const r=aging('ar',today()).find(x=>x.name===name);if(!r)return toast('Nothing outstanding for '+name);const cs=L('cust').filter(x=>x.name===name),c=cs.find(x=>x.phone||x.email)||cs[0]||{},S=sets();
@@ -1237,39 +1243,54 @@ function ltrList(ro){const rows=L('ltr').sort((a,b)=>String(b.at||'').localeComp
  return `<div class="card" style="margin-top:14px"><b>Saved letters</b><p class="note" style="margin-top:2px">${rows.length?'Every printed letter is kept here. When the staff member has signed, upload the signed copy so it is stored too.':'No letters saved yet. Print an Appointment or Confirmation Letter above and it will be kept here.'}</p>${rows.length?`<div class="tw"><table><thead><tr><th>Printed</th><th>Staff</th><th>Letter</th><th>Letter date</th><th>By</th><th>Signed copy</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.at)}</td><td>${esc(r.staff)}</td><td>${esc(r.kind)}</td><td>${esc(ldate(r.ldate))}</td><td>${esc(r.by)}</td>
  <td>${r.signed?`<button class="btn s" type="button" data-a="ltrdls" data-i="${esc(r.id)}">Signed copy</button>`:(ro?'<span class="mute">—</span>':`<label class="btn s" style="cursor:pointer">Upload signed<input type="file" class="ltrsign" data-id="${esc(r.id)}" accept="application/pdf,image/png,image/jpeg" hidden></label>`)}</td>
  <td><div class="rowa"><button class="btn s" type="button" data-a="ltrdl" data-i="${esc(r.id)}">Download</button>${ro?'':`<button class="btn s" type="button" data-a="ltrdel" data-i="${esc(r.id)}">Delete</button>`}</div></td></tr>`).join('')}</tbody></table></div>`:''}</div>`}
-function ltrRead(){const f=$('#ltrf'),o={};['date','addr','pos','salary','join','prob','confirm','csalary','allow','report','hours','place','npro','nconf','payday','signer','stitle','al','ml'].forEach(k=>o[k]=f.elements[k]?f.elements[k].value.trim():'');return o}
-async function ltrSave(st,o,quiet){if(myRole(co)==='viewer')return;try{await put(Object.assign({},st,{ltr:o}));const cs=sets();const cd={prob:o.prob,hours:o.hours,place:o.place,npro:o.npro,nconf:o.nconf,payday:o.payday,signer:o.signer,stitle:o.stitle};
+function ltrRead(){const f=$('#ltrf'),o={};['date','addr','pos','salary','join','prob','confirm','csalary','allow','report','hours','place','npro','nconf','payday','signer','stitle','al','ml','dept','duties','rest','benefits','extTo','extWhy','extGoals'].forEach(k=>o[k]=f.elements[k]?f.elements[k].value.trim():'');return o}
+async function ltrSave(st,o,quiet){if(myRole(co)==='viewer')return;try{await put(Object.assign({},st,{ltr:o}));const cs=sets();const cd={prob:o.prob,hours:o.hours,place:o.place,npro:o.npro,nconf:o.nconf,payday:o.payday,signer:o.signer,stitle:o.stitle,rest:o.rest,benefits:o.benefits};
  if(JSON.stringify(cs.ltr||{})!==JSON.stringify(cd))await put(Object.assign({},cs,{t:'set',co,id:cs.id||('set-'+uid()),ltr:cd}));if(!quiet)toast('Saved')}catch(x){toast(x.message)}}
-const LKIND={app:['Appointment Letter','LETTER OF APPOINTMENT'],con:['Confirmation Letter','CONFIRMATION OF EMPLOYMENT'],warn:['Warning Letter','WARNING LETTER'],sc:['Show-Cause Letter','SHOW CAUSE LETTER'],ra:['Resignation Acceptance','ACCEPTANCE OF RESIGNATION'],term:['Termination Letter','TERMINATION OF EMPLOYMENT']};
+const LKIND={app:['Appointment Letter','LETTER OF APPOINTMENT'],con:['Confirmation Letter','CONFIRMATION OF EMPLOYMENT'],ext:['Probation Extension Letter','EXTENSION OF PROBATION'],warn:['Warning Letter','WARNING LETTER'],sc:['Show-Cause Letter','SHOW CAUSE LETTER'],ra:['Resignation Acceptance','ACCEPTANCE OF RESIGNATION'],term:['Termination Letter','TERMINATION OF EMPLOYMENT']};
 async function ltrPdf(kind){const st=byId(LTRS);if(!st)return;const o=ltrRead(),f2=$('#ltrf2'),x2={};if(f2)['evdate','replyby','evdesc','resdate','lastday','termdate','termpay'].forEach(k=>x2[k]=f2.elements[k]?f2.elements[k].value.trim():'');
  if((kind==='warn'||kind==='sc'||kind==='term')&&!x2.evdesc)return toast('Please describe what happened / the reason');if(kind==='sc'&&!x2.replyby)return toast('Please fill in the reply-by date');if(kind==='ra'&&!x2.lastday)return toast('Please fill in the last working day');if(kind==='term'&&!x2.termdate)return toast('Please fill in the termination effective date');if(kind==='app'&&(!o.join||!num(o.salary)))return toast('Please fill in the start date and basic salary');if(kind==='con'&&!o.confirm)return toast('Please fill in the confirmation date');
- if(LKIND[kind]&&kind!=='app'&&kind!=='con'&&myRole(co)!=='viewer'){try{await put(Object.assign({},st,{ltr2:x2}))}catch(e){}}
- if(kind==='app'||kind==='con')await ltrSave(st,o,true);const S=sets(),nm=st.name||'',al=num(o.al)||lawAL(st),ml=num(o.ml)||lawML(st),flat=v=>String(v||'').split(/\s*\n\s*/).map(x=>x.replace(/,\s*$/,'')).filter(Boolean).join(', '),loc=st.cat==='Local',rm=v=>'RM '+fm(num(v));
- const title=LKIND[kind][1];
- MKSIGN=true;MKOUT={};try{await mk(LKIND[kind][0]+' '+nm,title,[['Date',ldate(o.date)]],(d,y)=>{
+ if(kind==='ext'&&(!o.extTo||!o.extWhy))return toast('Please fill in the new probation end date and the reason');
+ if(LKIND[kind]&&kind!=='app'&&kind!=='con'&&kind!=='ext'&&myRole(co)!=='viewer'){try{await put(Object.assign({},st,{ltr2:x2}))}catch(e){}}
+ if(kind==='app'||kind==='con'||kind==='ext')await ltrSave(st,o,true);const S=sets(),nm=st.name||'',al=num(o.al)||lawAL(st),ml=num(o.ml)||lawML(st),flat=v=>String(v||'').split(/\s*\n\s*/).map(x=>x.replace(/,\s*$/,'')).filter(Boolean).join(', '),loc=st.cat==='Local',rm=v=>'RM '+fm(num(v));
+ const title=LKIND[kind][1],RC={app:'APP',con:'CON',ext:'EXT',warn:'WL',sc:'SC',ra:'RA',term:'TL'}[kind]||'HR',ly=String(o.date||today()).slice(0,4);
+ const ref='HR/'+RC+'/'+ly+'/'+String(L('ltr').filter(x=>x.kind===LKIND[kind][0]&&String(x.ldate||'').slice(0,4)===ly).length+1).padStart(3,'0');
+ const lines=v=>String(v||'').split(/\n+/).map(x=>x.trim().replace(/^[-•*\d.)\s]+/,'')).filter(Boolean);
+ MKSIGN=true;MKOUT={};try{await mk(LKIND[kind][0]+' '+nm,title,[['Our ref',ref],['Date',ldate(o.date)]],(d,y)=>{
   const X=14,TW=182;let n=0;
   const brk=h=>{if(y+h>268){d.addPage();y=20}};
   const P=(t,o2)=>{o2=o2||{};d.setFont('helvetica',o2.b?'bold':'normal');d.setFontSize(o2.fs||10);const ls=d.splitTextToSize(t,TW-(o2.ind||0));ls.forEach(l=>{brk(5);d.text(l,X+(o2.ind||0),y);y+=4.8});y+=o2.gap!=null?o2.gap:2.2};
   const C=(h,t)=>{n++;brk(14);d.setFont('helvetica','bold');d.setFontSize(10);d.text(n+'.  '+h,X,y);y+=5;if(t)P(t,{ind:6})};
   const KV=(rows,note)=>{rows.filter(r=>r&&r[1]).forEach(([k,v])=>{d.setFontSize(10);const ls=d.splitTextToSize(String(v),TW-52);brk(ls.length*4.8+1);d.setFont('helvetica','bold');d.text(k,X+6,y);d.setFont('helvetica','normal');d.text(':',X+48,y);ls.forEach((l,i)=>d.text(l,X+52,y+i*4.8));y+=ls.length*4.8+1.2});y+=1.2;if(note)P(note,{ind:6})};
+  const BL=(arr,ind)=>{arr.forEach(t=>{d.setFont('helvetica','normal');d.setFontSize(10);const ls=d.splitTextToSize(t,TW-(ind||6)-5);brk(ls.length*4.8);d.text('•',X+(ind||6),y);ls.forEach((l,i)=>d.text(l,X+(ind||6)+4,y+i*4.8));y+=ls.length*4.8+0.8});y+=1.6};
+  const SN='Notice period under section 12 of the Employment Act 1955 where none is agreed: 4 weeks (under 2 years of service), 6 weeks (2 to 5 years), 8 weeks (5 years or more).';
   P('PRIVATE & CONFIDENTIAL',{b:true,fs:9,gap:3});
   P(nm,{b:true,gap:0});if(st.nric)P('NRIC / Passport: '+st.nric,{gap:0});if(o.addr)P(o.addr,{gap:0});y+=4;
   P('Dear '+nm+',',{gap:3});
   if(kind==='app'){
    P('RE: LETTER OF APPOINTMENT'+(o.pos?' — '+o.pos.toUpperCase():''),{b:true,gap:3});
-   P('We are pleased to offer you employment with '+co+' (“the Company”) on the following terms and conditions:',{gap:4});
-   C('Position','You are appointed as '+(o.pos||'staff')+(o.report?', reporting to '+o.report:'')+'. You will carry out the duties given to you by the Company from time to time.');
-   C('Commencement date','Your employment starts on '+ldate(o.join)+'.');
-   C('Probation','You will be on probation for '+num(o.prob)+' month'+(num(o.prob)===1?'':'s')+' from your start date'+(o.join&&num(o.prob)?' (until '+ldate(addMon(o.join,o.prob))+')':'')+'. The Company may extend the probation period. Your appointment will be confirmed in writing when you complete probation satisfactorily.');
-   C('Salary');KV([['Basic salary',rm(o.salary)+' per month'],['Allowances',o.allow],['Payment','By the '+o.payday+' day of the following month, after statutory deductions']]);
-   C('Working hours and place of work');KV([['Working days & hours',flat(o.hours).replace(/\.$/,'')],['Place of work',flat(o.place||S.addr)||'The Company’s office']],'You may be asked to work overtime when needed; overtime is paid according to the Employment Act 1955.');
-   C('Leave entitlement');KV([['Annual Leave',al+' working days a year — given after confirmation, pro-rated for the year'],['Medical Leave',ml+' days a year, with a valid medical certificate'],['Hospitalisation Leave','Up to 60 days a year, when hospitalisation is certified by a doctor'],['Public Holidays','As gazetted — at least 11 paid public holidays a year'],['Maternity Leave','98 days, as provided under the Employment Act 1955'],['Paternity Leave','7 days, as provided under the Employment Act 1955']]);
-   if(loc)C('Statutory contributions','The Company and you will contribute to EPF (KWSP), SOCSO (PERKESO) and EIS (SIP) at the rates required by law. Monthly tax deduction (PCB) will be made where applicable.');
-   else C('Statutory contributions','The Company will make the contributions required by law for foreign workers, including SOCSO (PERKESO) where applicable. Monthly tax deduction (PCB) will be made where applicable.');
-   C('Termination','During probation, either party may end this employment by giving '+o.npro+' written notice or salary in lieu of notice. After confirmation, the notice period is '+o.nconf+' or salary in lieu of notice. The Company may end your employment without notice for misconduct, after due inquiry.');
-   C('Confidentiality','You must keep all Company information, customer details and business records confidential, during and after your employment.');
-   C('Company rules','You agree to follow the Company’s rules, policies and procedures as updated from time to time.');
-   P('Please sign and return the duplicate copy of this letter to confirm your acceptance. We look forward to working with you.',{gap:3});
+   P('We are pleased to offer you employment with '+co+' (“the Company”) on the terms and conditions below. This letter, together with the Company’s rules and policies as updated from time to time, forms your contract of service.',{gap:4});
+   C('Position and duties','You are appointed as '+(o.pos||'staff')+(o.dept?' in the '+o.dept+' department':'')+(o.report?', reporting to '+o.report:'')+'.'+(lines(o.duties).length?' Your main duties are:':''));
+   if(lines(o.duties).length)BL(lines(o.duties),6);
+   P('The Company may assign you other reasonable duties that suit your skills, and may transfer you to another department or place of work in Malaysia with reasonable notice.',{ind:6});
+   C('Commencement and documents','Your employment starts on '+ldate(o.join)+'. On your first day, please bring a copy of your NRIC / passport, your highest education certificates, your bank account details, your EPF and income tax numbers (if any) and one passport-size photograph. This offer is made on the basis that the information you gave the Company is true; false or misleading information may lead to the termination of your employment.');
+   C('Probation','You will be on probation for '+num(o.prob)+' month'+(num(o.prob)===1?'':'s')+' from your start date'+(o.join&&num(o.prob)?' (until '+ldate(addMon(o.join,o.prob))+')':'')+'. During probation your work performance, attendance and conduct will be reviewed. At the end of probation the Company may confirm your appointment, extend your probation in writing (stating the reason and the new end date), or end your employment with notice (see Termination and notice below). You are confirmed only when you receive a written Confirmation Letter.');
+   C('Remuneration');KV([['Basic salary',rm(o.salary)+' per month'],['Allowances',o.allow],['Payment','Paid into your bank account by the '+o.payday+' day of the following month (wages are paid no later than the 7th day after each wage period, as required by the Employment Act 1955)'],['Deductions','Only deductions allowed by law — EPF, SOCSO, EIS, PCB and any other deduction you agree to in writing'],['Salary review','Reviewed yearly based on your performance and the Company’s results, at the Company’s discretion'],['Bonus','Any bonus is discretionary and depends on the Company’s and your performance']]);
+   C('Working hours and place of work');KV([['Working days & hours',flat(o.hours).replace(/\.$/,'')],['Rest day',o.rest],['Place of work',flat(o.place||S.addr)||'The Company’s office']]);
+   BL(['Normal working hours will not be more than 45 hours a week, as set out in the Employment Act 1955.','Overtime must be approved by your superior in advance. If your monthly wages are RM4,000 or below, overtime is paid at 1.5 times your hourly rate on a normal working day, 2 times on a rest day and 3 times on a public holiday.','You may apply in writing for a flexible working arrangement (changes to your hours, days or place of work). The Company will reply in writing within 60 days.'],6);
+   C('Leave entitlement');KV([['Annual leave',al+' working days a year — given after confirmation and pro-rated for the year; at least 8, 12 or 16 days a year for under 2, 2 to 5, and 5 or more years of service'],['Sick leave',ml+' days a year with a medical certificate from a registered doctor or the Company’s panel clinic; at least 14, 18 or 22 days a year by length of service'],['Hospitalisation leave','Up to 60 days a year (including sick leave), when hospitalisation is certified by a doctor'],['Public holidays','At least 11 paid gazetted public holidays a year, including National Day, the Yang di-Pertuan Agong’s Birthday, the Ruler’s / Federal Territory Day, Labour Day and Malaysia Day'],['Maternity leave','98 days, as provided under the Employment Act 1955'],['Paternity leave','7 consecutive days for a married male employee, as provided under the Employment Act 1955']]);
+   P('Leave must be applied for and approved in advance, except sick and emergency leave, which you must report to your superior as soon as possible. If you are absent for more than 2 consecutive working days without approval or a reasonable excuse, and without informing the Company, you are deemed to have broken your contract of service.',{ind:6});
+   if(loc)C('Statutory contributions','The Company and you will contribute to the Employees Provident Fund (EPF / KWSP), the Social Security Organisation (SOCSO / PERKESO) and the Employment Insurance System (EIS) at the rates required by law. Monthly tax deduction (PCB / MTD) will be made and paid to LHDN where applicable.');
+   else C('Statutory contributions','The Company will make the contributions required by law for foreign workers, including SOCSO (PERKESO) and EPF where required. Monthly tax deduction (PCB / MTD) will be made and paid to LHDN where applicable. Your employment is subject to a valid work permit or pass.');
+   C('Benefits',lines(o.benefits).length?null:'Other benefits, such as medical benefits, are given according to Company policy as updated from time to time.');if(lines(o.benefits).length){BL(lines(o.benefits),6);P('Benefits are given according to Company policy and may be reviewed by the Company.',{ind:6})}
+   C('Medical fitness','The Company may ask you to go for a medical examination at its cost, before or during your employment, to confirm that you are fit for your work.');
+   C('Conduct and Company rules','You must follow the Company’s rules, policies and lawful instructions, and act honestly and in the Company’s interest at all times. The Company does not tolerate sexual harassment, bullying or discrimination; any complaint will be dealt with as required under the Employment Act 1955.');
+   C('Confidentiality and personal data','You must keep all Company information, customer and supplier details, prices and business records confidential, during and after your employment. You agree that the Company may collect and use your personal data for employment, payroll and legal purposes, and share it with EPF, SOCSO, LHDN, banks and insurers where needed, in line with the Personal Data Protection Act 2010.');
+   C('Other employment and conflict of interest','While employed, you may not take up other employment or run a business that competes or conflicts with the Company without written approval. You must tell the Company of any conflict of interest and must not accept gifts or payments that may influence your work.');
+   C('Company property and work produced','All equipment, documents, files, data and access cards given to you remain the Company’s property and must be returned when your employment ends or when asked. Work, designs and materials you produce in the course of your employment belong to the Company.');
+   C('Termination and notice','During probation, either party may end the employment by giving '+o.npro+' written notice or salary in lieu of notice. After confirmation, the notice period is '+o.nconf+' or salary in lieu of notice. Notice may be offset against annual leave only with the Company’s approval. The Company may end your employment without notice for misconduct, after due inquiry.');P(SN,{ind:6,fs:9});
+   C('Retirement','The normal retirement age is 60 years, in line with the Minimum Retirement Age Act 2012.');
+   C('General','This letter replaces all earlier discussions and offers. Any change to these terms must be in writing. This contract is governed by the laws of Malaysia and will be stamped with LHDN at the Company’s cost.');
+   P('Please sign and return the duplicate copy of this letter within 7 days to accept this offer. We look forward to working with you.',{gap:3});
   }else if(kind==='warn'){
    P('RE: WARNING LETTER',{b:true,gap:3});
    P('It has come to the Company’s attention that'+(x2.evdate?' on '+ldate(x2.evdate):'')+':',{gap:2});P(x2.evdesc,{ind:6,gap:3});
@@ -1294,21 +1315,32 @@ async function ltrPdf(kind){const st=byId(LTRS);if(!st)return;const o=ltrRead(),
    P('Reason:',{b:true,gap:1});P(x2.evdesc,{ind:6,gap:3});
    if(x2.termpay)P('You will be paid '+x2.termpay+'.',{gap:3});
    P('Your final salary and any outstanding entitlements will be paid after statutory deductions. Please return all Company property (keys, access cards, equipment, documents and files) on or before your last day.',{gap:3});
+  }else if(kind==='ext'){
+   const due=o.join&&num(o.prob)?addMon(o.join,o.prob):'';
+   P('RE: EXTENSION OF PROBATION'+(o.pos?' — '+o.pos.toUpperCase():''),{b:true,gap:3});
+   P('Your probation as '+(o.pos||'staff')+(o.join?', which started on '+ldate(o.join)+',':'')+(due?' was due to end on '+ldate(due)+'.':' is due to end soon.')+' After reviewing your performance, the Company has decided to extend your probation until '+ldate(o.extTo)+'.',{gap:3});
+   C('Reason for the extension');BL(lines(o.extWhy),6);
+   if(lines(o.extGoals).length){C('What we expect during the extended probation');BL(lines(o.extGoals),6)}
+   C('Review','Your superior will guide you and review your progress during this period. Before '+ldate(o.extTo)+', the Company will decide whether to confirm your appointment. If the required standard is not met, your employment may be ended with the notice stated in your Letter of Appointment.');
+   C('Other terms','This extension is not a disciplinary action. Your salary and all other terms of your Letter of Appointment, including the notice period during probation ('+o.npro+'), remain unchanged.');
+   P('Please sign and return the duplicate copy of this letter to acknowledge it. We look forward to your improvement.',{gap:3});
   }else{
    P('RE: CONFIRMATION OF EMPLOYMENT'+(o.pos?' — '+o.pos.toUpperCase():''),{b:true,gap:3});
-   P('We are pleased to inform you that you have completed your probation period satisfactorily. Your employment as '+(o.pos||'staff')+' with '+co+' is confirmed with effect from '+ldate(o.confirm)+'.',{gap:4});
-   C('Salary',num(o.csalary)?'Your basic salary is revised to '+rm(o.csalary)+' per month with effect from '+ldate(o.confirm)+'.':'Your basic salary remains at '+rm(o.salary||st.salary)+' per month.');
-   C('Leave entitlement from confirmation');KV([['Annual Leave',al+' working days a year (pro-rated for the current year)'],['Medical Leave',ml+' days a year, with a valid medical certificate']]);
-   C('Notice period','From confirmation, either party may end the employment by giving '+o.nconf+' written notice or salary in lieu of notice.');
+   P('Further to your appointment'+(o.join?' on '+ldate(o.join):'')+' and the review of your performance during probation, we are pleased to inform you that you have completed your probation satisfactorily.',{gap:4});
+   C('Confirmation','Your employment as '+(o.pos||'staff')+(o.dept?' in the '+o.dept+' department':'')+' with '+co+' is confirmed with effect from '+ldate(o.confirm)+(o.report?'. You will continue to report to '+o.report:'')+'.');
+   C('Remuneration');KV([['Basic salary',num(o.csalary)?rm(o.csalary)+' per month with effect from '+ldate(o.confirm)+(num(o.salary)&&num(o.csalary)>num(o.salary)?' (an increase of '+rm(num(o.csalary)-num(o.salary))+')':''):rm(o.salary||st.salary)+' per month (unchanged)'],['Allowances',o.allow],['Salary review','Yearly, based on your performance, at the Company’s discretion']]);
+   C('Leave and benefits from confirmation');KV([['Annual leave',al+' working days a year (pro-rated for the current year), increasing with length of service as provided under the Employment Act 1955'],['Sick leave',ml+' days a year, with a valid medical certificate'],['Hospitalisation leave','Up to 60 days a year (including sick leave)'],['Other benefits',lines(o.benefits).join('; ')]]);
+   C('Notice period','From confirmation, either party may end the employment by giving '+o.nconf+' written notice or salary in lieu of notice.');P(SN,{ind:6,fs:9});
+   C('Performance','Your performance will be appraised yearly. The Company expects you to keep up the standard of work, attendance and conduct shown during your probation.');
    C('Other terms','All other terms and conditions in your Letter of Appointment remain unchanged.');
-   P('Congratulations, and thank you for your contribution. We look forward to your continued commitment to the Company.',{gap:3});
+   P('Congratulations, and thank you for your contribution. We look forward to your continued commitment to the Company. Please sign and return the duplicate copy of this letter as acknowledgement.',{gap:3});
   }
   P('Yours sincerely,',{gap:2});P('for and on behalf of '+co,{b:true,gap:0});
   brk(40);y+=16;d.setDrawColor(120);d.setLineWidth(0.3);d.line(X,y,X+70,y);y+=5;P(o.signer||'Authorised signatory',{b:true,gap:0});P(o.stitle||'',{gap:6});
   if(kind==='app'){brk(48);d.setDrawColor(200);d.setLineWidth(0.2);d.line(X,y,X+TW,y);y+=7;P('ACCEPTANCE',{b:true});
    P('I, '+nm+(st.nric?' (NRIC / Passport '+st.nric+')':'')+', have read and understood the terms of this Letter of Appointment and accept them.',{gap:16});
    d.setDrawColor(120);d.setLineWidth(0.3);d.line(X,y,X+70,y);d.line(X+100,y,X+160,y);y+=5;d.setFontSize(9);d.text('Signature',X,y);d.text('Date',X+100,y)}
-  else{brk(30);y+=4;P((kind==='con'?'Acknowledged by ':'Received and acknowledged by ')+nm+':',{gap:16});d.setDrawColor(120);d.setLineWidth(0.3);d.line(X,y,X+70,y);d.line(X+100,y,X+160,y);y+=5;d.setFontSize(9);d.text('Signature',X,y);d.text('Date',X+100,y)}
+  else{brk(30);y+=4;P((kind==='con'||kind==='ext'?'Acknowledged by ':'Received and acknowledged by ')+nm+(st.nric?' (NRIC / Passport '+st.nric+')':'')+':',{gap:16});d.setDrawColor(120);d.setLineWidth(0.3);d.line(X,y,X+70,y);d.line(X+100,y,X+160,y);y+=5;d.setFontSize(9);d.text('Signature',X,y);d.text('Date',X+100,y)}
  })}finally{MKSIGN=false}
  const out=MKOUT;MKOUT=null;if(!out||!out.blob)return;let saved=false;
  if(myRole(co)!=='viewer'){try{const id='ltr-'+uid();const att=await uploadAtt({id},new File([out.blob],out.name,{type:'application/pdf'}));
