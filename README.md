@@ -177,6 +177,10 @@ The left menu is grouped (Appointments, Sales, Purchases & expenses, Staff & pay
 
 On a day a company has no transactions, tap **✓ Nothing to update today** on Company activity (Undo is there too). That company is then treated as up to date: it drops out of today's reminders on the page and in the 8am / 1pm / 5pm scheduled reminders (after running `sql/11-nothing-to-update.sql` once).
 
+## Annual leave carried forward (per year)
+
+Up to 2026 each staff member's single "carried forward" number is used, as before. From 2027 the days carried into a year are worked out automatically: the unused annual leave of the year before, 0 to 5 days. To change it, type a number in **Carried fwd** on the Staff Leave page for that year. Run `sql/12-leave-carry-forward.sql` once so the staff leave link shows the same number.
+
 ## Suspended (paused) customers
 
 Admin → Clients & log-ins → **Suspend / reactivate**. A paused customer can still sign in and look at all their records, but every add, change, download and send button is greyed out. A friendly "Your account is paused" message (English / 中文 / BM) with a **Chat with us on WhatsApp** button sits on top of every page. Run `sql/10-suspend-view-only.sql` once in Supabase so the database lets paused customers *read* (changes stay blocked).

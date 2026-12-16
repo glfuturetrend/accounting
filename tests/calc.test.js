@@ -160,3 +160,23 @@ test('annual leave only after confirmation: none without a confirmation date or 
   const conf = C.leaveBal({ name: 'N', join: '2026-03-01', confirm: '2026-09-01' }, lv, 2026, '2026-12-15');
   assert.strictEqual(conf.months, 3); assert.strictEqual(conf.earned, 3); // 12 × 3/12
 });
+
+test('annual leave carry forward per year', () => {
+  const st = { name: 'A', join: '2024-01-01', confirm: '2024-04-01', cf: 3 };
+  const lv = [{ staff: 'A', status: 'Approved', type: 'Annual', from: '2026-05-04', days: 8 }];
+  // 2026 still uses the old single number
+  const b26 = C.leaveBal(st, lv, 2026, '2027-01-05');
+  assert.equal(b26.cf, 3);
+  // 2027: unused 2026 leave (14 earned + 3 - 8 = 9) capped at 5
+  assert.equal(C.leaveBal(st, lv, 2027, '2027-01-05').cf, 5);
+  // more leave taken in 2026 -> smaller carry
+  const lv2 = lv.concat([{ staff: 'A', status: 'Approved', type: 'Annual', from: '2026-09-01', days: 7.5 }]);
+  assert.equal(C.leaveBal(st, lv2, 2027, '2027-01-05').cf, 1.5);
+  // never negative
+  const lv3 = lv2.concat([{ staff: 'A', status: 'Approved', type: 'Annual', from: '2026-11-02', days: 6 }]);
+  assert.equal(C.leaveBal(st, lv3, 2027, '2027-01-05').cf, 0);
+  // a typed number for the year wins
+  assert.equal(C.leaveBal(Object.assign({}, st, { cfy: { 2027: 2 } }), lv, 2027, '2027-01-05').cf, 2);
+  // joined in 2027 -> nothing to carry
+  assert.equal(C.leaveBal({ name: 'B', join: '2027-01-02', confirm: '2027-01-02' }, [], 2027, '2027-01-05').cf, 0);
+});

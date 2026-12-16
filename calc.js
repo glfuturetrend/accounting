@@ -189,13 +189,25 @@
     while (d <= t && g++ < 400) { const w = pd(d).getDay(); if (!hol.has(d) && w !== 0) { if (w === 6) { if (halfSat) n += 0.5; } else n++; } d = addD(d, 1); }
     return n;
   }
+  // Annual leave carried into a year (max 5). An amount typed for that year (st.cfy[year]) wins.
+  // Up to CF_BASE (2026) the old single st.cf number applies, as before. From the next year it is
+  // worked out: the unused annual leave of the year before, 0 to 5 days.
+  const CF_BASE = 2026;
+  function cfOf(st, leaves, year, td) {
+    const o = st.cfy && typeof st.cfy === 'object' ? st.cfy : {}, k = String(year);
+    if (o[k] !== undefined && o[k] !== null && o[k] !== '') return Math.min(5, Math.max(0, num(o[k])));
+    if (year <= CF_BASE || year > 2100) return Math.min(5, num(st.cf));
+    if (st.join && String(st.join).slice(0, 4) > String(year - 1)) return 0;
+    const p = leaveBal(st, leaves, year - 1, td);
+    return Math.min(5, Math.max(0, Math.floor(p.aBal * 2) / 2));
+  }
   // Balances for one staff member in one year. leaves: all leave records (any staff); td: today "YYYY-MM-DD".
   function leaveBal(st, leaves, year, td) {
     const t = TIERS[st.tier || 'A'] || TIERS.A, i = tierIdx(st, year), has = k => st[k] !== undefined && st[k] !== null && st[k] !== '';
     const al0 = has('al') ? num(st.al) : t.al[i], ml0 = has('ml') ? num(st.ml) : t.ml[i], al = Math.max(al0, LEAVE_MIN.al[i]), ml = Math.max(ml0, LEAVE_MIN.ml[i]), raised = al > al0 || ml > ml0;
     const lv = (leaves || []).filter(l => l.staff === st.name && l.status === 'Approved' && String(l.from).startsWith(String(year)));
     const sumD = a => a.reduce((s, l) => s + num(l.days), 0);
-    const tA = sumD(lv.filter(l => l.type === 'Annual')), tM = sumD(lv.filter(l => l.type === 'Medical')), tH = sumD(lv.filter(l => l.type === 'Hospitalisation')), cf = Math.min(5, num(st.cf));
+    const tA = sumD(lv.filter(l => l.type === 'Annual')), tM = sumD(lv.filter(l => l.type === 'Medical')), tH = sumD(lv.filter(l => l.type === 'Hospitalisation')), cf = cfOf(st, leaves, year, td);
     const yS = year + '-01-01', yE = year + '-12-31', start = st.confirm || '', from_ = start > yS ? start : yS; // annual leave is earned only from the confirmation date
     let end = String(year) === td.slice(0, 4) ? td : yE; if (st.resign && st.resign < end) end = st.resign;
     const e = pd(addD(end, 1)), a = pd(from_);
@@ -207,6 +219,6 @@
   }
 
   const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, LEAVE_MIN, serviceIdx,
-    PCB_CATS, pcb, nextDocNo, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal };
+    PCB_CATS, pcb, nextDocNo, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, cfOf, CF_BASE };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;
 })(typeof self !== 'undefined' ? self : this);

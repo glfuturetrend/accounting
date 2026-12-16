@@ -65,7 +65,7 @@ begin
     'company', s.co,
     'today', to_char(now() at time zone 'Asia/Kuala_Lumpur', 'YYYY-MM-DD'),
     'staff', jsonb_build_object('name', st ->> 'name', 'join', st ->> 'join', 'confirm', st ->> 'confirm', 'resign', st ->> 'resign',
-                                'tier', st ->> 'tier', 'al', st -> 'al', 'ml', st -> 'ml', 'cf', st -> 'cf'),
+                                'tier', st ->> 'tier', 'al', st -> 'al', 'ml', st -> 'ml', 'cf', st -> 'cf', 'cfy', st -> 'cfy'),
     'ph', coalesce((select x.data ->> 'ph' from recs x where x.co = s.co and x.t = 'set' limit 1), ''),
     'leave', coalesce((
       select jsonb_agg(jsonb_build_object('id', l.id, 'staff', l.data ->> 'staff', 'type', l.data ->> 'type', 'from', l.data ->> 'from',
@@ -74,7 +74,7 @@ begin
                order by l.data ->> 'from' desc)
       from recs l
       where l.co = s.co and l.t = 'leave' and l.data ->> 'staff' = st ->> 'name'
-        and coalesce(l.data ->> 'from', '') >= (y - 1)::text), '[]'::jsonb));
+        and coalesce(l.data ->> 'from', '') >= '2026'), '[]'::jsonb));  -- from 2026, so the carried-forward days can be worked out year by year
 end $$;
 
 select policyname, cmd, roles from pg_policies where schemaname = 'storage' and tablename = 'objects' order by policyname;
