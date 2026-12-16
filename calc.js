@@ -78,12 +78,14 @@
    * cat: 'Local' | 'Foreign' | 'None'; month: 'YYYY-MM'; skOpt: 'Opted out' to skip SKBBK.
    * o.ot: overtime pay. Overtime counts as wages for SOCSO and EIS, but not for EPF.
    * o.senior: aged 60+ (citizen / PR): EPF employee nil, employer 4%; SOCSO employment
-   *   injury only (employer); no EIS and no SKBBK. */
+   *   injury only (employer); no EIS and no SKBBK.
+   * o.bonus: bonus paid this month. EPF is charged on salary + bonus (the employer's 13% / 12%
+   *   rate is decided by the salary without the bonus); SOCSO and EIS are not charged on a bonus. */
   function statutory(gross, cat, month, skOpt, o) {
     o = o || {};
     let epfE = 0, epfR = 0, socE = 0, socR = 0, eisE = 0, eisR = 0, skE = 0;
     const sw = gross + Math.max(0, num(o.ot));          // SOCSO / EIS wages
-    const b = socBand(sw), eb = epfBand(gross);
+    const b = socBand(sw), eb = epfBand(gross + Math.max(0, num(o.bonus)));
     if (cat === 'Local' && o.senior) {
       epfR = Math.ceil(r2(eb * 0.04));
       if (b >= 0) socR = r2(SOC_ER[b] - SOC_EE[b]);
@@ -117,7 +119,7 @@
    * D: individual relief 9,000; S: spouse relief 4,000 (category 2 only);
    * Q×C: 2,000 per child; Z: zakat paid this year before this month; X: PCB paid earlier this year.
    * Category 1 = single, 2 = married and spouse not working, 3 = married and spouse working.
-   * Not covered: bonuses and other additional remuneration, disability reliefs, TP1 claims.
+   * Bonuses: see pcbBonus(). Not covered: disability reliefs, TP1 claims.
    * Non-residents pay a flat 30%. Results are an estimate: check against LHDN's e-PCB calculator. */
   const PCB_D = 9000, PCB_S = 4000, PCB_Q = 2000, PCB_EPF_CAP = 4000;
   // [P from, P to, M, R, B for categories 1 & 3, B for category 2]; a row applies when M < P <= P to
@@ -133,6 +135,31 @@
   const PCB_CATS = ['Single', 'Married — spouse not working', 'Married — spouse working'];
   const pcbCat = s => s === PCB_CATS[1] ? 2 : s === PCB_CATS[2] ? 3 : 1;
   const up5sen = x => Math.ceil(r2(x) * 20 - 1e-9) / 20;
+
+  /* PCB for a month that also pays a bonus (LHDN "additional remuneration", computerised method):
+   *   P(with bonus) = [Σ(Y−K) + (Y1−K1) + (Y2−K2)×n + (Yt−Kt)] − reliefs
+   *   PCB on bonus  = [(P − M) × R + B] − (Z + X + PCB on this month's normal pay × (n + 1))
+   * Yt: bonus, Kt: EPF on the bonus (within the RM4,000 yearly cap). The month's PCB = normal PCB + PCB on bonus.
+   * o: as pcb() plus bonus and bonusEpf (o.gross / o.epf stay the normal pay and its EPF). */
+  function pcbBonus(o) {
+    const base = pcb(o), Yt = Math.max(0, num(o.bonus));
+    if (!Yt) return Object.assign({}, base, { normal: base.pcb, onBonus: 0 });
+    if (base.nonResident) { const b = up5sen(Yt * 0.30); return Object.assign({}, base, { normal: base.pcb, onBonus: b, pcb: r2(base.pcb + b) }); }
+    const month = String(o.month || ''), mo = Math.min(12, Math.max(1, parseInt(month.slice(5, 7), 10) || 1)), n = 12 - mo;
+    const cat = pcbCat(o.status), kids = Math.max(0, Math.round(num(o.kids))), y1 = Math.max(0, num(o.gross));
+    const Y = num(o.prevGross), K = Math.min(num(o.prevEpf), PCB_EPF_CAP);
+    const K1 = Math.min(num(o.epf), Math.max(0, PCB_EPF_CAP - K));
+    const K2 = n > 0 ? Math.min(num(o.epf), Math.max(0, (PCB_EPF_CAP - K - K1) / n)) : 0;
+    const Kt = Math.min(num(o.bonusEpf), Math.max(0, PCB_EPF_CAP - K - K1 - K2 * n));
+    const relief = PCB_D + (cat === 2 ? PCB_S : 0) + PCB_Q * kids;
+    const P = r2((Y - K) + (y1 - K1) + (y1 - K2) * n + (Yt - Kt) - relief);
+    const ya = parseInt(month.slice(0, 4), 10) || new Date().getFullYear();
+    const row = (ya >= 2023 ? PCB_TBL[2023] : PCB_TBL[2020]).find(r => P > r[2] && P <= r[1]);
+    const T = row ? (P - row[2]) * row[3] + (cat === 2 ? row[5] : row[4]) : 0;
+    const cs = T - (num(o.prevZakat) + num(o.prevPcb) + Math.max(0, num(base.raw)) * (n + 1));
+    const onBonus = cs > 0 ? up5sen(cs) : 0;
+    return Object.assign({}, base, { normal: base.pcb, onBonus, pcb: r2(base.pcb + onBonus), Pb: P });
+  }
 
   /* o: { month:'YYYY-MM', gross (this month's taxable pay), epf (this month's employee EPF),
    *      prevGross, prevEpf, prevPcb, prevZakat, zakat (this month), status, kids, resident } */
@@ -238,7 +265,7 @@
       hBal: (st.join || yS) > end ? 0 : r2(LEAVE_MIN.hosp - tM - tH), unpaid: sumD(lv.filter(l => l.type === 'Unpaid')) };
   }
 
-  const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, LEAVE_MIN, serviceIdx,
+  const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
     PCB_CATS, pcb, nextDocNo, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, cfOf, CF_BASE };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;
 })(typeof self !== 'undefined' ? self : this);
