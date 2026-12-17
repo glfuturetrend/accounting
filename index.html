@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>OMNIME ACCOUNTING</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#141517"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OMNIME">
 <meta name="description" content="OMNIME ACCOUNTING by OMNIME Technologies Sdn Bhd — sales and purchase invoices, expenses, payroll, staff leave and claims, profit and loss, balance sheet and aging, with PDF export for every record.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -61,6 +62,7 @@ a{color:inherit}.lk{background:none;border:0;padding:0;cursor:pointer;text-align
 <header class="top" id="top" hidden>
  <div class="row1">
   <div class="brand"><img src="gl-icon.png?v=2" alt="OMNIME Technologies logo" width="36" height="36" style="display:block"><span id="bname">OMNIME ACCOUNTING</span></div>
+  <button class="btn" id="installbtn" hidden title="Install OMNIME on this phone or computer">⬇ Install app</button>
   <div class="ctl"><select id="co" aria-label="Company"></select></div>
   <div class="ctl"><label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label></div>
   <span id="st"></span><span class="ctl" id="who"></span>
@@ -2735,6 +2737,13 @@ function dmyBox(el){if(el.dataset.dmy||!el.parentNode)return;el.dataset.dmy='1';
  setTimeout(chk,8000);setInterval(chk,10*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 boot();
 }
+</script>
+<script>
+/* Install as an app (PWA) */
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+let INSTALLP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALLP=e;const b=document.getElementById('installbtn');if(b)b.hidden=false});
+addEventListener('appinstalled',()=>{INSTALLP=null;const b=document.getElementById('installbtn');if(b)b.hidden=true;try{toast('OMNIME is installed — open it from your home screen')}catch(e){}});
+document.addEventListener('click',async e=>{if(e.target&&e.target.id==='installbtn'&&INSTALLP){INSTALLP.prompt();try{await INSTALLP.userChoice}catch(_){}INSTALLP=null;e.target.hidden=true}});
 </script>
 <script defer src="jspdf.umd.min.js"></script>
 <script defer src="jspdf.plugin.autotable.min.js"></script>
