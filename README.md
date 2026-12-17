@@ -40,6 +40,9 @@ Also check in Supabase → Authentication → Email that **Confirm email** is on
 - **Find a page**: type in the box at the top of the menu (e.g. "leave", "invoice"); Enter opens the first match, Esc clears it.
 - **Forms**: Save and Cancel stay at the bottom of every form while you scroll. Fields most people don't need (job costing, e-Invoice IDs, Drive links, customer codes, staff leave overrides…) sit under **More details**, which opens by itself when one of them is filled in.
 - The browser tab shows the page and company you are on.
+- **Columns**: long lists (e.g. Sales Invoices) have a **Columns** button next to PDF list. Tick or untick columns to show or hide them; the choice is remembered on that device per page, and **Reset** brings back the default. Sales Invoices starts with Salesperson, Cost and Commission hidden. PDF list prints the columns you see.
+- **Row buttons**: the main actions (e.g. Receive, PDF, Edit) stay on the row; the rest and Delete are under **⋯**.
+- **On a phone**, long rows show the key details only; tap **More details** to see the rest.
 
 ## Opening balances
 
@@ -102,18 +105,18 @@ Approved **unpaid leave** flows into payroll automatically:
 
 Each staff member can have a personal link to check their own leave balance, apply for leave and withdraw a pending application, without logging in.
 
-- In **Staff Leave**, press **+ Leave link** under the staff member's name, then **Copy link** or **WhatsApp** to send it to them.
-- Applications arrive in Staff Leave as **Pending** (marked "via Staff link"), always listed at the top whatever the date period. Approve or reject them as usual; the staff member sees the result on their page.
-- **Approval reminders, all companies:** admins (and editors, for their own companies) see a **Leave waiting for approval** list on the Dashboard covering every company, a count on **Staff Leave** in the menu, a pop-up when they log in and when a new application arrives (checked every 2 minutes, with a phone/computer notification if turned on in Company activity), and a **Leave to approve** column in Company activity. **Open** jumps to that company's Staff Leave. The 8am / 1pm / 5pm reminder lists them too (re-run `sql/03-activity-report.sql`).
+- In **Leave**, press **+ Leave link** under the staff member's name, then **Copy link** or **WhatsApp** to send it to them.
+- Applications arrive in the Leave page as **Pending** (marked "via Staff link"), always listed at the top whatever the date period. Approve or reject them as usual; the staff member sees the result on their page.
+- **Approval reminders, all companies:** admins (and editors, for their own companies) see a **Leave waiting for approval** list on the Dashboard covering every company, a count on **Leave** in the menu, a pop-up when they log in and when a new application arrives (checked every 2 minutes, with a phone/computer notification if turned on in Company Activity), and a **Leave to approve** column in Company Activity. **Open** jumps to that company's Leave page. The 8am / 1pm / 5pm reminder lists them too (re-run `sql/03-activity-report.sql`).
 - The page shows only that one person's name, leave balance and leave applications: no salary, IC or other staff. Day counts skip Sundays and the public holidays listed in Payroll settings, the same as in the app.
 - If a link is shared by mistake, press **Make a new link**. The old link stops working at once.
 - Run `sql/04-staff-leave.sql` once to turn this on. Only admins and editors can make links.
 
 
 **MC / hospital documents.** For Medical and Hospitalisation leave the staff page shows **Take photo** (opens the phone camera) and **Upload photo / PDF**. The file is sent with the application, or later with **Add MC** while it is still pending. In Staff leave, press **📎 View MC** to open it. Staff can only add a file to their own pending application; they cannot open, replace or delete any file. Needs `sql/09-leave-docs.sql`.
-## Important dates
+## Important Dates
 
-Each company has an **Important dates** tab (licence and permit renewals, insurance, tenancy, SSM annual return, tax deadlines and so on). Clients see it in their own login too; view-only users can see the dates but not change them.
+Each company has an **Important Dates** tab (licence and permit renewals, insurance, tenancy, SSM annual return, tax deadlines and so on). Clients see it in their own login too; view-only users can see the dates but not change them.
 
 - A date shows under **Needs attention** on the dashboard from its reminder window (default 30 days before). It is red when 7 days or less remain or it is overdue, and yellow before that.
 - **Done** marks a one-off date as handled. A repeating date (monthly, every 2/3/6 months, yearly) moves to its next due date.
@@ -127,7 +130,7 @@ Every page also carries the GL FUTURE TREND logo as a faint watermark in the cen
 
 ## Staff letters & checklist
 
-Menu → Staff Letters & Checklist. Each staff member has a checklist: contract stamping and CP22 (both due 30 days after joining, with dashboard and scheduled reminders), EPF and PERKESO registration, and CP22A / CP21 when someone leaves. Besides the appointment and confirmation letters there are warning, show-cause, resignation acceptance and termination letters.
+Menu → Letters & Checklist. Each staff member has a checklist: contract stamping and CP22 (both due 30 days after joining, with dashboard and scheduled reminders), EPF and PERKESO registration, and CP22A / CP21 when someone leaves. Besides the appointment and confirmation letters there are warning, show-cause, resignation acceptance and termination letters.
 
 Pick a staff member Pick a staff member, check the details (most are filled from the staff record), then print the Appointment Letter or the Confirmation Letter. Address, salary after confirmation and similar details are saved with the staff record; working hours, notice periods and the signatory are remembered for the company. Annual and medical leave in the letters come from the staff member's leave settings. Have the wording checked before use.
 
@@ -149,25 +152,25 @@ To add one: Company Setup → Companies & customer log-ins → Demo accounts →
 
 Needs SQL steps 1, 2 and 3 re-run (in that order) after this update. Demo companies are left out of the company activity report.
 
-## EPF / SOCSO / PCB files
-**EPF / SOCSO / PCB files** (after Payroll) turns one month's payroll into three contribution lists: EPF (KWSP Borang A), SOCSO + EIS (PERKESO Borang 8A) and PCB / MTD (LHDN CP39). Each has a PDF to check and keep, and a CSV to copy into the agency portal. The due date (the 15th of the next month) is shown. Staff with a missing NRIC, EPF member number or income tax number are flagged. The employer EPF, SOCSO and tax (E) numbers come from Payroll settings (top of the Payroll page), and the staff EPF member number from the staff record. The portals change their upload templates from time to time, so compare the CSV columns with the portal's own sample file before uploading.
+## EPF / SOCSO / PCB Files
+**EPF / SOCSO / PCB Files** (after Payroll) turns one month's payroll into three contribution lists: EPF (KWSP Borang A), SOCSO + EIS (PERKESO Borang 8A) and PCB / MTD (LHDN CP39). Each has a PDF to check and keep, and a CSV to copy into the agency portal. The due date (the 15th of the next month) is shown. Staff with a missing NRIC, EPF member number or income tax number are flagged. The employer EPF, SOCSO and tax (E) numbers come from Payroll settings (top of the Payroll page), and the staff EPF member number from the staff record. The portals change their upload templates from time to time, so compare the CSV columns with the portal's own sample file before uploading.
 
 **Payroll settings** (top of the Payroll page) hold the employer tax (E), EPF and SOCSO numbers, the company working hours used in staff letters, and the public holidays used for OT and leave. Company Setup keeps only the company's own details.
 
 ## Bonus
-**Bonus** (Staff & payroll) works out each staff's bonus and adds it to the payroll of any month the company chooses (December, January, February or another). Choose months of basic salary or a fixed amount, pro-rate staff who joined or left during the year, and include or leave out staff on probation; any amount can be changed. The bonus is saved on that month's payroll record (a record with the normal salary is created if there is none yet). EPF is charged on salary + bonus (the employer's 13% / 12% rate follows the salary without the bonus); SOCSO and EIS are not charged on a bonus. PCB on the bonus uses LHDN's additional-remuneration method (`pcbBonus` in calc.js). The bonus shows on the payslip, the payroll list, Profit & Loss, the EPF and PCB files, and Form EA (1(b)). Staff whose salary for that month is already marked paid are skipped.
+**Bonus** (Staff & Payroll) works out each staff's bonus and adds it to the payroll of any month the company chooses (December, January, February or another). Choose months of basic salary or a fixed amount, pro-rate staff who joined or left during the year, and include or leave out staff on probation; any amount can be changed. The bonus is saved on that month's payroll record (a record with the normal salary is created if there is none yet). EPF is charged on salary + bonus (the employer's 13% / 12% rate follows the salary without the bonus); SOCSO and EIS are not charged on a bonus. PCB on the bonus uses LHDN's additional-remuneration method (`pcbBonus` in calc.js). The bonus shows on the payslip, the payroll list, Profit & Loss, the EPF and PCB Files, and Form EA (1(b)). Staff whose salary for that month is already marked paid are skipped.
 
-## Recurring entries
-Press **Repeat** next to an expense or a sales invoice to repeat it every month, every 3 or 6 months, or every year, with an optional stop date. **Recurring entries** lists them. When a date comes, the dashboard shows a reminder; press **Create now** (or **Create all due**) and the entries are made with new numbers. Missed dates are caught up. Nothing is created without pressing the button. Repeated sales invoices start unpaid. The day of the month is kept: the 31st becomes the last day in shorter months.
+## Recurring Entries
+Press **Repeat** next to an expense or a sales invoice to repeat it every month, every 3 or 6 months, or every year, with an optional stop date. **Recurring Entries** lists them. When a date comes, the dashboard shows a reminder; press **Create now** (or **Create all due**) and the entries are made with new numbers. Missed dates are caught up. Nothing is created without pressing the button. Repeated sales invoices start unpaid. The day of the month is kept: the 31st becomes the last day in shorter months.
 
 ## Invoice sent to customer
-Sales Invoice has a **Sent to customer** column with two ticks, **Email** and **WhatsApp**. Press one after sending the invoice; it saves today's date (press again to untick). The dates can also be changed in the invoice form. A note above the list counts invoices in the period not yet sent.
+Sales Invoices has a **Sent to customer** column with two ticks, **Email** and **WhatsApp**. Press one after sending the invoice; it saves today's date (press again to untick). The dates can also be changed in the invoice form. A note above the list counts invoices in the period not yet sent.
 
 ## Quotations
-**Quotation** (before Sales Invoice) makes a quotation with a "valid until" date (default 30 days) and a status: Draft, Sent, Accepted, Rejected or Invoiced. **Make invoice** opens a new sales invoice with the same customer, items and SST. When that invoice is saved, the quotation is marked Invoiced with the invoice number. Quotations do not affect the accounts.
+**Quotations** (before Sales Invoices) makes a quotation with a "valid until" date (default 30 days) and a status: Draft, Sent, Accepted, Rejected or Invoiced. **Make invoice** opens a new sales invoice with the same customer, items and SST. When that invoice is saved, the quotation is marked Invoiced with the invoice number. Quotations do not affect the accounts.
 
 ## Credit notes
-**Credit Note** (after Sales Invoice) reduces an invoice: a discount, returned goods, a cancelled service or a billing error. Press **Credit note** next to an invoice to fill it in from that invoice, then change the items or amounts being credited.
+**Credit Notes** (after Sales Invoices) reduces an invoice: a discount, returned goods, a cancelled service or a billing error. Press **Credit note** next to an invoice to fill it in from that invoice, then change the items or amounts being credited.
 - **Reduce what the customer owes**: the invoice balance goes down. It cannot go below zero.
 - **Refund paid to the customer**: for an invoice that is already paid. A "Refund CN-…" line is added to the invoice payments. Deleting the credit note removes that line again.
 
@@ -177,9 +180,9 @@ A credit note lowers sales in Profit & Loss (by category), sales, receivables an
 
 Customer Aging → **Remind** next to a customer prepares a polite message listing their open invoices (with days overdue). Edit it, then send by WhatsApp or email, or copy it.
 
-## Company activity (admin)
+## Company Activity (admin)
 
-**Company activity** in the menu shows when each company last added or changed a transaction. At 8am, 1pm and 5pm (Monday to Saturday) admins get a reminder listing companies with nothing new. At 8am that means nothing since the start of the previous working day; at 1pm and 5pm, nothing since midnight. The reminder shows in the app if it's open, and on your phone through the Claude scheduled task. Switch reminders off for a company that doesn't trade daily.
+**Company Activity** in the menu shows when each company last added or changed a transaction. At 8am, 1pm and 5pm (Monday to Saturday) admins get a reminder listing companies with nothing new. At 8am that means nothing since the start of the previous working day; at 1pm and 5pm, nothing since midnight. The reminder shows in the app if it's open, and on your phone through the Claude scheduled task. Switch reminders off for a company that doesn't trade daily.
 
 ## Updating rates
 
@@ -198,19 +201,19 @@ Government rates live in `calc.js`. When one changes:
 
 ## Menu and dashboard
 
-The left menu is grouped (Appointments, Sales, Purchases & expenses, Staff & payroll, Stock, Reports, Company); tap a group name to open or close it, and the app remembers your choice. Admins see the **🔒 Admin only** group at the top. On a phone the menu sits behind a **☰ Menu** button. The dashboard has big quick buttons (new invoice, quotation, expense, supplier bill, leave, claim) for users who can enter records.
+The left menu is grouped (Appointments, Sales, Purchases & Expenses, Staff & Payroll, Stock, Reports, Company); tap a group name to open or close it, and the app remembers your choice. Admins see the **🔒 Admin Only** group at the top. On a phone the menu sits behind a **☰ Menu** button. The dashboard has big quick buttons (new invoice, quotation, expense, supplier bill, leave, claim) for users who can enter records.
 
-## Company activity: "Nothing to update today"
+## Company Activity: "Nothing to update today"
 
-On a day a company has no transactions, tap **✓ Nothing to update today** on Company activity (Undo is there too). That company is then treated as up to date: it drops out of today's reminders on the page and in the 8am / 1pm / 5pm scheduled reminders (after running `sql/11-nothing-to-update.sql` once).
+On a day a company has no transactions, tap **✓ Nothing to update today** on Company Activity (Undo is there too). That company is then treated as up to date: it drops out of today's reminders on the page and in the 8am / 1pm / 5pm scheduled reminders (after running `sql/11-nothing-to-update.sql` once).
 
 ## Annual leave carried forward (per year)
 
-Up to 2026 each staff member's single "carried forward" number is used, as before. From 2027 the days carried into a year are worked out automatically: the unused annual leave of the year before, 0 to 5 days. To change it, type a number in **Carried fwd** on the Staff Leave page for that year. Run `sql/12-leave-carry-forward.sql` once so the staff leave link shows the same number.
+Up to 2026 each staff member's single "carried forward" number is used, as before. From 2027 the days carried into a year are worked out automatically: the unused annual leave of the year before, 0 to 5 days. To change it, type a number in **Carried fwd** on the Leave page for that year. Run `sql/12-leave-carry-forward.sql` once so the staff leave link shows the same number.
 
 ## Log-in roles: Accountant, Clerk, Viewer
 
-Set per log-in in Admin → Clients & log-ins → Manage (dropdown next to each email, or when adding a log-in).
+Set per log-in in Admin → Clients & Log-ins → Manage (dropdown next to each email, or when adding a log-in).
 
 | Role | Can do |
 |---|---|
@@ -224,13 +227,13 @@ Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk 
 
 A company can have several Accountants and Clerks working at once. Changes appear on everyone's screen within a second. If two people change the **same** record, the second save is stopped with "Not saved — someone else changed this" (and an open form shows a warning as soon as the other change arrives); pressing Save again replaces their version on purpose. Buttons such as Receive payment reload the latest version and ask you to do it again, so a payment keyed by someone else is never wiped out. Document numbers are unique per company: if two people take the next number at the same moment, the second one automatically gets the following number (quotations, credit/debit notes and temporary orders need `sql/18-clerk-and-team.sql`).
 
-## Transactions per year (admin)
+## Transactions per Year (admin)
 
-**Admin only → 📈 Transactions per year** counts what each client keyed in during a chosen year: sales invoices, credit notes, purchase invoices, expenses (by invoice date), payslips (by payroll month), staff claims, director loans and EPF/SOCSO/tax payments. Opening balances are not counted. It shows the total, the monthly average and the package, with appointments in a separate column. Choose any of the last 6 years, and use **Download CSV** for Excel. Useful for checking each client fits their package. No database change is needed.
+**Admin only → Transactions per Year** counts what each client keyed in during a chosen year: sales invoices, credit notes, purchase invoices, expenses (by invoice date), payslips (by payroll month), staff claims, director loans and EPF/SOCSO/tax payments. Opening balances are not counted. It shows the total, the monthly average and the package, with appointments in a separate column. Choose any of the last 6 years, and use **Download CSV** for Excel. Useful for checking each client fits their package. No database change is needed.
 
-## Referrals (Refer & earn)
+## Referrals (Refer & Earn)
 
-Each client company has a fixed referral code made from its name (e.g. `NOVARA-7K3F`). Clients see it under **Company → Refer & earn**, plus a small card on the dashboard. They share a WhatsApp link to GL that already has their code in the message, so the first message tells you who referred the business.
+Each client company has a fixed referral code made from its name (e.g. `NOVARA-7K3F`). Clients see it under **Company → Refer & Earn**, plus a small card on the dashboard. They share a WhatsApp link to GL that already has their code in the message, so the first message tells you who referred the business.
 
 Admins record each referred business under **Admin only → Referrals**, with the status New lead / Signed up / Reward given / Not proceeding and the reward (default: 1 free month). **Find client** turns a code back into the client's name. Clients see their own referrals and rewards, but cannot change them. Clerks and demo accounts don't see the page. Needs `sql/17-referrals.sql`.
 
@@ -248,17 +251,17 @@ Each company can have one private link (`newstaff.html#k=…`) for new staff to 
 
 Each form arrives under the same card (and as a dashboard reminder). **Add as staff** creates the staff record with those details and opens it so you can add position, salary and dates. The page can only send details in; it cannot read any company data. Accountants and admins see the forms; clerks and viewers do not. Needs `sql/15-new-staff-link.sql`. A sample of the form: `newstaff.html?preview`.
 
-## Registration guides
+## Registration Guides
 
-`guides.html` is a public page (no log-in) with step-by-step guides: EPF employer registration (#epf), SOCSO & EIS on PERKESO ASSIST (#socso) and a director's income tax number on MyTax e-Daftar (#tax). In the app: Company → Registration guides (Open, Copy link, Send by WhatsApp). The staff checklist links to them too.
+`guides.html` is a public page (no log-in) with step-by-step guides: EPF employer registration (#epf), SOCSO & EIS on PERKESO ASSIST (#socso) and a director's income tax number on MyTax e-Daftar (#tax). In the app: Company → Registration Guides (Open, Copy link, Send by WhatsApp). The staff checklist links to them too.
 
-## Client passwords (TOP P&C, admins only)
+## Client Passwords (TOP P&C, admins only)
 
-Admin only → 🔐 Client passwords. Set a master passphrase the first time (at least 12 characters). Each entry (company, what it is for, user ID, password, link, notes) is encrypted in the browser with AES-GCM before it is saved to the `gl_vault` table, which only admins can read. The passphrase is never stored: **if it is lost, the entries cannot be recovered.** Locks after 5 minutes idle. Run `sql/14-vault.sql` once in Supabase first.
+Admin only → Client Passwords. Set a master passphrase the first time (at least 12 characters). Each entry (company, what it is for, user ID, password, link, notes) is encrypted in the browser with AES-GCM before it is saved to the `gl_vault` table, which only admins can read. The passphrase is never stored: **if it is lost, the entries cannot be recovered.** Locks after 5 minutes idle. Run `sql/14-vault.sql` once in Supabase first.
 
 ## Suspended (paused) customers
 
-Admin → Clients & log-ins → **Suspend / reactivate**. A paused customer can still sign in and look at all their records, but every add, change, download and send button is greyed out. A friendly "Your account is paused" message (English / 中文 / BM) with a **Chat with us on WhatsApp** button sits on top of every page. Run `sql/10-suspend-view-only.sql` once in Supabase so the database lets paused customers *read* (changes stay blocked).
+Admin → Clients & Log-ins → **Suspend / reactivate**. A paused customer can still sign in and look at all their records, but every add, change, download and send button is greyed out. A friendly "Your account is paused" message (English / 中文 / BM) with a **Chat with us on WhatsApp** button sits on top of every page. Run `sql/10-suspend-view-only.sql` once in Supabase so the database lets paused customers *read* (changes stay blocked).
 
 In **Manage** for a company, each log-in has an Editor / Viewer dropdown to change its role straight away.
 
@@ -269,7 +272,7 @@ Each company has a tier, set by the admin in **Company Setup → Companies & cus
 | Tier | What it is | Users |
 |---|---|---|
 | 🥉 Bronze | Software Starter: invoices, expenses, reports | 2 |
-| 🥈 Silver | Software Business: + payroll, EPF/SOCSO/PCB files, leave link, claims, staff letters, e-Invoice | 5 |
+| 🥈 Silver | Software Business: + payroll, EPF/SOCSO/PCB Files, leave link, claims, staff letters, e-Invoice | 5 |
 | 🥇 Gold | Advisory + software (Silver features) | 5 |
 | 💠 Platinum | Accounting + software, our team keys in (Silver features) | 5 |
 | 💎 Diamond | Platinum + priority team | 10 |
@@ -281,12 +284,12 @@ Each tier has its own colour theme (top bar, buttons, badge), a dashboard greeti
 Turned on per company by the admin in **Company Setup → Membership → Stock: Off / Basic / Construction**. Off for every company until switched on.
 
 **Basic**
-- **Stock items**: brand, description, size, UOM, quantity (opening quantity + movements), optional photo, reorder level and unit cost.
-- **Stock movements**: + In / − Out / count adjustment, with date, reference and notes. Every change is listed.
+- **Stock Items**: brand, description, size, UOM, quantity (opening quantity + movements), optional photo, reorder level and unit cost.
+- **Stock Movements**: + In / − Out / count adjustment, with date, reference and notes. Every change is listed.
 
 **Construction** (everything in Basic, plus)
 - **Fabrication**: a recipe says which items make one finished product (A + B + C + D → 1 unit). **Build** takes the components out of stock and adds the finished product.
-- **Projects & cutting**: per project, record the panel sheets ordered (e.g. 100 × ACP 1250 × 3560 mm, optionally taken out of stock). For each drawing, the panel sizes are read automatically from a **DXF** file (closed rectangles), pasted as a list, or typed. A PDF or photo can be attached. The fold/return on each side and the saw cut are added. The system then:
+- **Projects & Cutting**: per project, record the panel sheets ordered (e.g. 100 × ACP 1250 × 3560 mm, optionally taken out of stock). For each drawing, the panel sizes are read automatically from a **DXF** file (closed rectangles), pasted as a list, or typed. A PDF or photo can be attached. The fold/return on each side and the saw cut are added. The system then:
   - works out a guillotine cutting plan, using earlier offcuts first, then new sheets;
   - shows sheets ordered / used / left and the usable offcut balance across the whole project;
   - shows a cutting plan picture for each drawing;
@@ -294,7 +297,7 @@ Turned on per company by the admin in **Company Setup → Membership → Stock: 
 
 ## Functions brought over from the FACADE RESOURCES ledger (branch — not live yet)
 
-- **Debit notes** (Sales → Debit Note): add to an invoice; raise sales, SST and what the customer owes.
+- **Debit notes** (Sales → Debit Notes): add to an invoice; raise sales, SST and what the customer owes.
 - **Delivery orders** (Sales → Delivery Order): goods out before the invoice; PDF with signature lines; *Make invoice* marks the DO Invoiced.
 - **Cancel invoice**: keeps the number, shows *Cancelled* with the reason; amount drops out of sales, SST and debtors; *Undo cancel* restores it.
 - **Contra**: offsets a customer invoice against a supplier invoice; both balances go down, no money moves.
@@ -303,5 +306,5 @@ Turned on per company by the admin in **Company Setup → Membership → Stock: 
 - **Annual leave (FACADE only)**: the full year's days from the start date — no wait for confirmation; only the joining year is pro-rated (as in its old ledger).
 - **Petty cash** (Purchases → Petty Cash): top-ups / returns to bank, running balance, cash spent by category.
 - **Attendance & OT** (Staff → Attendance & OT): paste thumbprint lines, OT rules, OT pay estimate (×1.5 / ×2 / ×3), *Put OT pay into payroll*. FACADE only: 08:30–17:30, Sat 13:00, lunch 12–13, 30-min minimum and rounding (morning and evening separately), early arrival counts, Sunday rest day, OT month 16th–15th, its 2026 public holidays.
-- **Profit by customer** and **Data check** (Reports): the old ledger's weekly checks (no cost, losses, high margin, overpaid, unpaid > 180 days, duplicates, number gaps, transport, documents, claims, staff details, open DOs).
+- **Profit by customer** and **Data Check** (Reports): the old ledger's weekly checks (no cost, losses, high margin, overpaid, unpaid > 180 days, duplicates, number gaps, transport, documents, claims, staff details, open DOs).
 - Extra fields: customer code / area / salesperson; supplier contact and bank; purchase account code and foreign currency; staff leave scale A / B; company expense categories (FACADE's petty-cash categories); accommodation claim limit RM 150 a night (FACADE).
