@@ -60,7 +60,7 @@ a{color:inherit}.lk{background:none;border:0;padding:0;cursor:pointer;text-align
 </style>
 <header class="top" id="top" hidden>
  <div class="row1">
-  <div class="brand"><img src="gl-icon.png" alt="OMNIME Technologies logo" width="36" height="36" style="display:block"><span id="bname">OMNIME ACCOUNTING</span></div>
+  <div class="brand"><img src="gl-icon.png?v=2" alt="OMNIME Technologies logo" width="36" height="36" style="display:block"><span id="bname">OMNIME ACCOUNTING</span></div>
   <div class="ctl"><select id="co" aria-label="Company"></select></div>
   <div class="ctl"><label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label></div>
   <span id="st"></span><span class="ctl" id="who"></span>
@@ -183,7 +183,7 @@ a.wabtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;b
 .authc .af label{font-size:13px;font-weight:600;color:#2a2f35}
 .authc .arow{display:flex;justify-content:space-between;align-items:baseline}
 .authc input{background:#fff;color:#111214;border:1px solid #d3d7dc;border-radius:10px;min-height:48px;padding:12px 14px;transition:border-color .15s,box-shadow .15s}
-.authc input:focus{outline:none;border-color:#0a6cc2;box-shadow:0 0 0 3px rgba(0,102,179,.18)}
+.authc input:focus{outline:none;border-color:#7C3AED;box-shadow:0 0 0 3px rgba(0,102,179,.18)}
 .authc .apw{position:relative}.authc .apw input{padding-right:70px}
 .aeye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#5b6168;font-size:13px;font-weight:600;cursor:pointer;padding:8px 10px;border-radius:8px;min-height:36px}
 .aeye:hover{background:#f0f1f3}
@@ -205,7 +205,7 @@ body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=
 </style>
 <div class="authw" id="auth" hidden>
  <aside class="abrand">
-  <img src="gl-logo.png" alt="OMNIME Technologies Sdn Bhd" width="640" height="227">
+  <img src="gl-logo.png?v=2" alt="OMNIME Technologies Sdn Bhd" width="640" height="227">
   <div>
    <h2>Your books, <em>always up to date.</em></h2>
    <ul>
@@ -481,7 +481,7 @@ const planName=c=>{const p=PLANS.find(x=>x[0]===planOf(c));return p?p[1]:'Not se
 const locked=k=>!BOSS()&&planOf(co)==='bronze'&&BIZV.includes(k);
 const upLink=()=>'https://wa.me/'+WA_NUM+'?text='+encodeURIComponent('Hi OMNIME Technologies, I would like to upgrade '+co+' to Silver (or higher). Thank you!');
 function upView(k){return head((VIEWS.find(v=>v[0]===k)||[k,k])[1],'',false)+`<div class="card" style="max-width:620px;border-left:4px solid var(--acc)"><h2 style="margin-top:0">🔒 Part of Silver and above</h2><p class="mute">${esc(co)} is a <b>${esc(planName(co))}</b> member. Upgrade to Silver (RM 89 / month) or higher to unlock:</p><ul style="margin:6px 0 12px 18px;line-height:1.8">${BIZV.map(x=>`<li>${esc(BIZN[x])}</li>`).join('')}<li>Up to 5 users</li></ul><a class="wabtn" href="${upLink()}" target="_blank" rel="noopener">${WA_ICON} Ask us to upgrade on WhatsApp</a><p class="note">Your records stay as they are. Once upgraded, these pages open straight away.</p></div>`}
-function tierApply(){const p=planOf(co),t=TIER[p],b=document.body;Object.keys(TIER).forEach(k=>b.classList.toggle('tier-'+k,k===p));b.style.setProperty('--acc',t?t.acc:'light-dark(#7C3AED,#8B5CF6)');b.style.setProperty('--tierhi',t?t.hi:'#0a6cc2');const top=$('#top');if(top)top.style.background=t?t.top:'';
+function tierApply(){const p=planOf(co),t=TIER[p],b=document.body;Object.keys(TIER).forEach(k=>b.classList.toggle('tier-'+k,k===p));b.style.setProperty('--acc',t?t.acc:'light-dark(#7C3AED,#8B5CF6)');b.style.setProperty('--tierhi',t?t.hi:'#7C3AED');const top=$('#top');if(top)top.style.background=t?t.top:'';
  let bd=$('#tierb');if(!bd){bd=document.createElement('span');bd.id='tierb';const bn=$('#bname');bn&&bn.after(bd)}bd.innerHTML=t?`${t.ic} <b>${esc(planName(co).toUpperCase())}</b>`:'';bd.hidden=!t;
  if(t&&!BOSS()&&!SUSP&&META_OK){const k='gl.tierhi.'+co;if(ls.get(k)!==today()){ls.set(k,today());tierHello(p)}}}
 function tierHello(p){const t=TIER[p];if(!t||F)return;const h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';F={t:'confirm',fn:null};
@@ -971,7 +971,7 @@ V.dashboard=()=>{if(isClerk())return clerkDash();const p=plCalc(from,to),b=bsCal
   </div></div>`:''}
  <div class="card attn" style="margin-bottom:14px"><b>Needs attention (${al.length})</b>${al.length?al.slice(0,30).map(a=>`<div class="alert"><i class="${a[0]}"></i><div>${go(a[2],a[3],a[1])}</div></div>`).join(''):'<p class="mute">✓ All clear — nothing needs your attention.</p>'}${al.length>6?`<button type="button" class="btn s" data-a="attnall" style="margin-top:8px">Show all ${Math.min(al.length,30)}</button>`:''}${al.length>30?`<p class="note">+ ${al.length-30} more</p>`:''}</div>
  ${taxCard()}
- <div class="card"><b>Last 12 months — sales vs all costs</b> <span class="mute" style="font-size:13px;white-space:nowrap"><span style="color:currentColor;opacity:.85">■</span> sales <span style="color:#0a6cc2">■</span> costs</span><div class="fig" id="chart"><svg></svg></div></div>
+ <div class="card"><b>Last 12 months — sales vs all costs</b> <span class="mute" style="font-size:13px;white-space:nowrap"><span style="color:currentColor;opacity:.85">■</span> sales <span style="color:#7C3AED">■</span> costs</span><div class="fig" id="chart"><svg></svg></div></div>
  <div class="card" style="margin-top:14px" id="revcard" ${sample?'':'hidden'}><b>AI review</b><div id="review" class="mute" style="margin-top:6px">Press “AI review” for a plain-language read of this period: profit, cash, who to chase and what looks wrong.</div></div>
  `};
 // Newest document number first (PV-26-0004, PV-26-0003, …); records without a number go by date.
@@ -1664,7 +1664,7 @@ async function pendTick(){const prev=PEND_SEEN;await pendLoad();if(!PEND)return;
  const fresh=prev?PEND.filter(x=>!prev.has(x.id)):[];
  let msg='';if(!prev&&PEND.length){const cs=[...new Set(PEND.map(x=>x.co))];msg=`${PEND.length} leave application${PEND.length>1?'s':''} waiting for your approval (${cs.map(c=>c+': '+PEND.filter(x=>x.co===c).length).join(', ')})`}
  else if(fresh.length)msg=fresh.length===1?`New leave application: ${fresh[0].staff} (${fresh[0].co}) — ${fresh[0].type} ${fmD(fresh[0].from)}, ${fresh[0].days} day${num(fresh[0].days)===1?'':'s'}`:`${fresh.length} new leave applications waiting for approval`;
- if(msg){toast(msg);if(fresh.length&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Leave waiting for approval',{body:msg,icon:'gl-icon.png',tag:'lv-'+fresh[0].id})}catch(e){}}}
+ if(msg){toast(msg);if(fresh.length&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Leave waiting for approval',{body:msg,icon:'gl-icon.png?v=2',tag:'lv-'+fresh[0].id})}catch(e){}}}
  if(!prev||fresh.length||prev.size!==ids.size)render()}
 setInterval(pendTick,120000);
 {const _put=put,_del=del;
@@ -1679,7 +1679,7 @@ async function remTick(){if(!BOSS()||!inApp||!sb||!navigator.onLine)return;const
  const slot=[...REM_SLOTS].reverse().find(h=>now.getHours()>=h);if(!slot)return;const key='acc.rem.'+today()+'.'+slot;if(ls.get(key,0))return;ls.set(key,1);
  try{await actLoad()}catch(e){return}const since=remSince(slot),late=ACT.rows.filter(r=>stale(r,since));if(view==='activity')render();if(!late.length)return;
  const when=slot===8?'since yesterday':slot===13?'this morning':'today';const msg=`${late.length} compan${late.length>1?'ies have':'y has'} no transactions ${when}: ${late.map(r=>r.name).join(', ')}`;
- toast(msg);if('Notification' in window&&Notification.permission==='granted'){try{new Notification('OMNIME ACCOUNTING reminder',{body:msg,icon:'gl-icon.png',tag:key})}catch(e){}}}
+ toast(msg);if('Notification' in window&&Notification.permission==='granted'){try{new Notification('OMNIME ACCOUNTING reminder',{body:msg,icon:'gl-icon.png?v=2',tag:key})}catch(e){}}}
 setInterval(remTick,60000);
 V.admin=()=>head('Clients & Log-ins','',false)+'<p class="mute" style="margin-top:-8px">🔒 Admin only — your clients never see this page.</p>'+adminPanel();
 let ADMT='co',ADMI=null;
@@ -2108,7 +2108,7 @@ function chart(){const box=$('#chart');if(!box)return;const s=box.querySelector(
  const data=ms.map(m=>{const f=m+'-01',l=iso(new Date(+m.slice(0,4),+m.slice(5),0));const p=plCalc(f,l);return {m,s:p.revT,c:p.revT-p.net}});
  const draw=()=>{if(data.every(d=>!d.s&&!d.c)){box.innerHTML=`<div class="mute" style="padding:40px 10px;text-align:center">No sales or costs in the last 12 months yet.${canKey()&&!isClerk()?'<br><button class="btn p" data-a="new" data-t="sale" style="margin-top:10px">+ Create your first invoice</button>':''}</div>`;return}const W=s.clientWidth,H=s.clientHeight;if(!W)return;const top=Math.max(1,...data.map(d=>Math.max(d.s,d.c))),st=10**Math.floor(Math.log10(top)),mx=[1,1.2,1.5,2,2.5,3,4,5,6,8,10].map(x=>x*st).find(x=>x>=top);const ax=v=>v>=1e6?(+(v/1e6).toFixed(2))+'m':(+(v/1e3).toFixed(1))+'k';const pl=W<520?8:52,pb=26,cw=(W-pl-8)/12,bw=Math.max(3,cw*0.32);
   let g='';[0,0.5,1].forEach(t=>{const y=H-pb-(H-pb-14)*t;g+=`<line x1="${pl}" x2="${W-8}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".15"/>`;if(W>=520)g+=`<text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${ax(mx*t)}</text>`});
-  data.forEach((d,i)=>{const x=pl+i*cw+cw/2,hs=(H-pb-14)*d.s/mx,hc=(H-pb-14)*d.c/mx;g+=`<rect x="${x-bw-1}" y="${H-pb-hs}" width="${bw}" height="${hs}" fill="currentColor" opacity=".85"><title>${d.m} sales ${RM(d.s)}</title></rect><rect x="${x+1}" y="${H-pb-hc}" width="${bw}" height="${hc}" fill="#0a6cc2"><title>${d.m} costs ${RM(d.c)}</title></rect>`;if(W>=520||i%2===0)g+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+d.m.slice(5)-1]}</text>`});
+  data.forEach((d,i)=>{const x=pl+i*cw+cw/2,hs=(H-pb-14)*d.s/mx,hc=(H-pb-14)*d.c/mx;g+=`<rect x="${x-bw-1}" y="${H-pb-hs}" width="${bw}" height="${hs}" fill="currentColor" opacity=".85"><title>${d.m} sales ${RM(d.s)}</title></rect><rect x="${x+1}" y="${H-pb-hc}" width="${bw}" height="${hc}" fill="#7C3AED"><title>${d.m} costs ${RM(d.c)}</title></rect>`;if(W>=520||i%2===0)g+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+d.m.slice(5)-1]}</text>`});
   s.innerHTML=g};
  if(ro)ro.disconnect();ro=new ResizeObserver(draw);ro.observe(s);draw()}
 
@@ -2143,7 +2143,7 @@ async function mk(fname,title,meta,build){if(!perm('pdf')&&!(MKOUT&&MKOUT.allow)
  if(MKOUT){MKOUT.name=fn(fname)+'.pdf';MKOUT.blob=out;return}
  await saveFile(fn(fname)+'.pdf',out)}
 const AT=(d,o)=>{d.autoTable(Object.assign({theme:'grid',styles:{fontSize:8.5,cellPadding:1.8,lineColor:[210,212,216]},headStyles:{fillColor:[20,21,23],textColor:255,fontStyle:'bold'},margin:{left:14,right:14,bottom:26}},o));return d.lastAutoTable.finalY};
-let LOGO=null,MKSIGN=false;const fmtStamp=t=>{const z=v=>String(v).padStart(2,"0");return t.getFullYear()+"-"+z(t.getMonth()+1)+"-"+z(t.getDate())+" "+z(t.getHours())+":"+z(t.getMinutes())};fetch('gl-logo-print.png').then(r=>r.ok?r.blob():Promise.reject()).then(b=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b)})).then(u=>LOGO=u).catch(()=>{});
+let LOGO=null,MKSIGN=false;const fmtStamp=t=>{const z=v=>String(v).padStart(2,"0");return t.getFullYear()+"-"+z(t.getMonth()+1)+"-"+z(t.getDate())+" "+z(t.getHours())+":"+z(t.getMinutes())};fetch('gl-logo-print.png?v=2').then(r=>r.ok?r.blob():Promise.reject()).then(b=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b)})).then(u=>LOGO=u).catch(()=>{});
 const totals=(d,y,pairs)=>{pairs.forEach(([k,v,b])=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(b?10.5:9);d.text(k,150,y,{align:'right'});d.text(v,196,y,{align:'right'});y+=b?6:5});d.setFont('helvetica','normal');return y};
 const block=(d,y,label,lines)=>{d.setFontSize(8);d.setTextColor(110);d.text(label,14,y);d.setTextColor(0);d.setFontSize(10);d.setFont('helvetica','bold');d.text(String(lines[0]||''),14,y+5);d.setFont('helvetica','normal');d.setFontSize(9);let yy=y+10;lines.slice(1).filter(Boolean).forEach(l=>d.splitTextToSize(String(l),110).forEach(x=>{d.text(x,14,yy);yy+=4.3}));return yy+2};
 const itemsBody=it=>(it||[]).map((i,k)=>[k+1,i.desc||'',i.cat||'',String(i.qty)+(i.unit?' '+i.unit:''),fm(num(i.price)),fm(num(i.qty)*num(i.price))]);
