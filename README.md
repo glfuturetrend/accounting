@@ -35,6 +35,12 @@ Run these in Supabase → **SQL Editor**, in this order. Each one is safe to run
 
 Also check in Supabase → Authentication → Email that **Confirm email** is on.
 
+## Finding your way
+
+- **Find a page**: type in the box at the top of the menu (e.g. "leave", "invoice"); Enter opens the first match, Esc clears it.
+- **Forms**: Save and Cancel stay at the bottom of every form while you scroll. Fields most people don't need (job costing, e-Invoice IDs, Drive links, customer codes, staff leave overrides…) sit under **More details**, which opens by itself when one of them is filled in.
+- The browser tab shows the page and company you are on.
+
 ## Opening balances
 
 When a company starts using the system, open the **Opening Balance** page (menu) and enter:
