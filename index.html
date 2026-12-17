@@ -85,6 +85,9 @@ h2{font-size:19px;margin:26px 0 10px;font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
 .sentb{display:inline-flex;flex-direction:column;align-items:flex-start;border:1.5px solid var(--line);background:var(--card);color:inherit;border-radius:8px;padding:3px 8px;margin:2px;font-size:13px;cursor:pointer;white-space:nowrap;line-height:1.25}.sentb.on{border-color:#1a7f37;color:#1a7f37;background:rgba(26,127,55,.08);font-weight:600}.sentb small{font-weight:400;font-size:11px;opacity:.8}
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+@media(min-width:1100px){.kp{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1700px){.kp{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.attn .alert:nth-child(n+7){display:none}.attn.all .alert{display:flex}
 .kp .card{padding:14px 16px;container-type:inline-size;min-width:0}.kp small{display:block;color:var(--mute);font-size:13px}.kp strong{display:block;font-size:clamp(18px,1.8vw,24px);font-size:clamp(13px,10.5cqi,24px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kp em{font-style:normal;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -903,18 +906,16 @@ V.dashboard=()=>{if(isClerk())return clerkDash();const p=plCalc(from,to),b=bsCal
   <div class="card"><small>Customers owe us</small><strong>${go('ar','',RM(arT))}</strong><em class="${arOver?'r':'mute'}">${RM(arOver)} overdue</em></div>
   <div class="card"><small>We owe suppliers</small><strong>${go('ap','',RM(apT))}</strong><em class="mute">${ap.length} suppliers</em></div>
  </div>
- <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><b>Net margin</b><span class="mute">${from} to ${to}</span></div>
+ ${p.revT&&nm>=-0.2&&nm<=0.4?`<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><b>Net margin</b><span class="mute">${from} to ${to}</span></div>
   <div style="position:relative;height:64px;margin-top:10px">
    <div style="position:absolute;left:0;right:0;top:26px;height:2px;background:var(--ink)"></div>
    ${[-20,-10,0,10,20,30,40].map((v,i)=>`<div style="position:absolute;left:${i/6*100}%;top:${v===0?16:20}px;height:${v===0?22:14}px;width:1px;background:var(--ink)"></div><div style="position:absolute;left:${i/6*100}%;top:42px;transform:translateX(-${i===0?0:i===6?100:50}%);font-size:12px" class="mute">${v}%</div>`).join('')}
    <div style="position:absolute;left:${lp}%;top:0;transform:translateX(-50%);text-align:center"><div style="font-weight:700;font-size:13px;color:var(--acc);white-space:nowrap;transform:translateY(-4px)">${pct(nm)}</div></div>
    <div style="position:absolute;left:${pos}%;top:14px;width:3px;height:26px;background:var(--acc);transform:translateX(-50%);border-radius:2px"></div>
-  </div></div>
+  </div></div>`:''}
+ <div class="card attn" style="margin-bottom:14px"><b>Needs attention (${al.length})</b>${al.length?al.slice(0,30).map(a=>`<div class="alert"><i class="${a[0]}"></i><div>${go(a[2],a[3],a[1])}</div></div>`).join(''):'<p class="mute">✓ All clear — nothing needs your attention.</p>'}${al.length>6?`<button type="button" class="btn s" data-a="attnall" style="margin-top:8px">Show all ${Math.min(al.length,30)}</button>`:''}${al.length>30?`<p class="note">+ ${al.length-30} more</p>`:''}</div>
  ${taxCard()}
- <div class="g2" style="align-items:start">
-  <div class="card"><b>Last 12 months — sales vs all costs</b> <span class="mute" style="font-size:13px;white-space:nowrap"><span style="color:currentColor;opacity:.85">■</span> sales <span style="color:#ff4f00">■</span> costs</span><div class="fig" id="chart"><svg></svg></div></div>
-  <div class="card"><b>Needs attention (${al.length})</b>${al.length?al.slice(0,14).map(a=>`<div class="alert"><i class="${a[0]}"></i><div>${go(a[2],a[3],a[1])}</div></div>`).join(''):'<p class="mute">All clear.</p>'}${al.length>14?`<p class="note">+ ${al.length-14} more</p>`:''}</div>
- </div>
+ <div class="card"><b>Last 12 months — sales vs all costs</b> <span class="mute" style="font-size:13px;white-space:nowrap"><span style="color:currentColor;opacity:.85">■</span> sales <span style="color:#ff4f00">■</span> costs</span><div class="fig" id="chart"><svg></svg></div></div>
  <div class="card" style="margin-top:14px" id="revcard" ${sample?'':'hidden'}><b>AI review</b><div id="review" class="mute" style="margin-top:6px">Press “AI review” for a plain-language read of this period: profit, cash, who to chase and what looks wrong.</div></div>
  ${R.filter(r=>r.co===co&&r.t!=='set').length?'':`<div class="card" style="margin-top:14px"><b>Empty company.</b> Start with an AI sentence above, press + New in any module, or <button class="lk" data-a="demo">load sample transactions</button> to see how everything links.</div>`}`};
 // Newest document number first (PV-26-0004, PV-26-0003, …); records without a number go by date.
@@ -2580,6 +2581,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   else{const em=(($('#remem')||{}).value||'').trim();if(!/@/.test(em))return toast('Enter the customer’s email');location.href='mailto:'+encodeURIComponent(em).replace(/%40/g,'@')+'?subject='+encodeURIComponent('Payment reminder — '+co)+'&body='+encodeURIComponent(tx);closeM()}}
  else if(a==='ltrapp')ltrPdf('app');else if(a==='ltrcon')ltrPdf('con');else if(a==='ltrsave'){const st=byId(LTRS);if(st)ltrSave(st,ltrRead())}
  else if(a==='dellogo'){if(!confirm('Remove the logo? PDFs will use the simple text letterhead.'))return;try{await saveLogo('');toast('Logo removed');render()}catch(x){toast(x.message)}}
+ else if(a==='attnall'){const c=b.closest('.attn');if(c){c.classList.add('all');b.remove()}}
  else if(a==='cladd'){$('#clrows').insertAdjacentHTML('beforeend',clRow({}));const r=$('#clrows').lastElementChild;if(r)r.querySelector('[name=cn]').focus()}
  else if(a==='clrm'){const r=b.closest('.clrow');if(r)r.remove()}
  else if(a==='saveclp'){const seen=new Set(),types=[];document.querySelectorAll('#clrows .clrow').forEach(r=>{const n=r.querySelector('[name=cn]').value.trim().replace(/\s+/g,' ');if(!n||seen.has(n.toLowerCase()))return;seen.add(n.toLowerCase());const a=Math.max(0,num(r.querySelector('[name=ca]').value));const k=a?r.querySelector('[name=ck]').value:'none';types.push({n,k:CLKIND[k]?k:'none',a:k==='none'?0:a})});
