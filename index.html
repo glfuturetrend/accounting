@@ -1600,7 +1600,7 @@ V.setup=()=>{const s=sets(),y=to.slice(0,4),bk=BKS();
  <div class="f full"><button class="btn p" type="button" data-a="savebk">Save booking settings</button></div></form></div>`}
  <div class="card" style="margin-top:14px"><b>Staff, customers &amp; suppliers</b> now have their own pages: ${go('customers','','Customers')} (under Sales) and ${go('suppliers','','Suppliers')} (under Purchases &amp; expenses). <b>Staff</b> is under Staff &amp; payroll: ${go('staff','','Staff')}.</div>
  ${BOSS()?`<div class="card" style="margin-top:14px;border-left:4px solid var(--acc)"><b>Clients, log-ins, membership tiers and stock switches</b> have moved to their own tab: ${go('admin','','🔒 Clients & Log-ins')}</div>`:''}
- <h2>Data</h2><div class="card acts"><button class="btn" data-a="demo">Load sample transactions</button><button class="btn" data-a="democlr">Remove sample transactions</button><button class="btn" data-a="backup">Download this company’s backup (.json)</button>${!BOSS()?'':'<label class="btn" style="display:inline-flex;align-items:center">Import backup (.json)<input type="file" id="imp" accept=".json,application/json" hidden></label>'}<span class="note">${mode==='db'?'Records save to the cloud and update live for everyone you share this with.':'Records are saved in this browser only right now.'}</span></div>`};
+ <h2>Data</h2><div class="card acts"><button class="btn" data-a="demo">Load sample transactions</button><button class="btn" data-a="democlr">Remove sample transactions</button><button class="btn p" data-a="exportall">⬇ Download all my data (Excel / CSV)</button><button class="btn" data-a="backup">Download this company’s backup (.json)</button>${!BOSS()?'':'<label class="btn" style="display:inline-flex;align-items:center">Import backup (.json)<input type="file" id="imp" accept=".json,application/json" hidden></label>'}<span class="note">${mode==='db'?'Records save to the cloud and update live for everyone you share this with.':'Records are saved in this browser only right now.'}</span></div>`};
 
 /* ---------- company activity (admin) ----------
  When did each company last add or change a transaction? Reminders at 8am, 1pm and 5pm (Mon–Sat)
@@ -2115,6 +2115,27 @@ function chart(){const box=$('#chart');if(!box)return;const s=box.querySelector(
  if(ro)ro.disconnect();ro=new ResizeObserver(draw);ro.observe(s);draw()}
 
 /* ---------- PDF ---------- */
+/* ---------- Download all my data: one .zip with a CSV per record type (opens in Excel) + a full JSON backup ---------- */
+const XNAMES={sale:'Sales invoices',quo:'Quotations',cn:'Credit notes',pur:'Supplier bills',exp:'Expenses',loan:'Director loans',stat:'EPF SOCSO EIS PCB payments',pay:'Payroll',claim:'Staff claims',leave:'Leave',appt:'Appointments',mem:'Members',cust:'Customers',sup:'Suppliers',staff:'Staff',set:'Company settings',cp204:'CP204 tax',idate:'Important dates'};
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zipBlob(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+ for(const f of files){const nm=enc.encode(f.name),dat=typeof f.data==='string'?enc.encode(f.data):f.data,c=crc32(dat);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,c,true);h.setUint32(18,dat.length,true);h.setUint32(22,dat.length,true);h.setUint16(26,nm.length,true);
+  const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(12,dt,true);ch.setUint16(14,dd,true);ch.setUint32(16,c,true);ch.setUint32(20,dat.length,true);ch.setUint32(24,dat.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+  parts.push(h.buffer,nm,dat);cen.push(ch.buffer,nm);off+=30+nm.length+dat.length}
+ const csz=cen.reduce((t,x)=>t+(x.byteLength??x.length),0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csz,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,e.buffer],{type:'application/zip'})}
+const xCell=v=>csvCell(v!=null&&typeof v==='object'?JSON.stringify(v):v);
+function exportAll(){if(SUSP)return toast('Your account is paused — downloads are turned off until it is settled');
+ const mine=R.filter(x=>x.co===co);if(!mine.length)return toast('No records in this company yet');
+ const by={};mine.forEach(r=>(by[r.t]=by[r.t]||[]).push(r));const files=[];
+ Object.keys(by).sort().forEach(t=>{const rows=by[t],cols=[...new Set(['id',...rows.flatMap(r=>Object.keys(r).filter(k=>!['co','t'].includes(k)))])];
+  const csv='\uFEFF'+[cols.map(xCell).join(','),...rows.map(r=>cols.map(c=>xCell(r[c])).join(','))].join('\r\n');
+  files.push({name:(XNAMES[t]||t).replace(/[^\w ]/g,'')+'.csv',data:csv})});
+ files.push({name:'Full backup (for re-import).json',data:JSON.stringify(mine,null,1)});
+ files.push({name:'README.txt',data:'OMNIME ACCOUNTING data export\r\nCompany: '+co+'\r\nExported: '+new Date().toLocaleString('en-MY')+'\r\nRecords: '+mine.length+'\r\n\r\nEach .csv file opens in Excel or Google Sheets (one file per record type).\r\n"Full backup (for re-import).json" can be imported back into OMNIME ACCOUNTING.\r\n'});
+ saveFile(fn(co)+' all data '+today()+'.zip',zipBlob(files));toast('Downloaded '+mine.length+' records ('+Object.keys(by).length+' types)')}
 async function saveFile(name,data){try{const blob=data instanceof Blob?data:new Blob([data],{type:'application/json'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Downloaded '+name)}catch(e){toast('Could not download file')}}
 const fn=s=>String(s||'').replace(/[^\w\- .]+/g,' ').replace(/\s+/g,' ').trim();
 let MKOUT=null,MKATT=null;
@@ -2668,6 +2689,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='delco'){const c=COMP[+b.dataset.i];if(c)confirmBox(`Delete ${c.name} and ALL its records? This cannot be undone.`,async()=>{const {error}=await sb.from('companies').delete().eq('name',c.name);if(error)return toast('Could not delete: '+error.message);R=R.filter(x=>x.co!==c.name);toast('Company deleted');await refreshMeta()})}
  else if(a==='addacc'){const i=b.dataset.i,c=COMP[+i],em=($('#ae'+i).value||'').trim().toLowerCase();if(!c||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Enter a valid email');{const mx=PLAN_USERS[planOf(c.name)],n=ACC.filter(x=>x.company===c.name&&x.email!==em).length;if(mx&&n>=mx&&!confirm(c.name+' is on '+planName(c.name)+' ('+mx+' users) and already has '+n+'. Add this user anyway?'))return}const {error}=await sb.from('company_access').upsert({email:em,company:c.name,role:$('#ar'+i).value});if(error)return toast('Could not add: '+roleErr(error));toast(em+' can now sign in to '+c.name);await refreshMeta();if(view==='admin'&&ADMI!=null&&$('#modal').hidden===false)admBox(ADMI)}
  else if(a==='delacc'){const em=b.dataset.e,c=b.dataset.c;confirmBox(`Remove ${em}'s access to ${c}?`,async()=>{const {error}=await sb.from('company_access').delete().eq('email',em).eq('company',c);if(error)return toast('Could not remove: '+error.message);await refreshMeta();if(view==='admin'&&ADMI!=null)admBox(ADMI)})}
+ else if(a==='exportall')exportAll();
  else if(a==='backup')saveFile(fn(co)+' backup '+today()+'.json',JSON.stringify(R.filter(x=>x.co===co),null,1));
 });
 $('#mf').addEventListener('submit',e=>{e.preventDefault();if(F&&DEF[F.t])saveForm()});
