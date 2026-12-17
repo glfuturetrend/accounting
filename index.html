@@ -315,7 +315,7 @@ let from=new Date().getFullYear()+'-01-01',to=today();
 /* ---------- store (Supabase) ---------- */
 const CFG=window.GL_CONFIG||{};
 const sb=(window.supabase&&CFG.supabaseUrl&&CFG.supabaseAnonKey&&!/YOUR-/.test(CFG.supabaseUrl+CFG.supabaseAnonKey))?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey):null;
-let ME=null,chan=null,COMP=[],ACC=[],SUS=[],DEMOS=[],ADMIN=false,DEMO=false,inApp=false,SUSP=false;
+let TRIALS=[],ME=null,chan=null,COMP=[],ACC=[],SUS=[],DEMOS=[],ADMIN=false,DEMO=false,inApp=false,SUSP=false;
 // BOSS = sees the admin screens: real admins, and demo accounts (inside their own sandbox; the database limits what they reach).
 const BOSS=()=>ADMIN||DEMO;let META_OK=false;
 function setStatus(m){const e=$('#st');e.textContent=m||'';e.dataset.ok=m==='Saved to cloud'?'1':''}
@@ -333,12 +333,28 @@ async function loadMeta(){
  const dm=await sb.from('demos').select('email');DEMOS=dm.error?[]:(dm.data||[]);DEMO=!ADMIN&&DEMOS.some(x=>String(x.email||'').toLowerCase()===myEmail());
  let {data:cs,error:ce}=await sb.from('companies').select('name,customer,appt,perms,demo_owner').order('name');if(ce&&/demo_owner/.test(ce.message||'')){({data:cs,error:ce}=await sb.from('companies').select('name,customer,appt,perms').order('name'))}if(ce&&/perms/.test(ce.message||'')){({data:cs,error:ce}=await sb.from('companies').select('name,customer,appt').order('name'))}if(ce&&/appt/.test(ce.message||'')){({data:cs,error:ce}=await sb.from('companies').select('name,customer').order('name'))}if(ce)throw ce;COMP=cs||[];
  const {data:ac}=await sb.from('company_access').select('email,company,role').order('company');ACC=ac||[];
- const {data:sp,error:se}=await sb.from('suspended').select('email,reason,since');SUS=se?[]:(sp||[]);META_OK=true}
+ const {data:sp,error:se}=await sb.from('suspended').select('email,reason,since');SUS=se?[]:(sp||[]);
+ {const {data:tr,error:te}=await sb.from('trials').select('email,company,started,ends,paid').order('ends');TRIALS=te?[]:(tr||[])}META_OK=true}
 const myEmail=()=>String(ME&&ME.email||'').toLowerCase();
 const SUS_OK=['go','close','suslang','signout','edit','hist','audit','attview','taskgo','pendgo','stkprj','stkprjx','stklay'],SUS_MSG={en:'view only. Chat with us on WhatsApp to restore it.',zh:'仅可查看。请通过 WhatsApp 联系我们恢复。',ms:'lihat sahaja. Hubungi kami di WhatsApp untuk memulihkannya.'};
 const isSus=em=>SUS.some(x=>String(x.email).toLowerCase()===String(em).toLowerCase());
+/* ---------- Free 14-day trial ---------- */
+const myTrial=()=>TRIALS.find(x=>String(x.email).toLowerCase()===myEmail());
+const trialLeft=t=>Math.ceil((new Date(t.ends)-Date.now())/864e5);
+const trialOver=()=>{const t=myTrial();return !!t&&!t.paid&&new Date(t.ends)<new Date()};
+const trialWA=msg=>'https://wa.me/'+WA_NUM+'?text='+encodeURIComponent(msg);
+function trialBanner(){const t=myTrial();if(!t||t.paid||ADMIN)return '';
+ if(trialOver())return `<div class="card susb" style="border-left:4px solid var(--bad);margin-bottom:12px"><b>Your 14-day free trial has ended</b><p class="mute" style="margin:4px 0 8px">Everything you keyed in is safe, but the account is view-only now. Subscribe to carry on where you left off.</p><a class="wabtn" href="${trialWA('Hi OMNIME, my free trial for '+t.company+' ('+myEmail()+') has ended. I would like to subscribe.')}" target="_blank" rel="noopener">${WA_ICON} Subscribe on WhatsApp</a></div>`;
+ const d=trialLeft(t);return `<div class="card" style="border-left:4px solid var(--acc);margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>Free trial · ${d} day${d===1?'':'s'} left</b> <span class="mute">(until ${fmD(String(t.ends).slice(0,10))}) — every Gold feature is switched on.</span></div><a class="btn p" href="${trialWA('Hi OMNIME, I am on the free trial for '+t.company+' ('+myEmail()+') and would like to subscribe.')}" target="_blank" rel="noopener" style="color:#fff;text-decoration:none;display:inline-flex;align-items:center">Subscribe now</a></div>`}
+function trialStartCard(){const used=!!myTrial();
+ if(used)return '';
+ return `<div class="card" style="max-width:560px"><h1 style="font-size:26px;margin-top:0">Start your free 14-day trial</h1><p class="mute">Every Gold feature: invoices, expenses, payroll with EPF / SOCSO / PCB, leave, claims, bank statement match and reports. No card needed.</p>
+ <label class="f"><span>Your company name</span><input id="trialco" placeholder="e.g. ABC TRADING SDN BHD" maxlength="80" autocomplete="organization"></label>
+ <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="trialdemo" checked> Fill it with sample transactions so I can see how it works (remove them any time)</label>
+ <button class="btn p" data-a="trialgo" style="min-width:220px">Start my free trial</button>
+ <p class="note">After 14 days the account becomes view-only until you subscribe. Your records stay safe.</p></div>`}
 async function loadAll(){setStatus('Loading…');await loadMeta();
- SUSP=!ADMIN&&isSus(myEmail());
+ SUSP=!ADMIN&&(isSus(myEmail())||trialOver());
  // Company settings for every company (small), then only the selected company's records.
  R=(await fetchRecs(q=>q.eq('t','set'))).map(fromRow);LOADED.clear();
  if(cos().length&&!cos().includes(co))co=cos()[0];
@@ -423,7 +439,7 @@ async function cnUnrefund(n){if(!n||n.t!=='cn'||n.settle!=='Refund paid to the c
 let AM='in';
 function setAM(m){AM=m;const f=$('#af');$('#atitle').textContent={in:'Sign in',up:'Create account',reset:'Reset password',newpw:'Choose a new password'}[m];
  $('#agot').textContent={in:'Sign in',up:'Create account',reset:'Send reset link',newpw:'Save new password'}[m];$('#aforgot').hidden=m!=='in';
- $('#alinks').innerHTML=m==='in'?'New here? <button type="button" class="lk" data-am="up">Create an account</button>':'<button type="button" class="lk" data-am="in">← Back to sign in</button>';
+ $('#alinks').innerHTML=m==='in'?'New here? <button type="button" class="lk" data-am="up">Start a free 14-day trial</button>':'<button type="button" class="lk" data-am="in">← Back to sign in</button>';
  $('#aem').hidden=m==='newpw';$('#apw').hidden=m==='reset';f.elements.pw.autocomplete=m==='in'?'current-password':'new-password';
  msg({in:'Welcome back. Sign in to your company’s books.',up:'Set up your login in under a minute. Once you’ve registered, we’ll link your account to your company.',reset:'We’ll email you a link to choose a new password.',newpw:'Enter a new password of at least 8 characters.'}[m])}
 function msg(t,err){const e=$('#amsg');e.textContent=t;e.classList.toggle('err',!!err)}
@@ -1685,6 +1701,8 @@ async function remTick(){if(!BOSS()||!inApp||!sb||!navigator.onLine)return;const
 setInterval(remTick,60000);
 V.admin=()=>head('Clients & Log-ins','',false)+'<p class="mute" style="margin-top:-8px">🔒 Admin only — your clients never see this page.</p>'+adminPanel();
 let ADMT='co',ADMI=null;
+function trialsAdmin(){if(!ADMIN||!TRIALS.length)return '';const rows=TRIALS.map(t=>({t,left:trialLeft(t)}));
+ return `<div class="card" style="margin-bottom:12px"><b>Free trials (${TRIALS.filter(x=>!x.paid).length} active or ended, ${TRIALS.filter(x=>x.paid).length} paid)</b>`+tbl([{h:'Company',v:r=>r.t.company,x:r=>`<b>${esc(r.t.company)}</b><br><small class="mute">${esc(r.t.email)}</small>`},{h:'Started',v:r=>String(r.t.started).slice(0,10),x:r=>fmD(String(r.t.started).slice(0,10))},{h:'Status',v:r=>r.left,x:r=>r.t.paid?'<span class="pill g">Paid</span>':r.left>0?`<span class="pill">${r.left} day${r.left===1?'':'s'} left</span>`:'<span class="pill r">Ended · view-only</span>'},{h:'',v:()=>'',x:r=>r.t.paid?'':`<button class="btn s p" data-a="trpaid" data-em="${esc(r.t.email)}">Mark as paid</button> <button class="btn s" data-a="trext" data-em="${esc(r.t.email)}">+7 days</button>`}],rows)+'<p class="note">Mark as paid when they subscribe: the account stays fully open. Set their membership with <b>Manage</b> below.</p></div>'}
 function adminPanel(){
  const rows=COMP.map((c,i)=>Object.assign({},c,{i}));
  const emails=[...new Set(ACC.map(a=>String(a.email).toLowerCase()))].sort().map(e=>({e,cos:ACC.filter(a=>String(a.email).toLowerCase()===e).map(a=>a.company+' ('+roleName(a.role)+')').join(', '),s:SUS.find(x=>String(x.email).toLowerCase()===e)}));
@@ -1702,7 +1720,7 @@ function adminPanel(){
    {h:'Not filled in',v:r=>r.m.map(x=>x[1]).join(', '),x:r=>r.m.length?`<small>${r.m.map(x=>esc(x[1])).join(', ')}</small>`:'<span class="mute">—</span>'},
    {h:'',v:()=>'',x:r=>r.m.length?`<button class="btn s" data-a="cdfix" data-co="${esc(r.name)}">Fill in</button>`:''}],ms,{empty:'No companies yet.'})}
  if(ADMT==='demo'&&ADMIN)return demoNote+bar+demoTbl;
- return demoNote+bar+`<div class="card" style="margin-bottom:10px"><div class="fg"><label class="f"><span>New company name</span><input id="nco" placeholder="ABC TRADING SDN BHD"></label><label class="f"><span>Customer (who owns it)</span><input id="ncu" placeholder="e.g. Mr Tan / Customer A"></label><div class="f" style="align-self:end"><button class="btn p" data-a="addco">Add company</button></div></div></div>`
+ return demoNote+bar+trialsAdmin()+`<div class="card" style="margin-bottom:10px"><div class="fg"><label class="f"><span>New company name</span><input id="nco" placeholder="ABC TRADING SDN BHD"></label><label class="f"><span>Customer (who owns it)</span><input id="ncu" placeholder="e.g. Mr Tan / Customer A"></label><div class="f" style="align-self:end"><button class="btn p" data-a="addco">Add company</button></div></div></div>`
  +tbl([{h:'Company',v:r=>r.name,x:r=>`<b>${esc(r.name)}</b>${r.customer?`<br><small class="mute">${esc(r.customer)}</small>`:''}${r.demo_owner&&ADMIN?`<br><span class="pill">demo · ${esc(r.demo_owner)}</span>`:''}`},
   {h:'Membership',v:r=>planName(r.name),x:r=>{const p=planOf(r.name);return p?`${TIER[p].ic} ${esc(planName(r.name))}`:'<span class="mute">Not set</span>'}},
   {h:'Log-ins',v:r=>ACC.filter(a=>a.company===r.name).length,x:r=>{const l=ACC.filter(a=>a.company===r.name),mx=PLAN_USERS[planOf(r.name)];return `<b class="${mx&&l.length>mx?'r':''}">${l.length}${mx?' / '+mx:''}</b>${l.length?'<br><small class="mute">'+l.map(a=>esc(a.email)).join('<br>')+'</small>':''}`}},
@@ -2128,6 +2146,18 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='bkpay'&&(mt.k==='sale'||mt.k==='pur')){const r=byId(mt.id);if(!r)return;b.disabled=true;
   try{await put(Object.assign({},r,{pays:[...(r.pays||[]),{d:x.d,a:r2(Math.abs(x.a)),m:'Bank transfer',r:'Bank: '+x.desc.slice(0,60)}]}));toast('Payment of RM '+fm(Math.abs(x.a))+' recorded on '+(r.no||'the invoice'));render()}catch(err){b.disabled=false;toast('Could not save: '+(err&&err.message||err))}}
  else if(a==='bkexp'&&x.a<0)openForm('exp',{date:x.d,invDate:x.d,amt:r2(-x.a),desc:x.desc.slice(0,120),method:'Bank transfer'})});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='trialgo'){const n=($('#trialco')||{}).value||'',wantDemo=($('#trialdemo')||{}).checked;if(n.trim().length<3)return toast('Please type your company name');
+  b.disabled=true;b.textContent='Setting up your company…';
+  const {data,error}=await sb.rpc('gl_start_trial',{cname:n});
+  if(error){b.disabled=false;b.textContent='Start my free trial';return toast(String(error.message||error).replace(/^.*?:\s*/,''))}
+  co=data.company;ls.set('acc.co',co);await loadAll();
+  if(wantDemo){try{await demo()}catch(x){}}
+  toast('Welcome! Your 14-day free trial has started')}
+ else if((a==='trpaid'||a==='trext')&&ADMIN){const em=b.dataset.em;const t=TRIALS.find(x=>x.email===em);if(!t)return;
+  const upd=a==='trpaid'?{paid:true}:{ends:new Date(Math.max(Date.now(),new Date(t.ends))+7*864e5).toISOString()};
+  const {error}=await sb.from('trials').update(upd).eq('email',em);if(error)return toast('Could not save: '+error.message);
+  await loadMeta();render();toast(a==='trpaid'?em+' is now a paying customer':'Trial extended by 7 days')}});
 const NAVG=[['admin','🔒','Admin Only',ADMV],['appt','📅','Appointments',['appt','bkdays','members']],['sell','🧾','Sales',['quotes','dos','sales','cnotes','dnotes','comm','customers']],['buy','🛒','Purchases & Expenses',['purchase','expenses','petty','recurring','loans','suppliers']],['staff','👥','Staff & Payroll',['staff','payroll','bonus','attend','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','fab','projects']],['rpt','📊','Reports',['pl','bs','bank','custpl','ar','ap','cstmt','sstmt']],['co','⚙️','Company',['dates','guides','opening','setup']]];
 const vName=k=>(VIEWS.find(v=>v[0]===k)||[,''])[1];
 let NAVO=(()=>{try{return JSON.parse(ls.get('gl.navopen'))}catch(e){return null}})()||['admin','appt','sell','buy'];
@@ -2144,7 +2174,7 @@ function render(){
  $('#co').hidden=cos().length<2;
  if(!cos().length&&SUSP){$('#nav').innerHTML='';$('#co').hidden=true;$('#main').innerHTML=susBanner(true);return}
  if(!cos().length){$('#nav').innerHTML='';$('#from').value=from;$('#to').value=to;$('#bname').textContent='OMNIME ACCOUNTING';
-  $('#main').innerHTML=BOSS()?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():'<div class="card" style="max-width:560px"><h1 style="font-size:26px">Welcome to OMNIME ACCOUNTING</h1><p class="mute">Your account ('+esc(ME&&ME.email)+') is created, but it isn’t linked to a company yet. Message OMNIME TECHNOLOGIES SDN BHD on WhatsApp and we’ll set up your company and activate your access.</p><a class="wabtn" href="'+waLink()+'" target="_blank" rel="noopener">'+WA_ICON+' Chat with us on WhatsApp</a><p class="note">Or call 010-356 8678 · acc.omnify@gmail.com</p></div>';if(!waShown&&META_OK&&!BOSS()){waShown=true;waPopup()}return}
+  $('#main').innerHTML=BOSS()?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():trialStartCard()?trialStartCard()+'<p class="note" style="max-width:560px">Prefer us to set it up for you? <a href="'+waLink()+'" target="_blank" rel="noopener">Chat with us on WhatsApp</a>.</p>':'<div class="card" style="max-width:560px"><h1 style="font-size:26px">Welcome to OMNIME ACCOUNTING</h1><p class="mute">Your account ('+esc(ME&&ME.email)+') is created, but it isn’t linked to a company yet. Message OMNIME TECHNOLOGIES SDN BHD on WhatsApp and we’ll set up your company and activate your access.</p><a class="wabtn" href="'+waLink()+'" target="_blank" rel="noopener">'+WA_ICON+' Chat with us on WhatsApp</a><p class="note">Or call 010-356 8678 · acc.omnify@gmail.com</p></div>';if(!waShown&&META_OK&&!BOSS()&&myTrial()){waShown=true;waPopup()}return}
  if(!cos().includes(co))co=cos()[0];
  if(mode==='db'&&!LOADED.has(co)){$('#co').innerHTML=cos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');$('#main').innerHTML='<p class="mute" style="padding:20px">Loading '+esc(co)+'…</p>';
   if(!loadCo.p){const c=co;loadCo.p=loadCo(c).then(()=>{if(c===co)live()}).catch(e=>setStatus('Could not load '+c+': '+(e.message||e))).finally(()=>{loadCo.p=null;if(LOADED.has(co))render()})}return}
@@ -2164,7 +2194,7 @@ function render(){
  $('#dl-cust').innerHTML=[...new Set([...L('cust').map(c=>c.name),...L('sale').map(s=>s.cust)])].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('');
  $('#dl-sup').innerHTML=[...new Set([...L('sup').map(c=>c.name),...L('pur').map(s=>s.sup)])].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('');
  const keep=document.activeElement&&document.activeElement.id==='q';
- $('#main').innerHTML=(SUSP?susBanner():'')+(locked(view)?upView(view):V[view]());if(SUSP)document.querySelectorAll('#main [data-a]').forEach(x=>{if(!SUS_OK.includes(x.dataset.a))x.classList.add('susoff')});
+ $('#main').innerHTML=(trialOver()?trialBanner():SUSP?susBanner():trialBanner())+(locked(view)?upView(view):V[view]());if(SUSP)document.querySelectorAll('#main [data-a]').forEach(x=>{if(!SUS_OK.includes(x.dataset.a))x.classList.add('susoff')});
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
  if(view==='dashboard')chart();
  if(view==='stock')stkThumbs();
