@@ -226,6 +226,8 @@ Set per log-in in Admin → Clients & Log-ins → Manage (dropdown next to each 
 
 Run `sql/13-clerk-role.sql` once in Supabase so the database enforces the Clerk limits (until then a Clerk log-in can only view). Then run `sql/18-clerk-and-team.sql` so a Clerk can also save temporary orders, purchase invoices, suppliers and petty cash.
 
+If adding or changing a log-in to **Clerk** says *violates check constraint "company_access_role_check"*, the database still allows only the older roles: run `sql/20-access-roles.sql` once (it allows Accountant, Clerk and Viewer and leaves existing log-ins as they are).
+
 ### Several people at the same time
 
 A company can have several Accountants and Clerks working at once. Changes appear on everyone's screen within a second. If two people change the **same** record, the second save is stopped with "Not saved — someone else changed this" (and an open form shows a warning as soon as the other change arrives); pressing Save again replaces their version on purpose. Buttons such as Receive payment reload the latest version and ask you to do it again, so a payment keyed by someone else is never wiped out. Document numbers are unique per company: if two people take the next number at the same moment, the second one automatically gets the following number (quotations, credit/debit notes and temporary orders need `sql/18-clerk-and-team.sql`).
