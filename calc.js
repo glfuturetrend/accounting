@@ -1,4 +1,4 @@
-/* GL Accounting — calculations.
+/* OMNIFY ACCOUNTING — calculations.
  * Pure functions only: no page, no database. index.html loads this file before the app,
  * and tests/calc.test.js checks it with `npm test`.
  * When a government rate changes, change it here, add a test, and keep the old rate

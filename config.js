@@ -1,4 +1,4 @@
-// GL Accounting — connection settings.
+// OMNIFY ACCOUNTING — connection settings.
 // Fill these two values from Supabase: Project Settings → API.
 //   supabaseUrl     = "Project URL"      (looks like https://abcdefgh.supabase.co)
 //   supabaseAnonKey = "anon public" key  (a long text starting with eyJ...)
