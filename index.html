@@ -42,6 +42,7 @@ a{color:inherit}.lk{background:none;border:0;padding:0;cursor:pointer;text-align
 <style>
 .top{background:#141517;color:#f2f3f4;padding:14px max(3vw,14px);display:grid;gap:12px}
 .row1{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+@media(max-width:600px){#bname{display:none}.row1>.brand{order:1}.row1>.ctl:has(#co){order:2;flex:1 1 auto;min-width:0}.row1>.ctl:has(#co) select{width:100%}.row1>#who{order:3;margin-left:0}.row1>.ctl:has(#from){order:4;width:100%}.row1>#st{order:5}#st[data-ok="1"]{display:none}}
 .brand{font-weight:700;font-size:18px;letter-spacing:-.01em;display:flex;gap:8px;align-items:center}
 .brand i{width:12px;height:12px;border-radius:50%;background:var(--acc);display:inline-block}
 .top select,.top input{background:#22252a;border-color:#3a3e45;color:#f2f3f4;min-height:40px}
@@ -94,6 +95,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);padding:8px}
 td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
 tr.tot td{font-weight:600;border-top:2px solid var(--ink)}
+@media(max-width:600px){.stack tr.tot td{border-top:0}.stack tr.tot{border-top:2px solid var(--ink)}}
 tr.hh td{font-weight:600;background:var(--soft)}
 .tw{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .tw .scroll{max-height:none}
@@ -121,6 +123,14 @@ td.nw,th{white-space:nowrap}
 .sheet{background:var(--card);border-radius:14px;width:min(920px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px}
 .sheet h3{margin:0 0 14px;font-size:22px;font-weight:600}
 .sheet .mb{position:sticky;bottom:-20px;background:var(--card);margin:16px -20px -20px;padding:12px 20px;border-top:1px solid var(--line);z-index:3}
+.start .stp{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:10px}
+.start .stp a{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:500}
+.start .stp a:hover{background:var(--soft)}.start .stp a.ok{color:var(--mute);text-decoration:line-through}
+.start .stp i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--acc);display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff}
+.start .stp a.ok i{background:var(--acc)}.start .stp small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.moreact{display:inline-block}.moreact>summary{list-style:none;cursor:pointer;min-width:38px;justify-content:center}.moreact>summary::-webkit-details-marker{display:none}
+.amenu{position:fixed;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.14);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:170px}
+.amenu .btn{width:100%;justify-content:flex-start;text-align:left}.amenu [data-a=del]{color:var(--bad)}
 details.more{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:0 12px}
 details.more>summary{cursor:pointer;padding:12px 2px;font-weight:600;list-style:none}
 details.more>summary::-webkit-details-marker{display:none}
@@ -295,7 +305,7 @@ const sb=(window.supabase&&CFG.supabaseUrl&&CFG.supabaseAnonKey&&!/YOUR-/.test(C
 let ME=null,chan=null,COMP=[],ACC=[],SUS=[],DEMOS=[],ADMIN=false,DEMO=false,inApp=false,SUSP=false;
 // BOSS = sees the admin screens: real admins, and demo accounts (inside their own sandbox; the database limits what they reach).
 const BOSS=()=>ADMIN||DEMO;let META_OK=false;
-function setStatus(m){$('#st').textContent=m||''}
+function setStatus(m){const e=$('#st');e.textContent=m||'';e.dataset.ok=m==='Saved to cloud'?'1':''}
 const toRow=r=>{const d=clean(r);const id=d.id;delete d.id;return {id,co:d.co,t:d.t,data:d}};
 const fromRow=x=>Object.assign({},x.data||{},{id:x.id,co:x.co,t:x.t});
 const myRole=c=>SUSP?'viewer':ADMIN||(DEMO&&(COMP.find(x=>x.name===c)||{}).demo_owner)?'editor':((ACC.find(a=>a.company===c&&a.email===(ME&&ME.email||'').toLowerCase())||{}).role||'viewer');
@@ -435,7 +445,7 @@ const setsP=(c=co)=>{const s=R.find(r=>r.t==='set'&&r.co===c)||{},o={};for(const
 const CDREQ=s=>[['ctype','Company type'],...(s.ctype==='SDN BHD'?[['fye','Financial year end']]:[['ssm','SSM expiry date']]),['reg','Registration no.'],['sstno','SST no.'],['etin','Employer tax no. (E)'],['epfno','Employer EPF no.'],['socsono','Employer SOCSO no.'],['phone','Phone'],['email','Email'],['addr','Address'],['whours','Company working hours'],['tin','Company tax ID / TIN'],['msic','MSIC code'],['bizdesc','Business activity description'],['city','City'],['postcode','Postcode'],['state','State']];
 const PSETK=['etin','epfno','socsono','whours'];
 const paySetCard=()=>{const s=sets(),m=cdMiss(co).filter(x=>PSETK.includes(x[0]));
- return `<details class="card payset" style="margin-bottom:12px"${m.length?' open':''}><summary style="cursor:pointer"><b>Payroll settings for ${esc(co)}</b> <small class="mute">employer numbers, working hours &amp; public holidays</small>${m.length?` <span class="pill w">${m.length} missing</span>`:''}</summary><form id="payset" class="fg" style="margin-top:10px" onsubmit="return false">
+ return `<details class="card payset" style="margin-bottom:12px"><summary style="cursor:pointer"><b>Payroll settings for ${esc(co)}</b> <small class="mute">employer numbers, working hours &amp; public holidays</small>${m.length?` <span class="pill w">${m.length} missing</span>`:''}</summary><form id="payset" class="fg" style="margin-top:10px" onsubmit="return false">
  ${[['etin','Employer tax no. (E)'],['epfno','Employer EPF no.'],['socsono','Employer SOCSO no.']].map(([k,l])=>`<label class="f"><span>${l}</span><input name="${k}" value="${esc(s[k])}" placeholder="Type N/A if not applicable"></label>`).join('')}
  <label class="f full"><span>Company working hours (used in staff letters)</span><textarea name="whours" rows="2" placeholder="e.g. Monday to Friday, 9.00 am to 6.00 pm, with a one-hour lunch break (or N/A)">${esc(s.whours)}</textarea></label>
  <label class="f full"><span>Public holidays (YYYY-MM-DD, comma separated) — used for OT</span><textarea name="ph" rows="2">${esc(s.ph||(co===FAC?FACDEF.ph.join(', '):''))}</textarea></label>
@@ -531,7 +541,7 @@ function comm(s,c){
  if(co===FAC&&/^management$/i.test(s.sp||''))return {v:0,t:'— (management account)'};
  if(s.commAmt!=null&&s.commAmt!==''){const v=r2(num(s.commAmt));return {v,t:RM(v)+' · set by boss'}}
  if(s.svcComm!=null&&s.svcComm!==''){const v=r2(num(s.svcComm));return {v,t:RM(v)+(c.bal>0.01?' · when fully paid':' · earned')}}
- if(!c.purs.length&&!c.xc)return {v:0,t:isSvc()?(s.mem?'— (membership fee)':'—'):'Link purchase to calculate'};
+ if(!c.purs.length&&!c.xc)return {v:0,t:isSvc()&&s.mem?'— (membership fee)':'—'};
  if(c.gp<=0)return {v:0,t:'None — no profit'};
  if(c.bal>0.01&&diff(s.date,today())>180)return {v:0,t:'None — unpaid > 180 days'};
  if(co===FAC){const fp=fullPaid(s,c);if(fp&&diff(s.date,fp)>180)return {v:0,t:'None — paid after 180 days (day '+diff(s.date,fp)+')'}}
@@ -838,10 +848,18 @@ function recvFx(e){const f=$('#mf'),rr=byId(F.id);if(!f.elements.pm||!rr)return;
 
 /* ---------- tables ---------- */
 function tbl(cols,rows,o={}){if(!rows.length)return `<div class="tw"><div class="empty">${o.empty||'Nothing here yet for this company and period.'}</div></div>`;
- const tot=o.tot?`<tr class="tot">${cols.map((c,i)=>`<td class="${c.n?'num':''}">${i===0?'Total':c.sum?fm(sum(rows,c.v)):''}</td>`).join('')}</tr>`:'';
+ const tot=o.tot?`<tr class="tot">${cols.map((c,i)=>i===0?'<td>Total</td>':c.sum?`<td data-l="${esc(c.h)}" class="num">${fm(sum(rows,c.v))}</td>`:'<td></td>').join('')}</tr>`:'';
  return `<div class="tw"><div class="scroll"><table class="stack"><thead><tr>${cols.map(c=>`<th class="${c.n?'num':''}">${c.h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td data-l="${esc(c.h)}" class="${c.n?'num':''} ${c.cl?c.cl(r):''}">${c.x?c.x(r):c.n?fm(num(c.v(r))):esc(c.v(r))}</td>`).join('')}</tr>`).join('')}${tot}</tbody></table></div></div>`}
 const go=(v,q,txt)=>`<button class="lk" data-a="go" data-v="${v}" data-q="${esc(q)}">${esc(txt??q)}</button>`;
-const acts=(r,extra='')=>`<div class="rowa">${extra}<button class="btn s" data-a="pdf" data-id="${esc(r.id)}">PDF</button><button class="btn s" data-a="edit" data-id="${esc(r.id)}">Edit</button><button class="btn s" data-a="del" data-id="${esc(r.id)}" aria-label="Delete">✕</button></div>`;
+const acts=(r,extra='')=>{const t=document.createElement('div');t.innerHTML=extra;const bs=[...t.children].map(x=>x.outerHTML),id=esc(r.id);
+ const pdf=`<button class="btn s" data-a="pdf" data-id="${id}">PDF</button>`,ed=`<button class="btn s" data-a="edit" data-id="${id}">Edit</button>`;
+ if(bs.length<=1)return `<div class="rowa">${extra}${pdf}${ed}<button class="btn s" data-a="del" data-id="${id}" aria-label="Delete">✕</button></div>`;
+ return `<div class="rowa">${bs[0]}${pdf}${ed}<details class="moreact"><summary class="btn s" aria-label="More actions" title="More actions">⋯</summary><div class="amenu">${bs.slice(1).join('')}<button class="btn s" data-a="del" data-id="${id}">Delete</button></div></details></div>`};
+// "⋯" menus: placed over the table (fixed), one open at a time, closed after a choice or an outside click.
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('moreact')||!d.open)return;document.querySelectorAll('details.moreact[open]').forEach(x=>{if(x!==d)x.open=false});
+ const r=d.querySelector('summary').getBoundingClientRect(),m=d.querySelector('.amenu');m.style.top=Math.min(r.bottom+4,innerHeight-m.offsetHeight-8)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'},true);
+document.addEventListener('click',e=>{document.querySelectorAll('details.moreact[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.amenu .btn'))d.open=false})},true);
+addEventListener('scroll',()=>document.querySelectorAll('details.moreact[open]').forEach(d=>d.open=false),{passive:true});
 const filt=(rows)=>{const q=(Q[view]||'').toLowerCase().replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g,(_,d,m,y)=>y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0'));return q?rows.filter(r=>JSON.stringify(r).toLowerCase().includes(q)):rows};
 const head=(title,btns,search=true)=>`<div class="hd"><h1>${title}</h1><div class="acts">${search?`<input id="q" class="srch" type="search" placeholder="Search" value="${esc(Q[view]||'')}" aria-label="Search">`:''}${btns||''}</div></div>`;
 let CUR={cols:[],rows:[],title:''};
@@ -894,12 +912,17 @@ function clerkDash(){const td=today(),ap=L('appt').filter(a=>a.date===td).sort((
  +clerkTodo()
  +(apptOn()?`<div class="card" style="margin-bottom:14px"><b>Today’s appointments</b>${ap.length?'<ul style="margin:8px 0 0;padding-left:18px">'+ap.map(a=>`<li>${esc(a.time||'')} · ${esc(a.cust||'')} · ${esc(a.service||'')}${a.staff?' · '+esc(a.staff):''} <span class="pill">${esc(a.status||'')}</span></li>`).join('')+'</ul>':'<p class="mute" style="margin:6px 0 0">No appointments today.</p>'}</div>`:'')
  +'<p class="note">You are signed in as a <b>Clerk</b>: you can key in quotations, '+(tdoOn()?'temporary orders, ':'')+'sales invoices, purchase invoices, petty cash, customers, suppliers, appointments and members. Ask your accountant for anything else.</p>'}
+// First-run checklist for a new company: disappears once the four basics are done (or the company is well under way).
+function startCard(){if(isClerk()||!canKey())return '';const S=sets(),n=R.filter(r=>r.co===co&&r.t!=='set').length;
+ const steps=[[!!(S.reg&&S.addr&&S.phone),'Fill in your company details','setup','Printed on every invoice and payslip'],[!!S.logo,'Upload your logo','setup','So your PDFs carry your brand'],[!!(L('cust').length||L('sale').length),'Add your first customer','customers',''],[!!L('sale').length,'Create your first invoice','sales','']];
+ const left=steps.filter(x=>!x[0]).length;if(!left||n>=30)return '';
+ return `<div class="card start" style="margin-bottom:14px"><b>Get started — ${4-left} of 4 done</b><div class="stp">${steps.map(([ok,t,v,h])=>`<a href="#${v}" class="${ok?'ok':''}"><i>${ok?'✓':''}</i><span>${t}${h&&!ok?`<small>${h}</small>`:''}</span></a>`).join('')}</div>${n?'':`<p class="note" style="margin:8px 0 0">Just looking around? <button class="lk" data-a="demo">Load sample transactions</button> to see how everything links.</p>`}</div>`}
 V.dashboard=()=>{if(isClerk())return clerkDash();const p=plCalc(from,to),b=bsCalc(to),ar=aging('ar',to),ap=aging('ap',to),al=alerts(),pc=pendCard();
  const arT=sum(ar,r=>r.tot),arOver=sum(ar,r=>r.tot-r.b[0]),apT=sum(ap,r=>r.tot),nm=p.revT?p.net/p.revT:0,gm=p.revT?p.gp/p.revT:0;
  const pos=Math.max(0,Math.min(100,(nm+0.2)/0.6*100)),lp=Math.max(4,Math.min(96,pos));
- return `${head('Dashboard',`<button class="btn" data-a="dashpdf">PDF summary</button>${sample?'<button class="btn k" data-a="review">AI review</button>':''}`,false)}${(()=>{const tp=planOf(co),t=TIER[tp];return t?`<div class="dgreet" style="background:${t.top.replace('#141517','#2a2c31')}"><span style="font-size:26px">${t.ic}</span><div><b>${esc(planName(co))} member</b><br><span>${esc(t.msg)}</span></div></div>`:''})()}${pc}${qaHtml()}
+ return `${head('Dashboard',`<button class="btn" data-a="dashpdf">PDF summary</button>${sample?'<button class="btn k" data-a="review">AI review</button>':''}`,false)}${(()=>{const tp=planOf(co),t=TIER[tp];return t?`<div class="dgreet" style="background:${t.top.replace('#141517','#2a2c31')}"><span style="font-size:26px">${t.ic}</span><div><b>${esc(planName(co))} member</b><br><span>${esc(t.msg)}</span></div></div>`:''})()}${pc}${qaHtml()}${startCard()}
  <div class="kp">
-  <div class="card"><small>Sales (${p.n} invoices)</small><strong>${RM(p.revT)}</strong><em class="mute">excl. SST</em></div>
+  <div class="card"><small>Sales (${plural(p.n,'invoice')})</small><strong>${RM(p.revT)}</strong><em class="mute">excl. SST</em></div>
   <div class="card"><small>Gross profit</small><strong>${RM(p.gp)}</strong><em class="${gm<0.1?'w':'g'}">${pct(gm)} margin</em></div>
   <div class="card"><small>Net profit</small><strong class="${p.net<0?'r':''}">${RM(p.net)}</strong><em class="mute">after expenses & payroll</em></div>
   <div class="card"><small>Cash & bank</small><strong>${go('bs','',RM(b.cash))}</strong><em class="mute">Bank ${RM(b.bank)} · Cash ${RM(b.cashHand)}</em></div>
@@ -917,7 +940,7 @@ V.dashboard=()=>{if(isClerk())return clerkDash();const p=plCalc(from,to),b=bsCal
  ${taxCard()}
  <div class="card"><b>Last 12 months — sales vs all costs</b> <span class="mute" style="font-size:13px;white-space:nowrap"><span style="color:currentColor;opacity:.85">■</span> sales <span style="color:#ff4f00">■</span> costs</span><div class="fig" id="chart"><svg></svg></div></div>
  <div class="card" style="margin-top:14px" id="revcard" ${sample?'':'hidden'}><b>AI review</b><div id="review" class="mute" style="margin-top:6px">Press “AI review” for a plain-language read of this period: profit, cash, who to chase and what looks wrong.</div></div>
- ${R.filter(r=>r.co===co&&r.t!=='set').length?'':`<div class="card" style="margin-top:14px"><b>Empty company.</b> Start with an AI sentence above, press + New in any module, or <button class="lk" data-a="demo">load sample transactions</button> to see how everything links.</div>`}`};
+ `};
 // Newest document number first (PV-26-0004, PV-26-0003, …); records without a number go by date.
 // Newest date on top; on the same date, the higher document number first.
 const byNo=(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.no||'').localeCompare(String(a.no||''),undefined,{numeric:true});
@@ -1035,7 +1058,7 @@ V.payroll=()=>{const rows=filt(L('pay').filter(p=>p.month>=from.slice(0,7)&&p.mo
 const lvPolCard=()=>{const p=LVP(),set=!!sets().lv,yrs=['Under 2 yrs','2 to 5 yrs','Over 5 yrs'],mn=GLCalc.LEAVE_MIN;
  const row=(nm,arr,min)=>arr.map((v,i)=>`<label class="f"><span>${yrs[i]}${min?` <small class="mute">(law min ${min[i]})</small>`:''}</span><input name="${nm}${i}" type="number" step="0.5" min="0" value="${esc(v)}"></label>`).join('');
  const sumA=k=>lvScale(k,'al').join(' / ');
- return `<details class="card lvpol" style="margin-bottom:14px"${set?'':' open'}><summary style="cursor:pointer"><b>Leave policy for ${esc(co)}</b> <small class="mute">${set?`Scale A ${sumA('A')} · Scale B ${sumA('B')} days · ${esc((LVSTART[p.start]||LVSTART.confirm).toLowerCase())} · carry forward max ${lvCfMax()}`:'not set yet — Employment Act defaults are used'}</small></summary>
+ return `<details class="card lvpol" style="margin-bottom:14px"><summary style="cursor:pointer"><b>Leave policy for ${esc(co)}</b> <small class="mute">${set?`Scale A ${sumA('A')} · Scale B ${sumA('B')} days · ${esc((LVSTART[p.start]||LVSTART.confirm).toLowerCase())} · carry forward max ${lvCfMax()}`:'not set yet — Employment Act defaults are used'}</small></summary>
  <form id="lvpolf" class="fg" style="margin-top:10px" onsubmit="return false">
  <p class="note full" style="margin:0">Every company can set its own annual leave. Staff use Scale A unless their staff record says Scale B (for example managers). A day count typed for one staff member in the table below overrides the scale. Nothing goes below the Employment Act minimum.</p>
  <div class="full"><b>Annual leave — Scale A</b></div>${row('a',lvScale('A','al'),mn.al)}
@@ -1060,7 +1083,7 @@ V.dates=()=>{const rows=filt(L('idate')).sort((a,b)=>(!!a.done-!!b.done)||String
 V.opening=()=>head('Opening Balance','',false)+obCard();
 const clRow=t=>`<div class="clrow" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0"><input name="cn" value="${esc(t.n||'')}" placeholder="Claim type, e.g. Petrol" style="flex:2 1 180px"><select name="ck" style="flex:1 1 150px">${Object.entries(CLKIND).map(([k,l])=>`<option value="${k}" ${(t.k||'none')===k?'selected':''}>${l}</option>`).join('')}</select><input name="ca" type="number" step="any" min="0" value="${num(t.a)?esc(t.a):''}" placeholder="RM limit" style="flex:1 1 100px"><button type="button" class="btn s" data-a="clrm" title="Remove this type">✕</button></div>`;
 const clPolCard=()=>{const p=CLP(),set=!!(sets().clp&&sets().clp.types),lim=p.types.filter(t=>t.k!=='none'&&num(t.a));
- return `<details class="card clpol" style="margin-bottom:14px"${set?'':' open'}><summary style="cursor:pointer"><b>Claim policy for ${esc(co)}</b> <small class="mute">${p.types.length} claim types · ${lim.length?lim.map(t=>esc(t.n)+' RM '+num(t.a)+' '+esc(CLKIND[t.k].toLowerCase())).join(', '):'no limits set'}${set?'':' — not saved yet'}</small></summary>
+ return `<details class="card clpol" style="margin-bottom:14px"><summary style="cursor:pointer"><b>Claim policy for ${esc(co)}</b> <small class="mute">${p.types.length} claim types · ${lim.length?lim.map(t=>esc(t.n)+' RM '+num(t.a)+' '+esc(CLKIND[t.k].toLowerCase())).join(', '):'no limits set'}${set?'':' — not saved yet'}</small></summary>
  <form id="clpolf" onsubmit="return false" style="margin-top:10px"><p class="note" style="margin:0 0 6px">Each company can set its own claim types and limits. A claim over its limit shows <b>over</b> and asks before it is approved. Per staff per month / year counts the staff member’s approved claims of the same type in that month / year. Leave the amount blank for no limit. Removing a type does not change claims already keyed in.</p>
  <div id="clrows">${p.types.map(clRow).join('')}</div>
  <div class="rowa" style="margin-top:8px;justify-content:flex-start"><button type="button" class="btn s" data-a="cladd">+ Add claim type</button><button type="button" class="btn p" data-a="saveclp">Save claim policy</button></div></form></details>`};
@@ -2050,7 +2073,7 @@ let ro=null;
 function chart(){const box=$('#chart');if(!box)return;const s=box.querySelector('svg');
  const end=pd(to),ms=[];for(let i=11;i>=0;i--){const d=new Date(end.getFullYear(),end.getMonth()-i,1);ms.push(d.getFullYear()+'-'+pad(d.getMonth()+1))}
  const data=ms.map(m=>{const f=m+'-01',l=iso(new Date(+m.slice(0,4),+m.slice(5),0));const p=plCalc(f,l);return {m,s:p.revT,c:p.revT-p.net}});
- const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const top=Math.max(1,...data.map(d=>Math.max(d.s,d.c))),st=10**Math.floor(Math.log10(top)),mx=[1,1.2,1.5,2,2.5,3,4,5,6,8,10].map(x=>x*st).find(x=>x>=top);const ax=v=>v>=1e6?(+(v/1e6).toFixed(2))+'m':(+(v/1e3).toFixed(1))+'k';const pl=W<520?8:52,pb=26,cw=(W-pl-8)/12,bw=Math.max(3,cw*0.32);
+ const draw=()=>{if(data.every(d=>!d.s&&!d.c)){box.innerHTML=`<div class="mute" style="padding:40px 10px;text-align:center">No sales or costs in the last 12 months yet.${canKey()&&!isClerk()?'<br><button class="btn p" data-a="new" data-t="sale" style="margin-top:10px">+ Create your first invoice</button>':''}</div>`;return}const W=s.clientWidth,H=s.clientHeight;if(!W)return;const top=Math.max(1,...data.map(d=>Math.max(d.s,d.c))),st=10**Math.floor(Math.log10(top)),mx=[1,1.2,1.5,2,2.5,3,4,5,6,8,10].map(x=>x*st).find(x=>x>=top);const ax=v=>v>=1e6?(+(v/1e6).toFixed(2))+'m':(+(v/1e3).toFixed(1))+'k';const pl=W<520?8:52,pb=26,cw=(W-pl-8)/12,bw=Math.max(3,cw*0.32);
   let g='';[0,0.5,1].forEach(t=>{const y=H-pb-(H-pb-14)*t;g+=`<line x1="${pl}" x2="${W-8}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".15"/>`;if(W>=520)g+=`<text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${ax(mx*t)}</text>`});
   data.forEach((d,i)=>{const x=pl+i*cw+cw/2,hs=(H-pb-14)*d.s/mx,hc=(H-pb-14)*d.c/mx;g+=`<rect x="${x-bw-1}" y="${H-pb-hs}" width="${bw}" height="${hs}" fill="currentColor" opacity=".85"><title>${d.m} sales ${RM(d.s)}</title></rect><rect x="${x+1}" y="${H-pb-hc}" width="${bw}" height="${hc}" fill="#ff4f00"><title>${d.m} costs ${RM(d.c)}</title></rect>`;if(W>=520||i%2===0)g+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+d.m.slice(5)-1]}</text>`});
   s.innerHTML=g};
