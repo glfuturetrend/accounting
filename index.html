@@ -273,7 +273,7 @@ const APST=['Pending','Confirmed','Completed','Cancelled','No-show'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const CTYPES={'Medical':{},'Dental':{},'Optical':{},'Safety shoes':{},'Accommodation':{},'Travel / mileage':{},'Parking & toll':{},'Meals':{},'Phone & internet':{},'Materials & supplies':{},'Entertainment':{},'Others':{}};
 const TIERS=GLCalc.TIERS;
-const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['bkdays','Booking Days'],['members','Members'],['quotes','Quotations'],['sales','Sales Invoices'],['dos','Temporary Orders (DO)'],['cnotes','Credit Notes'],['dnotes','Debit Notes'],['comm','Commission'],['customers','Customers'],['suppliers','Suppliers'],['petty','Petty Cash'],['attend','Attendance & OT'],['custpl','Profit by Customer'],['purchase','Purchase Invoices'],['expenses','Expenses'],['recurring','Recurring Entries'],['loans','Director Loans'],['staff','Staff'],['payroll','Payroll'],['bonus','Bonus'],['statfiles','EPF / SOCSO / PCB Files'],['leave','Leave'],['claims','Claims'],['letters','Letters & Checklist'],['dates','Important Dates'],['guides','Registration Guides'],['-'],['stock','Stock Items'],['stockmv','Stock Movements'],['fab','Fabrication'],['projects','Projects & Cutting'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['opening','Opening Balance'],['setup','Staff & Setup'],['-'],['admin','Clients & Log-ins'],['activity','Company Activity'],['vault','Client Passwords'],['txvol','Transactions per Year'],['tax','Tax Estimation'],['formea','Form E / EA']];
+const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['bkdays','Booking Days'],['members','Members'],['quotes','Quotations'],['sales','Sales Invoices'],['dos','Temporary Orders (DO)'],['cnotes','Credit Notes'],['dnotes','Debit Notes'],['comm','Commission'],['customers','Customers'],['suppliers','Suppliers'],['petty','Petty Cash'],['attend','Attendance & OT'],['custpl','Profit by Customer'],['purchase','Purchase Invoices'],['expenses','Expenses'],['recurring','Recurring Entries'],['loans','Director Loans'],['staff','Staff'],['payroll','Payroll'],['bonus','Bonus'],['statfiles','EPF / SOCSO / PCB Files'],['leave','Leave'],['claims','Claims'],['letters','Letters & Checklist'],['dates','Important Dates'],['guides','Registration Guides'],['-'],['stock','Stock Items'],['stockmv','Stock Movements'],['fab','Fabrication'],['projects','Projects & Cutting'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['bank','Bank Statement Match'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['opening','Opening Balance'],['setup','Staff & Setup'],['-'],['admin','Clients & Log-ins'],['activity','Company Activity'],['vault','Client Passwords'],['txvol','Transactions per Year'],['tax','Tax Estimation'],['formea','Form E / EA']];
 const ADMV=['admin','activity','txvol','vault','tax','formea'];
 const BK=['Current','1–30 days','31–60 days','61–90 days','Over 90 days'];
 
@@ -2063,7 +2063,72 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}));a.download='transactions-'+y+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}});
 /* ---------- render ---------- */
 const okV=k=>!(k==='vault'&&!ADMIN)&&!(isClerk()&&!CLV.includes(k))&&!(ADMV.includes(k)&&!BOSS())&&!(k==='appt'&&!apptOn())&&!(k==='members'&&!apptOK())&&!(k==='bkdays'&&!apptOK())&&!((k==='stock'||k==='stockmv')&&!stockOn())&&!((k==='fab'||k==='projects')&&!conOn())&&!(k==='dos'&&!tdoOn());
-const NAVG=[['admin','🔒','Admin Only',ADMV],['appt','📅','Appointments',['appt','bkdays','members']],['sell','🧾','Sales',['quotes','dos','sales','cnotes','dnotes','comm','customers']],['buy','🛒','Purchases & Expenses',['purchase','expenses','petty','recurring','loans','suppliers']],['staff','👥','Staff & Payroll',['staff','payroll','bonus','attend','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','fab','projects']],['rpt','📊','Reports',['pl','bs','custpl','ar','ap','cstmt','sstmt']],['co','⚙️','Company',['dates','guides','opening','setup']]];
+/* ---------- Bank Statement Match: upload the bank's CSV, see which lines are already in the books, record the rest in one tap ---------- */
+let BANK={name:'',rows:[],cols:[],map:null,hdr:0};
+function bankParseCSV(t){const out=[];let row=[],f='',q=false;t=String(t).replace(/^\uFEFF/,'');
+ for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','||c===';'||c==='\t'){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))out.push(row);row=[]}else f+=c}
+ row.push(f);if(row.some(x=>x.trim()))out.push(row);return out}
+const BKMON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function bankDate(v){v=String(v||'').trim();let m;
+ if((m=v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/)))return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);
+ if((m=v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/))){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+pad(+m[2])+'-'+pad(+m[1])}
+ if((m=v.match(/^(\d{1,2})[\s\-\/]([A-Za-z]{3})[A-Za-z]*[\s\-\/,]*(\d{2,4})/))&&BKMON[m[2].toLowerCase()]){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+pad(BKMON[m[2].toLowerCase()])+'-'+pad(+m[1])}
+ return ''}
+function bankAmt(v){v=String(v||'').trim();if(!v)return 0;let neg=/^\(.*\)$/.test(v)||/^-/.test(v)||/\bDR\b/i.test(v)||/-$/.test(v);const n=parseFloat(v.replace(/[^\d.]/g,''));return isFinite(n)?(neg?-n:n):0}
+function bankGuess(){const h=(BANK.cols||[]).map(x=>String(x).toLowerCase()),f=re=>h.findIndex(x=>re.test(x));
+ const date=f(/date|tarikh|txn d|posting/),desc=f(/desc|detail|particular|narrat|keterangan|transaction$|reference|remark/),dr=f(/debit|withdraw|keluar|money out|paid out/),cr=f(/credit|deposit|masuk|money in|paid in/),amt=f(/^amount|amaun|^amt/);
+ return {date:date<0?0:date,desc:desc<0?(date===1?2:1):desc,dr,cr,amt:dr<0&&cr<0?(amt<0?h.length-1:amt):-1}}
+function bankLines(){const m=BANK.map;if(!m)return [];return BANK.rows.map((r,i)=>{const d=bankDate(r[m.date]);let a=0;
+  if(m.amt>=0)a=bankAmt(r[m.amt]);else a=bankAmt(r[m.cr])-Math.abs(bankAmt(r[m.dr]));
+  return {i,d,desc:String(r[m.desc]??'').trim(),a:r2(a)}}).filter(x=>x.d&&Math.abs(x.a)>0.004)}
+const bkNear=(a,b,n)=>a&&b&&Math.abs(diff(a,b))<=n;
+function bankMatch(x){const amt=Math.abs(x.a),ds=x.desc.toUpperCase(),eq=v=>Math.abs(r2(num(v))-amt)<0.006;
+ if(x.a>0){for(const s of L('sale'))for(const p of (s.pays||[]))if(!isCash(p.m)&&eq(p.a)&&bkNear(p.d,x.d,3))return {k:'done',txt:'Already recorded — payment on '+(s.no||'invoice')+' ('+(s.cust||'')+')'};
+  const open=L('sale').map(s=>({s,c:sc(s)})).filter(o=>o.c.bal>0.005);
+  const byNo=open.find(o=>o.s.no&&ds.includes(String(o.s.no).toUpperCase())&&o.c.bal>=amt-0.005);
+  const byAmt=open.filter(o=>Math.abs(o.c.bal-amt)<0.006);
+  const hit=byNo||(byAmt.length===1?byAmt[0]:null)||byAmt.find(o=>o.s.cust&&ds.includes(String(o.s.cust).toUpperCase().slice(0,8)));
+  if(hit)return {k:'sale',id:hit.s.id,txt:'Customer payment for '+(hit.s.no||'invoice')+' · '+(hit.s.cust||'')+' · balance RM '+fm(hit.c.bal)};
+  return {k:'none',txt:byAmt.length>1?byAmt.length+' unpaid invoices have this amount — record it on the right one in Sales Invoices':'No unpaid invoice matches'}}
+ for(const p of L('pur'))for(const q of (p.pays||[]))if(!isCash(q.m)&&eq(q.a)&&bkNear(q.d,x.d,3))return {k:'done',txt:'Already recorded — payment of bill '+(p.no||'')+' ('+(p.sup||'')+')'};
+ for(const e of L('exp'))if(!isCash(e.method)&&eq(e.amt)&&bkNear(e.date,x.d,3))return {k:'done',txt:'Already recorded — expense '+(e.no||'')+' '+[e.cat,e.payee].filter(Boolean).join(' · ')};
+ for(const y of L('pay')){let nt=0;try{nt=cp(y).net}catch(_){}if(eq(nt)&&bkNear(y.paidDate||'',x.d,5))return {k:'done',txt:'Payroll — '+(y.staff||'')}}
+ const open=L('pur').map(p=>({p,c:pc(p)})).filter(o=>o.c.bal>0.005);
+ const byNo=open.find(o=>o.p.no&&ds.includes(String(o.p.no).toUpperCase())&&o.c.bal>=amt-0.005),byAmt=open.filter(o=>Math.abs(o.c.bal-amt)<0.006);
+ const hit=byNo||(byAmt.length===1?byAmt[0]:null);
+ if(hit)return {k:'pur',id:hit.p.id,txt:'Supplier payment for bill '+(hit.p.no||'')+' · '+(hit.p.sup||'')+' · balance RM '+fm(hit.c.bal)};
+ return {k:'exp',txt:'Not in the books yet'}}
+V.bank=()=>{const can=canKey()&&!isClerk();
+ if(!BANK.rows.length)return head('Bank Statement Match','',false)+`<div class="card" style="max-width:720px"><p style="margin-top:0"><b>Upload your bank statement</b> and see in seconds which lines are already in your books — and record the rest in one tap.</p>
+ <ol class="mute" style="margin:0 0 12px;padding-left:20px"><li>In your bank's internet banking (Maybank2u, CIMB Clicks, Public Bank, RHB, Hong Leong…), download the account statement as <b>CSV</b> (or Excel, then <i>Save As → CSV</i>).</li><li>Upload it here. Nothing is saved until you press a button.</li></ol>
+ <label class="btn p" style="display:inline-flex;align-items:center">⬆ Upload bank statement (.csv)<input type="file" id="bankfile" accept=".csv,text/csv,.txt" hidden></label></div>`;
+ const m=BANK.map,opt=(k,allowNone)=>`<select data-bkmap="${k}">${allowNone?`<option value="-1"${m[k]<0?' selected':''}>— none —</option>`:''}${BANK.cols.map((c,i)=>`<option value="${i}"${m[k]===i?' selected':''}>${esc(c||'Column '+(i+1))}</option>`).join('')}</select>`;
+ const X=bankLines().filter(x=>!from||x.d>=from).filter(x=>!to||x.d<=to).map(x=>Object.assign(x,{mt:bankMatch(x)}));
+ const n={done:X.filter(x=>x.mt.k==='done').length,todo:X.filter(x=>x.mt.k!=='done').length,inn:sum(X.filter(x=>x.a>0),x=>x.a),out:sum(X.filter(x=>x.a<0),x=>-x.a)};
+ const act=x=>!can?'':x.mt.k==='sale'||x.mt.k==='pur'?`<button class="btn p" data-a="bkpay" data-i="${x.i}">Record payment</button>`:x.mt.k==='exp'?`<button class="btn" data-a="bkexp" data-i="${x.i}">Add as expense</button>`:'';
+ const rows=X.map(x=>`<tr><td>${fmD(x.d)}</td><td>${esc(x.desc)}</td><td class="n ${x.a>0?'g':''}">${x.a>0?fm(x.a):''}</td><td class="n">${x.a<0?fm(-x.a):''}</td><td>${x.mt.k==='done'?'<span class="pill g">✓</span> ':x.mt.k==='none'||x.mt.k==='exp'?'<span class="pill w">!</span> ':'<span class="pill">→</span> '}${esc(x.mt.txt)}</td><td>${act(x)}</td></tr>`).join('');
+ return head('Bank Statement Match',`<button class="btn" data-a="bkclear">Upload another statement</button>`,false)
+ +`<div class="card" style="margin-bottom:12px"><b>${esc(BANK.name)}</b> · ${X.length} lines in ${fmD(from)} – ${fmD(to)} · money in RM ${fm(n.inn)} · money out RM ${fm(n.out)}<br><span class="g">✓ ${n.done} already in the books</span> · <b>${n.todo} still to check</b>
+ <details style="margin-top:8px"><summary class="mute" style="cursor:pointer">Columns not right? Choose them here</summary><div class="acts" style="margin-top:8px;flex-wrap:wrap;gap:8px"><label>Date ${opt('date')}</label><label>Description ${opt('desc')}</label><label>Money out (debit) ${opt('dr',1)}</label><label>Money in (credit) ${opt('cr',1)}</label><label>Or one amount column (+ in / − out) ${opt('amt',1)}</label></div></details></div>`
+ +(X.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Description</th><th class="n">Money in</th><th class="n">Money out</th><th>In your books</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="tw"><div class="empty">No bank lines fall in ${fmD(from)} – ${fmD(to)}. Change the From / To dates at the top, or check the columns above.</div></div>`)
+ +`<p class="note">“Already recorded” means a non-cash payment or expense with the same amount within 3 days. <b>Record payment</b> adds the bank amount to that invoice or bill. <b>Add as expense</b> opens a filled-in expense form so you can choose the category. The statement itself is not stored.</p>`};
+document.addEventListener('change',async e=>{const x=e.target;
+ if(x.id==='bankfile'&&x.files&&x.files[0]){const f=x.files[0];if(f.size>8e6)return toast('That file is too big (max 8 MB)');
+  if(/\.xlsx?$/i.test(f.name))return toast('Please save the statement as CSV first (Excel: File → Save As → CSV)');
+  const all=bankParseCSV(await f.text());if(all.length<2)return toast('No rows found in that file');
+  let hi=all.findIndex(r=>r.some(c=>/date|tarikh/i.test(c))&&r.length>=3);if(hi<0)hi=0;
+  BANK={name:f.name,cols:all[hi].map(c=>String(c).trim()),rows:all.slice(hi+1),map:null};BANK.map=bankGuess();
+  if(!bankLines().length)toast('Rows loaded — please choose the right columns');render()}
+ else if(x.dataset&&x.dataset.bkmap){BANK.map[x.dataset.bkmap]=+x.value;if(x.dataset.bkmap==='amt'&&+x.value>=0){BANK.map.dr=-1;BANK.map.cr=-1}render()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||!/^bk(pay|exp|clear)$/.test(b.dataset.a))return;const a=b.dataset.a;
+ if(a==='bkclear'){BANK={name:'',rows:[],cols:[],map:null};return render()}
+ if(SUSP||!canKey()||isClerk())return toast('Only the owner or accountant log-in can record bank lines');
+ const x=bankLines().find(y=>y.i===+b.dataset.i);if(!x)return;const mt=bankMatch(x);
+ if(a==='bkpay'&&(mt.k==='sale'||mt.k==='pur')){const r=byId(mt.id);if(!r)return;b.disabled=true;
+  try{await put(Object.assign({},r,{pays:[...(r.pays||[]),{d:x.d,a:r2(Math.abs(x.a)),m:'Bank transfer',r:'Bank: '+x.desc.slice(0,60)}]}));toast('Payment of RM '+fm(Math.abs(x.a))+' recorded on '+(r.no||'the invoice'));render()}catch(err){b.disabled=false;toast('Could not save: '+(err&&err.message||err))}}
+ else if(a==='bkexp'&&x.a<0)openForm('exp',{date:x.d,invDate:x.d,amt:r2(-x.a),desc:x.desc.slice(0,120),method:'Bank transfer'})});
+const NAVG=[['admin','🔒','Admin Only',ADMV],['appt','📅','Appointments',['appt','bkdays','members']],['sell','🧾','Sales',['quotes','dos','sales','cnotes','dnotes','comm','customers']],['buy','🛒','Purchases & Expenses',['purchase','expenses','petty','recurring','loans','suppliers']],['staff','👥','Staff & Payroll',['staff','payroll','bonus','attend','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','fab','projects']],['rpt','📊','Reports',['pl','bs','bank','custpl','ar','ap','cstmt','sstmt']],['co','⚙️','Company',['dates','guides','opening','setup']]];
 const vName=k=>(VIEWS.find(v=>v[0]===k)||[,''])[1];
 let NAVO=(()=>{try{return JSON.parse(ls.get('gl.navopen'))}catch(e){return null}})()||['admin','appt','sell','buy'];
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ng')||!d.isConnected)return;if(d.dataset.prog){delete d.dataset.prog;return}if(NAVQ.trim())return;const g=d.dataset.g;NAVO=NAVO.filter(x=>x!==g);if(d.open)NAVO.push(g);ls.set('gl.navopen',JSON.stringify(NAVO))},true);
