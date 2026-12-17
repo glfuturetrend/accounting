@@ -40,6 +40,8 @@ Also check in Supabase → Authentication → Email that **Confirm email** is on
 - **Find a page**: type in the box at the top of the menu (e.g. "leave", "invoice"); Enter opens the first match, Esc clears it.
 - **Forms**: Save and Cancel stay at the bottom of every form while you scroll. Fields most people don't need (job costing, e-Invoice IDs, Drive links, customer codes, staff leave overrides…) sit under **More details**, which opens by itself when one of them is filled in.
 - The browser tab shows the page and company you are on.
+- **Forms start with what you type**: the customer (or supplier) comes first and the cursor starts there; an automatic number ("blank = auto") sits just before the items. If a required field is empty, Save outlines it in red and puts the cursor in it.
+- **Gross profit** on the dashboard says how many invoices in the period have no cost linked, so a 100% margin is not mistaken for real profit.
 - **Columns**: long lists (e.g. Sales Invoices) have a **Columns** button next to PDF list. Tick or untick columns to show or hide them; the choice is remembered on that device per page, and **Reset** brings back the default. Sales Invoices starts with Salesperson, Cost and Commission hidden. PDF list prints the columns you see.
 - **Row buttons**: the main actions (e.g. Receive, PDF, Edit) stay on the row; the rest and Delete are under **⋯**.
 - **On a phone**, long rows show the key details only; tap **More details** to see the rest.
