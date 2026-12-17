@@ -24,6 +24,8 @@
   const taxType = rate => rate === 5 || rate === 10 ? '01' : rate === 6 || rate === 8 ? '02' : rate > 0 ? '01' : '06';
   const phone = p => { let d = String(p || '').replace(/[^\d+]/g, ''); if (!d) return ''; if (d[0] === '0') d = '+6' + d; else if (/^60/.test(d)) d = '+' + d; return d; };
 
+  // SST types per line (sst.js), when loaded; without it every line uses the invoice's one rate, as before.
+  const S = root.SST || (typeof module === 'object' && module.exports && typeof require === 'function' ? require('./sst.js') : null);
   const T = v => [{ _: String(v ?? '') }];
   const A = v => [{ _: r2(v), currencyID: 'MYR' }];
 
@@ -48,20 +50,24 @@
     if (!/^\d{5}$/.test(st.msic || '')) errors.push('Company MSIC code (5 digits) — Staff & Setup. Use 00000 if not applicable.');
     if (!st.addr || !st.city || !stateCode(st.state)) errors.push('Company address, city and state — Staff & Setup.');
     if (!st.phone) errors.push('Company phone — Staff & Setup.');
-    if (rate > 0 && !st.sstno) errors.push('This invoice charges SST, so the company SST no. is needed — Staff & Setup.');
+    const lineOf = i => { if (!S) return { rate, type: tt, kind: rate > 0 ? 'other' : 'none' }; const x = S.info(S.lineCode(i, r), r); return { rate: x.rate, type: x.type, kind: x.kind, label: x.label, exRate: x.exRate }; };
+    if (items.some(i => lineOf(i).rate > 0 || lineOf(i).kind === 'exempt') && !st.sstno) errors.push('This invoice charges SST, so the company SST no. is needed — Staff & Setup.');
     let buyerTin = String(cu.tin || '').trim(), idType = cu.idtype || 'BRN', idNo = String(cu.idno || '').trim();
     if (!buyerTin) { buyerTin = GENERAL_TIN; idType = 'NRIC'; idNo = idNo || '000000000000'; warnings.push(`Customer “${r.cust || ''}” has no TIN, so LHDN’s general public TIN (${GENERAL_TIN}) is used. For a business customer, add their TIN and BRN.`); }
     else if (!idNo) errors.push(`Customer “${r.cust || ''}” BRN / NRIC / passport no. — edit the customer.`);
     if (!cu.addr || !cu.city || !stateCode(cu.state)) warnings.push(`Customer “${r.cust || ''}” address, city or state is missing — LHDN needs them for a business customer.`);
 
     const lines = items.map((i, n) => {
-      const qty = num(i.qty) || 1, price = num(i.price), amt = r2(qty * price), tax = r2(amt * rate / 100);
-      return { n: n + 1, desc: i.desc || 'Item', qty, unit: i.unit, price, amt, tax };
+      const qty = num(i.qty) || 1, price = num(i.price), amt = r2(qty * price), t = lineOf(i), tax = r2(amt * t.rate / 100);
+      return { n: n + 1, desc: i.desc || 'Item', qty, unit: i.unit, price, amt, tax, rate: t.rate, type: t.type, kind: t.kind, why: t.kind === 'exempt' ? 'Service tax exemption (' + t.exRate + '%)' + (cu.sstno ? ' - buyer SST no. ' + cu.sstno : '') : '' };
     });
     const sub = r2(lines.reduce((t, l) => t + l.amt, 0)), tax = r2(lines.reduce((t, l) => t + l.tax, 0)), tot = r2(sub + tax);
     if (c && Math.abs(r2(c.tot) - tot) > 0.01) warnings.push(`Line-by-line rounding gives a total of RM ${tot.toFixed(2)}, against RM ${r2(c.tot).toFixed(2)} on the invoice.`);
 
-    const taxCat = () => [{ ID: T(tt), TaxScheme: [{ ID: [{ _: 'OTH', schemeID: 'UN/ECE 5153', schemeAgencyID: '6' }] }] }];
+    const taxCat = (type, why) => [Object.assign({ ID: T(type) }, why ? { TaxExemptionReason: T(why) } : {}, { TaxScheme: [{ ID: [{ _: 'OTH', schemeID: 'UN/ECE 5153', schemeAgencyID: '6' }] }] })];
+    // One tax subtotal per SST type and rate.
+    const subs = [];
+    for (const l of lines) { let g = subs.find(x => x.type === l.type && x.rate === l.rate); if (!g) subs.push(g = { type: l.type, rate: l.rate, why: l.why, base: 0, tax: 0 }); g.base += l.amt; g.tax += l.tax; }
     const sellerIds = [{ ID: [{ _: st.tin || '', schemeID: 'TIN' }] }, { ID: [{ _: st.reg || '', schemeID: 'BRN' }] },
       { ID: [{ _: st.sstno || 'NA', schemeID: 'SST' }] }, { ID: [{ _: 'NA', schemeID: 'TTX' }] }];
     const buyerIds = [{ ID: [{ _: buyerTin, schemeID: 'TIN' }] }, { ID: [{ _: idNo, schemeID: idType }] },
@@ -80,11 +86,11 @@
         PartyIdentification: buyerIds, PostalAddress: address(cu),
         PartyLegalEntity: [{ RegistrationName: T(r.cust || 'General Public') }],
         Contact: [{ Telephone: T(phone(cu.phone) || 'NA'), ElectronicMail: T(cu.email || 'NA') }] }] }],
-      TaxTotal: [{ TaxAmount: A(tax), TaxSubtotal: [{ TaxableAmount: A(sub), TaxAmount: A(tax), Percent: [{ _: rate }], TaxCategory: taxCat() }] }],
+      TaxTotal: [{ TaxAmount: A(tax), TaxSubtotal: (subs.length ? subs : [{ type: tt, rate, why: '', base: sub, tax }]).map(g => ({ TaxableAmount: A(g.base), TaxAmount: A(g.tax), Percent: [{ _: g.rate }], TaxCategory: taxCat(g.type, g.why) })) }],
       LegalMonetaryTotal: [{ LineExtensionAmount: A(sub), TaxExclusiveAmount: A(sub), TaxInclusiveAmount: A(tot), PayableAmount: A(tot) }],
       InvoiceLine: lines.map(l => ({
         ID: T(l.n), InvoicedQuantity: [{ _: l.qty, unitCode: 'C62' }], LineExtensionAmount: A(l.amt),
-        TaxTotal: [{ TaxAmount: A(l.tax), TaxSubtotal: [{ TaxableAmount: A(l.amt), TaxAmount: A(l.tax), Percent: [{ _: rate }], TaxCategory: taxCat() }] }],
+        TaxTotal: [{ TaxAmount: A(l.tax), TaxSubtotal: [{ TaxableAmount: A(l.amt), TaxAmount: A(l.tax), Percent: [{ _: l.rate }], TaxCategory: taxCat(l.type, l.why) }] }],
         Item: [{ CommodityClassification: [{ ItemClassificationCode: [{ _: cls, listID: 'CLASS' }] }], Description: T(l.desc) }],
         Price: [{ PriceAmount: A(l.price) }], ItemPriceExtension: [{ Amount: A(l.amt) }]
       }))
