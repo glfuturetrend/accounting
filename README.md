@@ -80,6 +80,10 @@ On **Staff leave**, the **Leave policy** box at the top sets each company's own 
 
 Nothing goes below the Employment Act minimum (annual 8 / 12 / 16, medical 14 / 18 / 22). The staff leave link uses the same policy once **`sql/19-leave-policy.sql`** has been run; until then it uses the defaults.
 
+## Claim policy (per company)
+
+On **Staff claims**, the **Claim policy** box at the top lists the company's claim types. Each type can have a limit: none, per claim, per night (enter the nights on the claim), per staff per month or per staff per year (approved claims of the same staff and type count towards it). Add your own types (e.g. Petrol) or remove ones you don't use; claims already keyed in keep their type. A claim over its limit shows **over** in the list and the form, and asks before it is approved. Until a company saves its policy the usual 12 types apply with no limits (FACADE: accommodation RM 150 per night).
+
 ## Unpaid leave and payroll
 
 Approved **unpaid leave** flows into payroll automatically:
