@@ -225,3 +225,23 @@ test('bonus PCB: no bonus gives the normal PCB; non-resident 30% on the bonus', 
   assert.ok(jan.onBonus > 0 && jan.pcb === Math.round((jan.normal + jan.onBonus) * 100) / 100);
 });
 function r2(x) { return Math.round(x * 100) / 100; }
+
+test('company leave policy: own scales, start from join date or full year, carry-forward cap, Saturdays', () => {
+  const pol = { scales: { A: { al: [10, 15, 20], ml: [16, 18, 22] }, B: { al: [18, 20, 25], ml: [16, 18, 22] } }, start: 'join', cfMax: 3 };
+  const st = { name: 'J', join: '2026-03-01', confirm: '2026-09-01' };
+  const b = C.leaveBal(st, [], 2026, '2026-12-15', pol);
+  assert.strictEqual(b.al, 10); assert.strictEqual(b.ml, 16);
+  assert.strictEqual(b.months, 9); assert.strictEqual(b.earned, 7.5);       // 10 × 9/12 from the join date
+  assert.ok(/^Earning from join date/.test(b.status));
+  assert.strictEqual(C.leaveBal(Object.assign({ tier: 'B' }, st), [], 2026, '2026-12-15', pol).al, 18);
+  assert.strictEqual(C.leaveBal({ name: 'L', join: '2026-01-01', al: 6 }, [], 2026, '2026-12-15', pol).al, 8); // never below the law
+  const full = C.leaveBal({ name: 'F', join: '2020-01-01' }, [], 2026, '2026-02-01', { start: 'full' });
+  assert.strictEqual(full.earned, 16); // over 5 years, scale A default, whole year at once
+  const old = { name: 'O', join: '2024-01-01', confirm: '2024-04-01' };
+  assert.strictEqual(C.leaveBal(old, [], 2027, '2027-01-05', pol).cf, 3);           // capped at the company's 3
+  assert.strictEqual(C.leaveBal(old, [], 2027, '2027-01-05', { cfMax: 0 }).cf, 0);  // no carry forward
+  assert.strictEqual(C.leaveBal(old, [], 2027, '2027-01-05').cf, 5);                // default stays 5
+  assert.strictEqual(C.leaveDays('2026-12-07', '2026-12-13', 'Annual', '', 1), 6);
+  assert.strictEqual(C.leaveDays('2026-12-07', '2026-12-13', 'Annual', '', 0.5), 5.5);
+  assert.strictEqual(C.leaveDays('2026-12-07', '2026-12-13', 'Annual', '', 0), 5);
+});

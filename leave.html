@@ -73,7 +73,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <div id="toast" hidden></div>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="calc.js"></script>
+<script src="calc.js?v=20261217a"></script>
 <script>
 (()=>{'use strict';
 const C=window.GL_CONFIG||window.CONFIG||{};const $=s=>document.querySelector(s);
@@ -87,15 +87,17 @@ if(!C.supabaseUrl||!window.supabase)return bad('The page could not load. Please 
 if(key.length<32)return bad('Please open the full link your employer sent you.');
 const sb=supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}});
 let D=null;
-const halfSat=()=>D&&D.company==='FACADE RESOURCES SDN BHD'&&/latiff/i.test(D.staff.name||'');
+// Company leave policy (sql/19-leave-policy.sql sends it; without it the defaults apply, FACADE gets its full-year rule).
+const POL=()=>D&&D.lv&&typeof D.lv==='object'?D.lv:D&&D.company==='FACADE RESOURCES SDN BHD'?{start:'full'}:{};
+const halfSat=()=>D&&D.company==='FACADE RESOURCES SDN BHD'&&/latiff/i.test(D.staff.name||'')?true:GLCalc.num(POL().sat);
 function daysNow(){const f=$('#f'),a=f.from.value,b=f.to.value,t=f.type.value;if(!a||!b)return 0;return GLCalc.leaveDays(a,b,t,D.ph,halfSat())}
 const DOCT=['Medical','Hospitalisation'];let DOC=null;
 function showDays(){const f=$('#f'),n=daysNow();$('#docbox').hidden=!DOCT.includes(f.type.value);
- $('#days').innerHTML=!f.from.value||!f.to.value?'':f.to.value<f.from.value?'<span class="err">“To” is before “From”.</span>':`<b>${n}</b> day${n===1?'':'s'}${GLCalc.CALDAY_LEAVE.includes(f.type.value)?' (calendar days)':' (Sundays and public holidays not counted)'}`}
+ $('#days').innerHTML=!f.from.value||!f.to.value?'':f.to.value<f.from.value?'<span class="err">“To” is before “From”.</span>':`<b>${n}</b> day${n===1?'':'s'}${GLCalc.CALDAY_LEAVE.includes(f.type.value)?' (calendar days)':({'0.5':' (Sundays and public holidays not counted; Saturday counts half a day)','1':' (Sundays and public holidays not counted; Saturday counts as a full day)'})[String(POL().sat||'0')]||' (Sundays, Saturdays and public holidays not counted)'}`}
 async function load(){
  const {data,error}=await sb.rpc('gl_staff_leave',{k:key});
  if(error||!data)return bad(error?msg(error):'This leave link is not valid any more.');
- D=data;const y=+D.today.slice(0,4),b=GLCalc.leaveBal(D.staff,D.leave,y,D.today);
+ D=data;const y=+D.today.slice(0,4),b=GLCalc.leaveBal(D.staff,D.leave,y,D.today,POL());
  $('#who').textContent=(D.staff.name||'')+' · '+D.company;$('#yr').textContent='Balance '+y;
  $('#bA').textContent=b.aBal;$('#bAx').textContent=`earned ${b.earned}${b.cf?' + '+b.cf+' carried':''} · taken ${b.tA}`;
  $('#bM').textContent=b.mBal;$('#bMx').textContent=`${b.mlE} a year · taken ${b.tM}`;$('#bH').textContent=b.hBal;
