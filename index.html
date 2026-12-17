@@ -183,7 +183,7 @@ a.wabtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;b
 .authc .af label{font-size:13px;font-weight:600;color:#2a2f35}
 .authc .arow{display:flex;justify-content:space-between;align-items:baseline}
 .authc input{background:#fff;color:#111214;border:1px solid #d3d7dc;border-radius:10px;min-height:48px;padding:12px 14px;transition:border-color .15s,box-shadow .15s}
-.authc input:focus{outline:none;border-color:#7C3AED;box-shadow:0 0 0 3px rgba(0,102,179,.18)}
+.authc input:focus{outline:none;border-color:#7C3AED;box-shadow:0 0 0 3px rgba(124,58,237,.18)}
 .authc .apw{position:relative}.authc .apw input{padding-right:70px}
 .aeye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#5b6168;font-size:13px;font-weight:600;cursor:pointer;padding:8px 10px;border-radius:8px;min-height:36px}
 .aeye:hover{background:#f0f1f3}
@@ -2125,7 +2125,7 @@ async function mk(fname,title,meta,build){if(!perm('pdf')&&!(MKOUT&&MKOUT.allow)
  [st.reg?'Reg. No. '+st.reg:'',st.addr||'',[st.phone,st.email].filter(Boolean).join('   '),st.sstno?'SST No. '+st.sstno:'',st.tin?'TIN '+st.tin:''].filter(Boolean).forEach(l=>d.splitTextToSize(l,tw).forEach(x=>{d.text(x,tx,y);y+=4}));y=Math.max(y,lgB);
  d.setFont('helvetica','bold');d.setFontSize(15);d.text(title,W-14,16,{align:'right'});
  d.setFont('helvetica','normal');d.setFontSize(9);let my=23;(meta||[]).forEach(([k,v])=>{d.text(k+':  '+v,W-14,my,{align:'right'});my+=4.6});
- y=Math.max(y,my)+2;d.setDrawColor(0,102,179);d.setLineWidth(0.7);d.line(14,y,W-14,y);
+ y=Math.max(y,my)+2;d.setDrawColor(124,58,237);d.setLineWidth(0.7);d.line(14,y,W-14,y);
  build(d,y+7);
  const att=MKATT;MKATT=null;let attPdf=null,extraPg=0;if(att&&att.path){try{const bl=await attBlob(att);if(/pdf/i.test(att.type||bl.type)){attPdf=await bl.arrayBuffer();try{const PL=await loadPdfLib();extraPg=(await PL.PDFDocument.load(attPdf.slice(0),{ignoreEncryption:true})).getPageCount()}catch(e){}}else{const du=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(bl)});const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=du});
   d.addPage();d.setFont('helvetica','bold');d.setFontSize(11);d.text('Supporting document: '+(att.name||''),14,16);const mw=182,mh=248,k=Math.min(mw/img.width,mh/img.height),iw=img.width*k,ih=img.height*k;const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);d.setDrawColor(220);d.setLineWidth(0.2);d.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',14+(mw-iw)/2,22+(mh-ih)/2,iw,ih);d.rect(14+(mw-iw)/2,22+(mh-ih)/2,iw,ih)}}catch(e){toast('Supporting document could not be added to the PDF (HEIC photos are not supported — use JPG/PNG/PDF)')}}
