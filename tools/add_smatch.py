@@ -32,7 +32,10 @@ function smLines(){const m=SM.map;if(!m)return [];const cell=(r,k)=>m[k]>=0?Stri
   if(m.amt>=0){const a=bankAmt(cell(r,'amt'));if(a>=0)dr=a;else cr=-a}else{dr=Math.abs(bankAmt(cell(r,'dr')));cr=Math.abs(bankAmt(cell(r,'cr')))}
   const bt=cell(r,'bal'),bf=/\bb\/?f\b|brought\s*forward|opening|balance\s*forward|baki\s*(awal|dibawa)/i.test(desc+' '+ref);
   return {i,d,ref,desc,dr:r2(dr),cr:r2(cr),bal:bt!==''?bankAmt(bt):null,bf}}).filter(x=>x.d&&(x.dr>0.004||x.cr>0.004||x.bf))}
-function smLoad(text,name){const all=bankParseCSV(text);if(all.length<2)return toast('No rows found — include the heading row');
+// Rows pasted from Excel are tab-separated: split on tabs only, so 8,520.00 stays one number. Files go through the CSV reader.
+function smParse(text){text=String(text||'').replace(/^\uFEFF/,'');const first=(text.split(/\r?\n/).find(x=>x.trim())||'');
+ if(!first.includes('\t'))return bankParseCSV(text);return text.split(/\r?\n/).map(r=>r.split('\t').map(c=>c.trim().replace(/^"(.*)"$/,'$1'))).filter(r=>r.some(c=>c))}
+function smLoad(text,name){const all=smParse(text);if(all.length<2)return toast('No rows found — include the heading row');
  let hi=all.findIndex(r=>r.some(c=>/date|tarikh/i.test(c))&&r.length>=3);if(hi<0)hi=0;
  SM={name,cols:all[hi].map(c=>String(c).trim()),rows:all.slice(hi+1),map:null};SM.map=smGuess();if(!smLines().length)toast('Rows loaded — please choose the right columns');render()}
 const smBills=sup=>L('pur').filter(p=>p.sup===sup).map(p=>({id:p.id,no:p.no||'',date:p.date,tot:pc(p).tot,pays:p.pays||[]}));
