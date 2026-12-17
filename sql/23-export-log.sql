@@ -23,3 +23,7 @@ create policy gl_exports_read on public.gl_exports for select to authenticated
   using (gl_is_admin() or gl_can_read(co));
 -- No update / delete policy: once written, a log line stays.
 create index if not exists gl_exports_co_at on public.gl_exports (co, at desc);
+
+-- The app may read and add log lines (never change or delete them).
+grant select, insert on public.gl_exports to authenticated;
+grant usage, select on sequence public.gl_exports_id_seq to authenticated;

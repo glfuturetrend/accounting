@@ -45,3 +45,6 @@ returns boolean language sql stable security definer set search_path = public as
   select exists (select 1 from suspended where lower(email) = gl_email())
       or exists (select 1 from trials where lower(email) = gl_email() and not paid and ends < now())
 $$;
+
+-- The app reads trials (and admins update them through RLS above).
+grant select, update on public.trials to authenticated;
