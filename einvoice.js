@@ -1,4 +1,4 @@
-/* GL Accounting — e-Invoice (LHDN MyInvois) export.
+/* OMNIFY ACCOUNTING — e-Invoice (LHDN MyInvois) export.
  * Builds a sales invoice as a MyInvois document: UBL 2.1 in JSON, document version 1.0 (no digital
  * signature). It doesn't submit anything to LHDN. Submitting needs MyInvois API credentials, usually
  * through an e-Invoice service provider, and the JSON from here is what they submit.
