@@ -2362,6 +2362,19 @@ function einvAlerts(){const out=[],R0=einvRule();if(locked('einv'))return out;
  if(lst.length&&a<=addD(lm.due,3))out.push([a>lm.due?'r':'w',`Consolidated e-Invoice for ${lm.lbl}: ${lst.length} sale${lst.length>1?'s':''} (${RM(sum(lst,r=>sc(r).tot))}) without their own e-Invoice — submit by ${fmD(lm.due)}`,'einvck','']);
  if(R0.strict){const big=einvBigList(addD(a,-90),a);if(big.length)out.push(['r',`${big.length} sale${big.length>1?'s':''} above RM10,000 need${big.length>1?'':'s'} its own e-Invoice`,'einvck',''])}
  return out}
+// Reminder at the top of every page for a company that needs e-Invoice (or hasn't checked yet).
+function einvBanner(){if(locked('einv')||view==='einvck'||!co||!canKey())return '';const R0=einvRule(),a=today();
+ if(ls.get('acc.einvHide.'+co,'')===a)return '';
+ const card=(c,h,b,btn)=>`<div class="card" style="border-left:4px solid var(--${c});margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div style="flex:1 1 280px"><b>${h}</b><br><span class="mute">${b}</span></div><div class="rowa" style="gap:6px;flex-wrap:wrap"><button class="btn p" data-a="go" data-v="einvck" data-q="">${btn}</button><button class="btn s" data-a="einvhide">Hide for today</button></div></div>`;
+ if(R0.k==='unknown'){if(isClerk()||!L('sale').length)return '';return card('warn','Does '+esc(co)+' need e-Invoice?','From 1 September 2026, companies with annual turnover of RM3 million or more must send e-Invoices to LHDN; smaller ones are exempt. Key in the turnover once to find out.','Check now')}
+ if(R0.k!=='mandatory')return '';
+ if(!R0.live){const d=Math.max(0,Math.round((Date.parse(R0.start)-Date.parse(a))/864e5));return card('acc','e-Invoice is compulsory for '+esc(co)+' from '+fmD(R0.start),`${d} day${d===1?'':'s'} left. Connect MyInvois and fill in the company TIN and customer details before then.`,'Get ready')}
+ const ok=r=>r.date>=R0.start,mo=einvMonth(0),lm=einvMonth(-1),cur=einvConsList(mo).filter(ok),prev=einvConsList(lm).filter(ok),late=prev.length&&a>lm.due;
+ let b='Every sale needs an e-Invoice: send each one to LHDN, or one consolidated e-Invoice within 7 days after the month ends.';
+ if(prev.length)b=`${lm.lbl}: ${prev.length} sale${prev.length>1?'s':''} (${RM(sum(prev,r=>sc(r).tot))}) still without an e-Invoice — the consolidated e-Invoice ${late?'was':'is'} due ${fmD(lm.due)}.`+(cur.length?` ${mo.lbl} so far: ${cur.length} more.`:'');
+ else if(cur.length)b=`${mo.lbl} so far: ${cur.length} sale${cur.length>1?'s':''} (${RM(sum(cur,r=>sc(r).tot))}) without an e-Invoice — send each one, or one consolidated e-Invoice by ${fmD(mo.due)}.`;
+ if(R0.relax)b+=` Penalty-free period until ${fmD(R0.ph.relaxEnd)}.`;
+ return card(late?'bad':'acc','e-Invoice is compulsory for '+esc(co),b,'Open e-Invoice Check')}
 V.einvck=()=>{const s=sets(),R0=einvRule(s),ro=!(canKey()&&!isClerk()),a=today(),dis=ro?'disabled':'';
  const fy=typeof apFY==='function'?apFY()[0]:null,est=fy?plCalc(fy[0],fy[1]).revT:plCalc(addD(a,-365),a).revT,estLbl=fy?'financial year ending '+fmD(fy[1]):'the last 12 months';
  const box=(c,h,b)=>`<div class="card" style="border-left:5px solid var(--${c});margin-bottom:12px"><h2 style="margin:0 0 6px;font-size:19px">${h}</h2>${b}</div>`;
@@ -2406,7 +2419,8 @@ V.einvck=()=>{const s=sets(),R0=einvRule(s),ro=!(canKey()&&!isClerk()),a=today()
  <li><b>Keep records 7 years.</b> MyInvois keeps e-Invoices for a limited time only — your Audit Pack keeps the e-Invoice UUIDs with every sale.</li></ul>
  <p class="note" style="margin:8px 0 0">Rules change often. Official source: <a href="${EINV_RULES.link}" target="_blank" rel="noopener">hasil.gov.my/e-invoice</a>. This page is guidance, not tax advice.</p></div>`;
  return head('e-Invoice Check','',false)+`<p class="mute" style="margin-top:-6px">Does LHDN e-Invoice apply to ${esc(co)}, from when, and what is due this month.</p>`+res+todo+form+rules};
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||!/^einv(cksave|cons)$/.test(b.dataset.a))return;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||!/^einv(cksave|cons|hide)$/.test(b.dataset.a))return;
+ if(b.dataset.a==='einvhide'){ls.set('acc.einvHide.'+co,today());return render()}
  if(b.dataset.a==='einvcksave'){if(!canKey()||isClerk())return;const f=$('#einvf'),v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});
   v.einvTurn=f.elements.einvTurn.value.trim();v.einvStart=f.elements.einvStart.value;['einvGrpSh','einvGrpHold','einvGrpRel','einvVol'].forEach(k=>v[k]=!!f.elements[k].checked);
   if(v.einvTurn===''||num(v.einvTurn)<0)return toast('Key in the annual turnover first');await put(v);toast('Saved — e-Invoice check updated');return render()}
@@ -2449,7 +2463,7 @@ function render(){
  $('#dl-cust').innerHTML=[...new Set([...L('cust').map(c=>c.name),...L('sale').map(s=>s.cust)])].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('');
  $('#dl-sup').innerHTML=[...new Set([...L('sup').map(c=>c.name),...L('pur').map(s=>s.sup)])].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('');
  const keep=document.activeElement&&document.activeElement.id==='q';
- $('#main').innerHTML=(trialOver()?trialBanner():SUSP?susBanner():trialBanner())+(locked(view)?upView(view):V[view]());if(SUSP)document.querySelectorAll('#main [data-a]').forEach(x=>{if(!SUS_OK.includes(x.dataset.a))x.classList.add('susoff')});
+ $('#main').innerHTML=(trialOver()?trialBanner():SUSP?susBanner():trialBanner()+einvBanner())+(locked(view)?upView(view):V[view]());if(SUSP)document.querySelectorAll('#main [data-a]').forEach(x=>{if(!SUS_OK.includes(x.dataset.a))x.classList.add('susoff')});
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
  if(view==='dashboard')chart();
  if(view==='stock')stkThumbs();
