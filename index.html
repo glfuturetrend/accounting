@@ -108,7 +108,7 @@ tr.hh td{font-weight:600;background:var(--soft)}
 .empty{padding:28px;text-align:center;color:var(--mute)}
 .rowa{display:flex;gap:4px;flex-wrap:nowrap;justify-content:flex-end}
 td.nw,th{white-space:nowrap}
-.hd h1{flex:1 1 260px}.srch{width:220px}
+.hd h1{flex:1 1 260px}@media(max-width:600px){.hd{align-items:center}.hd h1{flex:1 1 auto;margin:0}.hd .acts{display:flex;flex-wrap:wrap;gap:8px}.hd .acts:has(.srch){width:100%}.hd .srch{flex:1 0 100%;width:auto;max-width:none}.hd .acts:has(.srch)>.btn,.hd .acts:has(.srch)>.colsel{flex:1 1 0}.hd .acts:has(.srch)>.colsel{display:flex}.hd .acts:has(.srch)>.colsel>summary{flex:1;justify-content:center}}.srch{width:220px}
 .fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .g2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
 @media(max-width:1000px){.g2{grid-template-columns:1fr}}
@@ -2758,6 +2758,16 @@ $('#co').addEventListener('change',e=>{co=e.target.value;ls.set('acc.co',co);Q={
 $('#from').addEventListener('change',e=>{if(e.target.value){from=e.target.value;render()}});
 $('#to').addEventListener('change',e=>{if(e.target.value){to=e.target.value;render()}});
 window.addEventListener('hashchange',render);
+// Phone / browser Back while a form or window is open closes it (asking first if something was typed), instead of changing the page underneath.
+let MPUSH=false,MSNAP='';
+const mSnap=()=>{const f=$('#mf');try{return f?JSON.stringify([...new FormData(f)].map(([k,v])=>[k,typeof v==='string'?v:v.name])):''}catch(e){return ''}};
+new MutationObserver(()=>{const open=!$('#modal').hidden;
+ if(open&&!MPUSH){MPUSH=true;if(!(history.state&&history.state.glm))history.pushState({glm:1},'');setTimeout(()=>{MSNAP=mSnap()},80)}
+ else if(!open&&MPUSH){MPUSH=false;if(history.state&&history.state.glm)history.back()}}).observe($('#modal'),{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(()=>{if(MPUSH)setTimeout(()=>{MSNAP=mSnap()},80)}).observe($('#mf'),{childList:true});
+window.addEventListener('popstate',()=>{if(!MPUSH||$('#modal').hidden)return;
+ if(mSnap()!==MSNAP&&!confirm('Close this form? What you typed will not be saved.')){history.pushState({glm:1},'');return}
+ MPUSH=false;$('#modal').hidden=true;F=null});
 const TYPES=['dn','tdo','ptc','att','nsreq','idate','appt','mem','loan','stat','cp204','sale','pur','exp','pay','leave','claim','staff','cust','sup','set','ltr','quo','cn','rpt','item','smv','bom','prj','drw'];
 document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;const f=e.target.files[0];e.target.value='';if(!f)return;
  let arr;try{arr=JSON.parse(await f.text())}catch(x){return toast('That file is not a valid backup')}

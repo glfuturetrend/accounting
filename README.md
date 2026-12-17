@@ -45,6 +45,7 @@ Also check in Supabase → Authentication → Email that **Confirm email** is on
 - **Columns**: long lists (e.g. Sales Invoices) have a **Columns** button next to PDF list. Tick or untick columns to show or hide them; the choice is remembered on that device per page, and **Reset** brings back the default. Sales Invoices starts with Salesperson, Cost and Commission hidden. PDF list prints the columns you see.
 - **Row buttons**: the main actions (e.g. Receive, PDF, Edit) stay on the row; the rest and Delete are under **⋯**.
 - **On a phone**, long rows show the key details only; tap **More details** to see the rest.
+- **Back button**: with a form open, Back closes the form and stays on the page (if you typed something, it asks first).
 
 ## Opening balances
 
