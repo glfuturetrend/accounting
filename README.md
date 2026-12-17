@@ -70,6 +70,16 @@ The keys stay in Supabase; they are never in the website or the browser. The fun
 
 Documents are sent as UBL 2.1 JSON, version 1.0 (no digital signature), which MyInvois accepts at the time of writing. If LHDN makes signed documents (version 1.1) compulsory, each company will need a digital certificate.
 
+## Leave policy (per company)
+
+On **Staff leave**, the **Leave policy** box at the top sets each company's own annual leave rules:
+- **Scale A and Scale B** annual leave days for under 2, 2 to 5 and over 5 years' service, and medical leave days. Staff use Scale A unless their staff record says B. A number typed for one staff member in the balances table still wins.
+- **When annual leave starts**: earned monthly from the confirmation date (default), earned monthly from the join date, or the full year from 1 January (the year of joining pro-rated; FACADE's rule).
+- **Carry forward**: the most days taken into the next year (default 5, 0 = none).
+- **Saturday** in leave day counts: not counted, half a day or a full day.
+
+Nothing goes below the Employment Act minimum (annual 8 / 12 / 16, medical 14 / 18 / 22). The staff leave link uses the same policy once **`sql/19-leave-policy.sql`** has been run; until then it uses the defaults.
+
 ## Unpaid leave and payroll
 
 Approved **unpaid leave** flows into payroll automatically:
