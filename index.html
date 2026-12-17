@@ -7,9 +7,9 @@
 <style>
 /* VOICE: exact, calm, a ledger you trust. IDEA: a precision instrument panel for money.
    PICTURE: the margin scale with an orange pointer + 12-month bars on the dashboard; every module is a working table.
-   COLOUR/TYPE: aluminium #e9eaec, black, orange #ff4f00 pointer; night #141517. Geist 500/600.
+   COLOUR/TYPE: aluminium #e9eaec, black, Omnify blue #0066b3 pointer (#2a8ae0 at night); night #141517. Geist 500/600.
    LAYOUT: black header with company, period and AI bar; rail of modules left (row on phones); work area right. */
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#d4d6da,#2d3036);--soft:light-dark(#f4f5f6,#23262a);--acc:#ff4f00;--good:light-dark(#0b7a3b,#4fd08a);--bad:light-dark(#c0261b,#ff7d70);--warn:light-dark(#9a5b00,#ffb547)}
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#d4d6da,#2d3036);--soft:light-dark(#f4f5f6,#23262a);--acc:light-dark(#0066b3,#2a8ae0);--good:light-dark(#0b7a3b,#4fd08a);--bad:light-dark(#c0261b,#ff7d70);--warn:light-dark(#9a5b00,#ffb547)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -163,11 +163,11 @@ nav .navnone{padding:8px 12px;font-size:13px;color:var(--mute)}
 <style>
 .authw{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:#f4f5f7}
 .abrand{position:relative;overflow:hidden;background:radial-gradient(120% 80% at 0% 0%,#1d2a33 0%,#0d1014 55%,#08090b 100%);color:#e9edf1;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}
-.abrand::after{content:"";position:absolute;right:-120px;bottom:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(245,179,36,.22),transparent 65%);pointer-events:none}
+.abrand::after{content:"";position:absolute;right:-120px;bottom:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(0,120,215,.28),transparent 65%);pointer-events:none}
 .abrand::before{content:"";position:absolute;left:-80px;top:40%;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(63,214,224,.14),transparent 65%);pointer-events:none}
 .abrand img{width:min(260px,70%);height:auto;position:relative}
 .abrand h2{font-size:clamp(28px,3.2vw,42px);line-height:1.1;margin:0 0 14px;font-weight:600;letter-spacing:-.02em;text-wrap:balance;position:relative}
-.abrand h2 em{font-style:normal;color:#f5b324}
+.abrand h2 em{font-style:normal;color:#3ab4f2}
 .abrand ul{list-style:none;padding:0;margin:0;display:grid;gap:12px;position:relative}
 .abrand li{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:#c8d0d8}
 .abrand li i{flex:none;width:22px;height:22px;border-radius:50%;background:rgba(63,214,224,.14);color:#3fd6e0;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;margin-top:1px}
@@ -183,11 +183,11 @@ a.wabtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;b
 .authc .af label{font-size:13px;font-weight:600;color:#2a2f35}
 .authc .arow{display:flex;justify-content:space-between;align-items:baseline}
 .authc input{background:#fff;color:#111214;border:1px solid #d3d7dc;border-radius:10px;min-height:48px;padding:12px 14px;transition:border-color .15s,box-shadow .15s}
-.authc input:focus{outline:none;border-color:#ff4f00;box-shadow:0 0 0 3px rgba(255,79,0,.15)}
+.authc input:focus{outline:none;border-color:#0a6cc2;box-shadow:0 0 0 3px rgba(0,102,179,.18)}
 .authc .apw{position:relative}.authc .apw input{padding-right:70px}
 .aeye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#5b6168;font-size:13px;font-weight:600;cursor:pointer;padding:8px 10px;border-radius:8px;min-height:36px}
 .aeye:hover{background:#f0f1f3}
-.authc .lk{color:#c43d00;text-decoration:none;font-weight:600;font-size:13px}.authc .lk:hover{text-decoration:underline}
+.authc .lk{color:#0057a0;text-decoration:none;font-weight:600;font-size:13px}.authc .lk:hover{text-decoration:underline}
 .ago{min-height:50px;border-radius:10px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
 .ago[disabled]{opacity:.75;cursor:progress}
 .ago .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:none}.ago[disabled] .spin{display:block}
@@ -214,7 +214,7 @@ body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=
     <li><i>✓</i><span>Private by design — each company sees only its own records</span></li>
    </ul>
   </div>
-  <p class="acontact">OMNIFY TECHNOLOGIES SDN BHD · 010-356 8678 · zacgoh.glft@gmail.com</p>
+  <p class="acontact">OMNIFY TECHNOLOGIES SDN BHD · 010-356 8678 · acc.omnify@gmail.com</p>
  </aside>
  <div class="apane"><form class="authc" id="af" autocomplete="on" novalidate>
   <div class="ahead"><h1 id="atitle">Sign in</h1><p id="amsg">Welcome back. Sign in to your company’s books.</p></div>
@@ -481,7 +481,7 @@ const planName=c=>{const p=PLANS.find(x=>x[0]===planOf(c));return p?p[1]:'Not se
 const locked=k=>!BOSS()&&planOf(co)==='bronze'&&BIZV.includes(k);
 const upLink=()=>'https://wa.me/'+WA_NUM+'?text='+encodeURIComponent('Hi Omnify Technologies, I would like to upgrade '+co+' to Silver (or higher). Thank you!');
 function upView(k){return head((VIEWS.find(v=>v[0]===k)||[k,k])[1],'',false)+`<div class="card" style="max-width:620px;border-left:4px solid var(--acc)"><h2 style="margin-top:0">🔒 Part of Silver and above</h2><p class="mute">${esc(co)} is a <b>${esc(planName(co))}</b> member. Upgrade to Silver (RM 89 / month) or higher to unlock:</p><ul style="margin:6px 0 12px 18px;line-height:1.8">${BIZV.map(x=>`<li>${esc(BIZN[x])}</li>`).join('')}<li>Up to 5 users</li></ul><a class="wabtn" href="${upLink()}" target="_blank" rel="noopener">${WA_ICON} Ask us to upgrade on WhatsApp</a><p class="note">Your records stay as they are. Once upgraded, these pages open straight away.</p></div>`}
-function tierApply(){const p=planOf(co),t=TIER[p],b=document.body;Object.keys(TIER).forEach(k=>b.classList.toggle('tier-'+k,k===p));b.style.setProperty('--acc',t?t.acc:'#ff4f00');b.style.setProperty('--tierhi',t?t.hi:'#ff4f00');const top=$('#top');if(top)top.style.background=t?t.top:'';
+function tierApply(){const p=planOf(co),t=TIER[p],b=document.body;Object.keys(TIER).forEach(k=>b.classList.toggle('tier-'+k,k===p));b.style.setProperty('--acc',t?t.acc:'light-dark(#0066b3,#2a8ae0)');b.style.setProperty('--tierhi',t?t.hi:'#0a6cc2');const top=$('#top');if(top)top.style.background=t?t.top:'';
  let bd=$('#tierb');if(!bd){bd=document.createElement('span');bd.id='tierb';const bn=$('#bname');bn&&bn.after(bd)}bd.innerHTML=t?`${t.ic} <b>${esc(planName(co).toUpperCase())}</b>`:'';bd.hidden=!t;
  if(t&&!BOSS()&&!SUSP&&META_OK){const k='gl.tierhi.'+co;if(ls.get(k)!==today()){ls.set(k,today());tierHello(p)}}}
 function tierHello(p){const t=TIER[p];if(!t||F)return;const h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';F={t:'confirm',fn:null};
@@ -971,7 +971,7 @@ V.dashboard=()=>{if(isClerk())return clerkDash();const p=plCalc(from,to),b=bsCal
   </div></div>`:''}
  <div class="card attn" style="margin-bottom:14px"><b>Needs attention (${al.length})</b>${al.length?al.slice(0,30).map(a=>`<div class="alert"><i class="${a[0]}"></i><div>${go(a[2],a[3],a[1])}</div></div>`).join(''):'<p class="mute">✓ All clear — nothing needs your attention.</p>'}${al.length>6?`<button type="button" class="btn s" data-a="attnall" style="margin-top:8px">Show all ${Math.min(al.length,30)}</button>`:''}${al.length>30?`<p class="note">+ ${al.length-30} more</p>`:''}</div>
  ${taxCard()}
- <div class="card"><b>Last 12 months — sales vs all costs</b> <span class="mute" style="font-size:13px;white-space:nowrap"><span style="color:currentColor;opacity:.85">■</span> sales <span style="color:#ff4f00">■</span> costs</span><div class="fig" id="chart"><svg></svg></div></div>
+ <div class="card"><b>Last 12 months — sales vs all costs</b> <span class="mute" style="font-size:13px;white-space:nowrap"><span style="color:currentColor;opacity:.85">■</span> sales <span style="color:#0a6cc2">■</span> costs</span><div class="fig" id="chart"><svg></svg></div></div>
  <div class="card" style="margin-top:14px" id="revcard" ${sample?'':'hidden'}><b>AI review</b><div id="review" class="mute" style="margin-top:6px">Press “AI review” for a plain-language read of this period: profit, cash, who to chase and what looks wrong.</div></div>
  `};
 // Newest document number first (PV-26-0004, PV-26-0003, …); records without a number go by date.
@@ -1923,7 +1923,7 @@ const SUSTXT={en:['Your account is paused','Your OMNIFY ACCOUNTING subscription 
  ms:['Akaun anda dijeda','Langganan OMNIFY ACCOUNTING anda mempunyai bayaran tertunggak, jadi akaun anda dalam mod lihat sahaja. Anda masih boleh melihat semua rekod, tetapi tidak boleh menambah, mengubah, memuat turun atau menghantar apa-apa sehingga bayaran dijelaskan. Hubungi kami dan kami akan memulihkannya segera.','WhatsApp kami']};
 let SUSL=ls.get('gl.suslang')||'en';
 function susBanner(full){const t=SUSTXT[SUSL]||SUSTXT.en,wa='https://wa.me/'+WA_NUM+'?text='+encodeURIComponent('Hi Omnify Technologies, my OMNIFY ACCOUNTING account ('+myEmail()+') is paused. I would like to settle my subscription and restore access. Thank you!');
- return `<div class="card susb${full?' full':''}"><div class="rowa" style="justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:240px"><h2 style="margin:0 0 4px">⏸️ ${esc(t[0])}</h2><p style="margin:0">${esc(t[1])}</p></div><div class="rowa" style="gap:4px">${[['en','EN'],['zh','中文'],['ms','BM']].map(([k,l])=>`<button class="btn s ${SUSL===k?'p':''}" data-a="suslang" data-k="${k}">${l}</button>`).join('')}</div></div><a class="wabtn" href="${wa}" target="_blank" rel="noopener" style="margin-top:12px">${WA_ICON} ${esc(t[2])}</a><p class="note" style="margin:8px 0 0">Or call 010-356 8678 · zacgoh.glft@gmail.com</p></div>`}
+ return `<div class="card susb${full?' full':''}"><div class="rowa" style="justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:240px"><h2 style="margin:0 0 4px">⏸️ ${esc(t[0])}</h2><p style="margin:0">${esc(t[1])}</p></div><div class="rowa" style="gap:4px">${[['en','EN'],['zh','中文'],['ms','BM']].map(([k,l])=>`<button class="btn s ${SUSL===k?'p':''}" data-a="suslang" data-k="${k}">${l}</button>`).join('')}</div></div><a class="wabtn" href="${wa}" target="_blank" rel="noopener" style="margin-top:12px">${WA_ICON} ${esc(t[2])}</a><p class="note" style="margin:8px 0 0">Or call 010-356 8678 · acc.omnify@gmail.com</p></div>`}
 /* ---------- registration guides (public page guides.html) ---------- */
 const GUIDES=[['epf','🏦','EPF (KWSP) — register as an employer','Form KWSP 1, employer number, activate i-Akaun (Employer), register staff. Within 7 days of hiring.'],
  ['socso','🛡️','SOCSO & EIS (PERKESO) — register as an employer','Portal ID, ASSIST portal, Borang 1 & 2. Within 30 days of hiring.'],
@@ -2077,7 +2077,7 @@ function render(){
  $('#co').hidden=cos().length<2;
  if(!cos().length&&SUSP){$('#nav').innerHTML='';$('#co').hidden=true;$('#main').innerHTML=susBanner(true);return}
  if(!cos().length){$('#nav').innerHTML='';$('#from').value=from;$('#to').value=to;$('#bname').textContent='OMNIFY ACCOUNTING';
-  $('#main').innerHTML=BOSS()?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():'<div class="card" style="max-width:560px"><h1 style="font-size:26px">Welcome to OMNIFY ACCOUNTING</h1><p class="mute">Your account ('+esc(ME&&ME.email)+') is created, but it isn’t linked to a company yet. Message OMNIFY TECHNOLOGIES SDN BHD on WhatsApp and we’ll set up your company and activate your access.</p><a class="wabtn" href="'+waLink()+'" target="_blank" rel="noopener">'+WA_ICON+' Chat with us on WhatsApp</a><p class="note">Or call 010-356 8678 · zacgoh.glft@gmail.com</p></div>';if(!waShown&&META_OK&&!BOSS()){waShown=true;waPopup()}return}
+  $('#main').innerHTML=BOSS()?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():'<div class="card" style="max-width:560px"><h1 style="font-size:26px">Welcome to OMNIFY ACCOUNTING</h1><p class="mute">Your account ('+esc(ME&&ME.email)+') is created, but it isn’t linked to a company yet. Message OMNIFY TECHNOLOGIES SDN BHD on WhatsApp and we’ll set up your company and activate your access.</p><a class="wabtn" href="'+waLink()+'" target="_blank" rel="noopener">'+WA_ICON+' Chat with us on WhatsApp</a><p class="note">Or call 010-356 8678 · acc.omnify@gmail.com</p></div>';if(!waShown&&META_OK&&!BOSS()){waShown=true;waPopup()}return}
  if(!cos().includes(co))co=cos()[0];
  if(mode==='db'&&!LOADED.has(co)){$('#co').innerHTML=cos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');$('#main').innerHTML='<p class="mute" style="padding:20px">Loading '+esc(co)+'…</p>';
   if(!loadCo.p){const c=co;loadCo.p=loadCo(c).then(()=>{if(c===co)live()}).catch(e=>setStatus('Could not load '+c+': '+(e.message||e))).finally(()=>{loadCo.p=null;if(LOADED.has(co))render()})}return}
@@ -2108,7 +2108,7 @@ function chart(){const box=$('#chart');if(!box)return;const s=box.querySelector(
  const data=ms.map(m=>{const f=m+'-01',l=iso(new Date(+m.slice(0,4),+m.slice(5),0));const p=plCalc(f,l);return {m,s:p.revT,c:p.revT-p.net}});
  const draw=()=>{if(data.every(d=>!d.s&&!d.c)){box.innerHTML=`<div class="mute" style="padding:40px 10px;text-align:center">No sales or costs in the last 12 months yet.${canKey()&&!isClerk()?'<br><button class="btn p" data-a="new" data-t="sale" style="margin-top:10px">+ Create your first invoice</button>':''}</div>`;return}const W=s.clientWidth,H=s.clientHeight;if(!W)return;const top=Math.max(1,...data.map(d=>Math.max(d.s,d.c))),st=10**Math.floor(Math.log10(top)),mx=[1,1.2,1.5,2,2.5,3,4,5,6,8,10].map(x=>x*st).find(x=>x>=top);const ax=v=>v>=1e6?(+(v/1e6).toFixed(2))+'m':(+(v/1e3).toFixed(1))+'k';const pl=W<520?8:52,pb=26,cw=(W-pl-8)/12,bw=Math.max(3,cw*0.32);
   let g='';[0,0.5,1].forEach(t=>{const y=H-pb-(H-pb-14)*t;g+=`<line x1="${pl}" x2="${W-8}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".15"/>`;if(W>=520)g+=`<text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${ax(mx*t)}</text>`});
-  data.forEach((d,i)=>{const x=pl+i*cw+cw/2,hs=(H-pb-14)*d.s/mx,hc=(H-pb-14)*d.c/mx;g+=`<rect x="${x-bw-1}" y="${H-pb-hs}" width="${bw}" height="${hs}" fill="currentColor" opacity=".85"><title>${d.m} sales ${RM(d.s)}</title></rect><rect x="${x+1}" y="${H-pb-hc}" width="${bw}" height="${hc}" fill="#ff4f00"><title>${d.m} costs ${RM(d.c)}</title></rect>`;if(W>=520||i%2===0)g+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+d.m.slice(5)-1]}</text>`});
+  data.forEach((d,i)=>{const x=pl+i*cw+cw/2,hs=(H-pb-14)*d.s/mx,hc=(H-pb-14)*d.c/mx;g+=`<rect x="${x-bw-1}" y="${H-pb-hs}" width="${bw}" height="${hs}" fill="currentColor" opacity=".85"><title>${d.m} sales ${RM(d.s)}</title></rect><rect x="${x+1}" y="${H-pb-hc}" width="${bw}" height="${hc}" fill="#0a6cc2"><title>${d.m} costs ${RM(d.c)}</title></rect>`;if(W>=520||i%2===0)g+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+d.m.slice(5)-1]}</text>`});
   s.innerHTML=g};
  if(ro)ro.disconnect();ro=new ResizeObserver(draw);ro.observe(s);draw()}
 
@@ -2125,7 +2125,7 @@ async function mk(fname,title,meta,build){if(!perm('pdf')&&!(MKOUT&&MKOUT.allow)
  [st.reg?'Reg. No. '+st.reg:'',st.addr||'',[st.phone,st.email].filter(Boolean).join('   '),st.sstno?'SST No. '+st.sstno:'',st.tin?'TIN '+st.tin:''].filter(Boolean).forEach(l=>d.splitTextToSize(l,tw).forEach(x=>{d.text(x,tx,y);y+=4}));y=Math.max(y,lgB);
  d.setFont('helvetica','bold');d.setFontSize(15);d.text(title,W-14,16,{align:'right'});
  d.setFont('helvetica','normal');d.setFontSize(9);let my=23;(meta||[]).forEach(([k,v])=>{d.text(k+':  '+v,W-14,my,{align:'right'});my+=4.6});
- y=Math.max(y,my)+2;d.setDrawColor(255,79,0);d.setLineWidth(0.7);d.line(14,y,W-14,y);
+ y=Math.max(y,my)+2;d.setDrawColor(0,102,179);d.setLineWidth(0.7);d.line(14,y,W-14,y);
  build(d,y+7);
  const att=MKATT;MKATT=null;let attPdf=null,extraPg=0;if(att&&att.path){try{const bl=await attBlob(att);if(/pdf/i.test(att.type||bl.type)){attPdf=await bl.arrayBuffer();try{const PL=await loadPdfLib();extraPg=(await PL.PDFDocument.load(attPdf.slice(0),{ignoreEncryption:true})).getPageCount()}catch(e){}}else{const du=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(bl)});const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=du});
   d.addPage();d.setFont('helvetica','bold');d.setFontSize(11);d.text('Supporting document: '+(att.name||''),14,16);const mw=182,mh=248,k=Math.min(mw/img.width,mh/img.height),iw=img.width*k,ih=img.height*k;const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);d.setDrawColor(220);d.setLineWidth(0.2);d.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',14+(mw-iw)/2,22+(mh-ih)/2,iw,ih);d.rect(14+(mw-iw)/2,22+(mh-ih)/2,iw,ih)}}catch(e){toast('Supporting document could not be added to the PDF (HEIC photos are not supported — use JPG/PNG/PDF)')}}
