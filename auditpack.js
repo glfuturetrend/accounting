@@ -84,24 +84,26 @@ APB.xlsx = function (reps, pack) {
 };
 
 /* --- PDF (jsPDF + autoTable) --- */
+// PDF standard fonts cover Latin-1 only: swap the few symbols they cannot draw
+const pdfTxt = v => String(v ?? '').replace(/✓/g, '(OK)').replace(/[·•]/g, '-').replace(/[–—]/g, '-').replace(/→/g, '>').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, '');
 APB.pdf = function (rep, pack, env) {
   const d = new env.jsPDF({ unit: 'mm', format: 'a4', orientation: rep.land ? 'landscape' : 'portrait', compress: true });
   const W = d.internal.pageSize.getWidth(), H = d.internal.pageSize.getHeight();
   const head = () => {
-    d.setFont('helvetica', 'bold'); d.setFontSize(12); d.setTextColor(20); d.text(pack.co, 14, 13);
+    d.setFont('helvetica', 'bold'); d.setFontSize(12); d.setTextColor(20); d.text(pdfTxt(pack.co), 14, 13);
     d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(90);
     d.text([pack.reg ? 'Reg. No. ' + pack.reg : '', pack.tin ? 'TIN ' + pack.tin : ''].filter(Boolean).join('   ') || ' ', 14, 18);
-    d.setFont('helvetica', 'bold'); d.setFontSize(13); d.setTextColor(20); d.text(rep.title, W - 14, 13, { align: 'right' });
-    d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(90); d.text(rep.sub || '', W - 14, 18, { align: 'right' });
+    d.setFont('helvetica', 'bold'); d.setFontSize(13); d.setTextColor(20); d.text(pdfTxt(rep.title), W - 14, 13, { align: 'right' });
+    d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(90); d.text(pdfTxt(rep.sub || ''), W - 14, 18, { align: 'right' });
     d.setDrawColor(124, 58, 237); d.setLineWidth(0.6); d.line(14, 21, W - 14, 21); d.setTextColor(0);
   };
   const cols = rep.cols, num = cols.map(c => !!c.n);
-  const body = rep.rows.map(r => cols.map(c => { const v = r[c.k]; return c.n ? (v === '' || v === null || v === undefined ? '' : fmN(v)) : c.d ? dmy(v) : String(v ?? ''); }));
+  const body = rep.rows.map(r => cols.map(c => { const v = r[c.k]; return c.n ? (v === '' || v === null || v === undefined ? '' : fmN(v)) : c.d ? dmy(v) : pdfTxt(v); }));
   const style = rep.rows.map(r => r._s || '');
   const foot = rep.tot && rep.rows.length ? [cols.map((c, i) => i === 0 ? 'Total' : rep.tot.includes(c.k) ? fmN(rep.rows.reduce((t, x) => t + (Number(x[c.k]) || 0), 0)) : '')] : undefined;
   const colStyles = {}; cols.forEach((c, i) => { colStyles[i] = { halign: c.n ? 'right' : 'left' }; if (c.w) colStyles[i].cellWidth = c.w; });
   d.autoTable({
-    startY: 26, head: [cols.map(c => c.h)], body: body.length ? body : [[{ content: rep.empty || 'Nothing recorded in this period.', colSpan: cols.length, styles: { halign: 'center', textColor: 120 } }]], foot,
+    startY: 26, head: [cols.map(c => pdfTxt(c.h))], body: body.length ? body : [[{ content: rep.empty || 'Nothing recorded in this period.', colSpan: cols.length, styles: { halign: 'center', textColor: 120 } }]], foot,
     theme: 'grid', styles: { fontSize: rep.small ? 7 : 8, cellPadding: 1.5, lineColor: [215, 217, 222], overflow: 'linebreak' },
     headStyles: { fillColor: [20, 21, 23], textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: [237, 233, 254], textColor: 20, fontStyle: 'bold' },
     columnStyles: colStyles, margin: { left: 14, right: 14, top: 26, bottom: 20 }, showFoot: 'lastPage',
@@ -113,15 +115,16 @@ APB.pdf = function (rep, pack, env) {
   });
   let y = d.lastAutoTable.finalY + 6;
   d.setFontSize(8); d.setTextColor(90);
-  for (const n of rep.notes || []) { const ls = d.splitTextToSize(n, W - 28); if (y + ls.length * 3.6 > H - 22) { d.addPage(); head(); y = 28; } d.text(ls, 14, y); y += ls.length * 3.6 + 1.5; }
+  for (const n of rep.notes || []) { const ls = d.splitTextToSize(pdfTxt(n), W - 28); if (y + ls.length * 3.6 > H - 22) { d.addPage(); head(); y = 28; } d.text(ls, 14, y); y += ls.length * 3.6 + 1.5; }
   const n = d.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     d.setPage(i);
     if (env.logo) { try { d.saveGraphicsState(); d.setGState(new d.GState({ opacity: 0.06 })); const ww = rep.land ? 150 : 120, wh = ww * 213 / 434; d.addImage(env.logo, 'PNG', (W - ww) / 2, (H - wh) / 2, ww, wh); d.restoreGraphicsState(); } catch (e) { } }
     d.setDrawColor(220); d.setLineWidth(0.2); d.line(14, H - 14, W - 14, H - 14);
     d.setFont('helvetica', 'normal'); d.setFontSize(7.5); d.setTextColor(110);
-    d.text('Audit pack ' + pack.id + ' · generated ' + pack.stamp + ' by ' + pack.by + ' · OMNIME ACCOUNTING · computer-generated, no signature required', 14, H - 9);
-    d.text('Page ' + i + ' of ' + n, W - 14, H - 9, { align: 'right' }); d.setTextColor(0);
+    d.text(pdfTxt('Audit pack ' + pack.id + ' - generated ' + pack.stamp + ' by ' + pack.by + ' - OMNIME ACCOUNTING'), 14, H - 9.5);
+    d.text('Computer-generated report. No signature required.', 14, H - 6);
+    d.text('Page ' + i + ' of ' + n, W - 14, H - 9.5, { align: 'right' }); d.setTextColor(0);
   }
   return new Uint8Array(d.output('arraybuffer'));
 };

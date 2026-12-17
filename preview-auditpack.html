@@ -3039,7 +3039,7 @@ let INSTALLP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();
 addEventListener('appinstalled',()=>{INSTALLP=null;const b=document.getElementById('installbtn');if(b)b.hidden=true;try{toast('OMNIME is installed — open it from your home screen')}catch(e){}});
 document.addEventListener('click',async e=>{if(e.target&&e.target.id==='installbtn'&&INSTALLP){INSTALLP.prompt();try{await INSTALLP.userChoice}catch(_){}INSTALLP=null;e.target.hidden=true}});
 </script>
-<script src="auditpack.js?v=1"></script>
+<script src="auditpack.js?v=2"></script>
 <script defer src="jspdf.umd.min.js"></script>
 <script defer src="jspdf.plugin.autotable.min.js"></script>
 </body></html>

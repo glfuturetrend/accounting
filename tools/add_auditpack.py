@@ -51,7 +51,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  finally{AP_BUSY=false;const bb=document.querySelector('[data-a="apgo"]');if(bb)bb.disabled=false}});
 '''
 rep("const NAVG=[", collect + "\n" + view.strip() + "\nconst NAVG=[")
-rep('<script defer src="jspdf.umd.min.js"></script>', '<script src="auditpack.js?v=1"></script>\n<script defer src="jspdf.umd.min.js"></script>')
+rep('<script defer src="jspdf.umd.min.js"></script>', '<script src="auditpack.js?v=2"></script>\n<script defer src="jspdf.umd.min.js"></script>')
 
 if preview:
     # Preview copy: a banner, and with ?nodl=1 the pack data is handed to a hidden box instead of being downloaded.
