@@ -273,7 +273,7 @@ const APST=['Pending','Confirmed','Completed','Cancelled','No-show'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const CTYPES={'Medical':{},'Dental':{},'Optical':{},'Safety shoes':{},'Accommodation':{},'Travel / mileage':{},'Parking & toll':{},'Meals':{},'Phone & internet':{},'Materials & supplies':{},'Entertainment':{},'Others':{}};
 const TIERS=GLCalc.TIERS;
-const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['bkdays','Booking Days'],['members','Members'],['quotes','Quotations'],['sales','Sales Invoices'],['dos','Temporary Orders (DO)'],['cnotes','Credit Notes'],['dnotes','Debit Notes'],['comm','Commission'],['customers','Customers'],['suppliers','Suppliers'],['petty','Petty Cash'],['attend','Attendance & OT'],['custpl','Profit by Customer'],['purchase','Purchase Invoices'],['expenses','Expenses'],['recurring','Recurring Entries'],['loans','Director Loans'],['staff','Staff'],['payroll','Payroll'],['bonus','Bonus'],['statfiles','EPF / SOCSO / PCB Files'],['leave','Leave'],['claims','Claims'],['letters','Letters & Checklist'],['dates','Important Dates'],['guides','Registration Guides'],['-'],['stock','Stock Items'],['stockmv','Stock Movements'],['fab','Fabrication'],['projects','Projects & Cutting'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['bank','Bank Statement Match'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['opening','Opening Balance'],['setup','Staff & Setup'],['-'],['admin','Clients & Log-ins'],['activity','Company Activity'],['vault','Client Passwords'],['txvol','Transactions per Year'],['tax','Tax Estimation'],['formea','Form E / EA']];
+const VIEWS=[['dashboard','Dashboard'],['appt','Appointments'],['bkdays','Booking Days'],['members','Members'],['quotes','Quotations'],['sales','Sales Invoices'],['dos','Temporary Orders (DO)'],['cnotes','Credit Notes'],['dnotes','Debit Notes'],['comm','Commission'],['customers','Customers'],['suppliers','Suppliers'],['petty','Petty Cash'],['attend','Attendance & OT'],['custpl','Profit by Customer'],['purchase','Purchase Invoices'],['expenses','Expenses'],['recurring','Recurring Entries'],['loans','Director Loans'],['staff','Staff'],['payroll','Payroll'],['bonus','Bonus'],['statfiles','EPF / SOCSO / PCB Files'],['leave','Leave'],['claims','Claims'],['letters','Letters & Checklist'],['dates','Important Dates'],['guides','Registration Guides'],['-'],['stock','Stock Items'],['stockmv','Stock Movements'],['fab','Fabrication'],['projects','Projects & Cutting'],['-'],['pl','Profit & Loss'],['bs','Balance Sheet'],['bank','Bank Statement Match'],['auditpack','Audit Pack'],['ar','Customer Aging'],['ap','Supplier Aging'],['cstmt','Customer Statement'],['sstmt','Supplier Statement'],['-'],['opening','Opening Balance'],['setup','Staff & Setup'],['-'],['admin','Clients & Log-ins'],['activity','Company Activity'],['vault','Client Passwords'],['txvol','Transactions per Year'],['tax','Tax Estimation'],['formea','Form E / EA']];
 const ADMV=['admin','activity','txvol','vault','tax','formea'];
 const BK=['Current','1–30 days','31–60 days','61–90 days','Over 90 days'];
 
@@ -2160,7 +2160,180 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   const upd=a==='trpaid'?{paid:true}:{ends:new Date(Math.max(Date.now(),new Date(t.ends))+7*864e5).toISOString()};
   const {error}=await sb.from('trials').update(upd).eq('email',em);if(error)return toast('Could not save: '+error.message);
   await loadMeta();render();toast(a==='trpaid'?em+' is now a paying customer':'Trial extended by 7 days')}});
-const NAVG=[['admin','🔒','Admin Only',ADMV],['appt','📅','Appointments',['appt','bkdays','members']],['sell','🧾','Sales',['quotes','dos','sales','cnotes','dnotes','comm','customers']],['buy','🛒','Purchases & Expenses',['purchase','expenses','petty','recurring','loans','suppliers']],['staff','👥','Staff & Payroll',['staff','payroll','bonus','attend','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','fab','projects']],['rpt','📊','Reports',['pl','bs','bank','custpl','ar','ap','cstmt','sstmt']],['co','⚙️','Company',['dates','guides','opening','setup']]];
+/* ---------- Audit Pack: collect every ledger and report for the period (files are built by auditpack.js) ---------- */
+async function apCollect(opt) {
+  const G = { DRV, LKIN, LKOUT, LKOPEN, DEF, cset, ECAT, sb, attBlob, myEmail }, r2 = APB_r2, fmN = APB.fmN, dmy = APB.dmy;
+  const from = opt.from, to = opt.to, inP = d => d >= from && d <= to, st = sets();
+  const R = []; const add = r => { R.push(r); return r; };
+  const C = (h, k, o) => Object.assign({ h, k }, o || {});
+  const per = 'Period ' + dmy(from) + ' to ' + dmy(to), asAt = 'As at ' + dmy(to);
+
+  // ---- Trial balance (as at the end date) ----
+  const b = bsCalc(to), p = plCalc(from, to), tb = [];
+  let sec = '';
+  for (const [l, v, s] of bsRows(b)) {
+    if (s === 'h') { sec = l; continue; } if (s === 't' || v === '' || Math.abs(Number(v) || 0) < 0.005 && !/Retained profit$/.test(l.trim())) continue;
+    let name = l.trim(), val = Number(v) || 0;
+    if (/^Retained profit$/.test(name)) { name = 'Retained profit before this period'; val = r2(b.re - p.net); }
+    const debitSide = sec === 'Assets';
+    tb.push({ acc: name, type: sec === 'Assets' ? 'Balance sheet · asset' : sec === 'Liabilities' ? 'Balance sheet · liability' : 'Balance sheet · equity', dr: (debitSide ? val : -val) > 0 ? Math.abs(val) : '', cr: (debitSide ? val : -val) < 0 ? Math.abs(val) : '' });
+  }
+  const pl = (name, v, inc) => { v = r2(v); if (Math.abs(v) < 0.005) return; const pos = inc ? -v : v; tb.push({ acc: name, type: inc ? 'Profit & loss · income' : 'Profit & loss · expense', dr: pos > 0 ? Math.abs(v) : '', cr: pos < 0 ? Math.abs(v) : '' }); };
+  Object.entries(p.rev).sort((a, b2) => b2[1] - a[1]).forEach(([k, v]) => pl('Sales — ' + k, v, true));
+  pl('Cost of goods (purchase invoices)', p.cogs); pl('External transport / delivery', p.trans);
+  Object.entries(p.ex).sort((a, b2) => b2[1] - a[1]).forEach(([k, v]) => pl('Expense — ' + k, v));
+  pl('Salaries, allowances & OT', p.sal); pl('Employer EPF, SOCSO & EIS', p.stat); pl('Staff claims', p.cl);
+  const tDr = r2(tb.reduce((t, x) => t + (Number(x.dr) || 0), 0)), tCr = r2(tb.reduce((t, x) => t + (Number(x.cr) || 0), 0));
+  add({ title: 'Trial Balance', sub: asAt + ' (profit & loss accounts for ' + dmy(from) + ' to ' + dmy(to) + ')', cols: [C('Account', 'acc'), C('Type', 'type'), C('Debit (RM)', 'dr', { n: 1 }), C('Credit (RM)', 'cr', { n: 1 })], rows: tb, tot: ['dr', 'cr'],
+    notes: [Math.abs(tDr - tCr) < 0.01 ? 'Debits equal credits ✓' : 'Debits and credits differ by RM ' + fmN(tDr - tCr) + ' — please check the opening balances in Company Setup.', 'Balance sheet accounts are cumulative to ' + dmy(to) + '. Income and expense accounts cover ' + dmy(from) + ' to ' + dmy(to) + '; profit before that sits in "Retained profit before this period".'] });
+
+  // ---- Profit & loss, balance sheet ----
+  add({ title: 'Profit and Loss', sub: per, cols: [C('Description', 'l'), C('RM', 'v', { n: 1 })], rows: plRows(p).map(([l, v, s]) => ({ l: String(l).replace(/^ {2}/, '    '), v: v === '' ? '' : Number(v), _s: s || '' })) });
+  add({ title: 'Balance Sheet', sub: asAt, cols: [C('Description', 'l'), C('RM', 'v', { n: 1 })], rows: bsRows(b).map(([l, v, s]) => ({ l: String(l).replace(/^ {2}/, '    '), v: v === '' ? '' : Number(v), _s: s || '' })),
+    notes: [Math.abs(b.assets - b.liab - b.eq) < 0.01 ? 'Balanced: total assets = total liabilities + equity ✓' : 'Not balanced — difference RM ' + fmN(b.assets - b.liab - b.eq)] });
+
+  // ---- Cash book (bank and cash in hand) ----
+  const ob = bsCalc(addD(from, -1)), E = [];
+  const acct = m => isCash(m) ? 'Cash' : 'Bank';
+  L('sale').forEach(s => (s.pays || []).filter(x => inP(x.d)).forEach(x => E.push({ d: x.d, type: 'Receipt', ref: s.no || '', desc: 'From ' + (s.cust || '') + (x.r ? ' · ' + x.r : ''), acc: acct(x.m), inn: Number(x.a) > 0 ? Number(x.a) : '', out: Number(x.a) < 0 ? -Number(x.a) : '' })));
+  L('pur').forEach(q => (q.pays || []).filter(x => inP(x.d)).forEach(x => E.push({ d: x.d, type: 'Supplier payment', ref: q.no || '', desc: 'To ' + (q.sup || '') + (x.r ? ' · ' + x.r : ''), acc: acct(x.m), inn: Number(x.a) < 0 ? -Number(x.a) : '', out: Number(x.a) > 0 ? Number(x.a) : '' })));
+  L('exp').filter(e => inP(e.date)).forEach(e => E.push({ d: e.date, type: 'Expense', ref: e.no || '', desc: [e.cat, e.payee, e.desc].filter(Boolean).join(' · '), acc: acct(e.method), inn: '', out: Number(e.amt) || 0 }));
+  L('pay').map(cp).filter(x => x.paidDate && inP(x.paidDate)).forEach(x => E.push({ d: x.paidDate, type: 'Salary', ref: x.paidRef || '', desc: 'Net pay ' + (x.staff || '') + ' (' + x.month + ')', acc: acct(x.paidMethod), inn: '', out: x.net }));
+  L('stat').filter(x => inP(x.date)).forEach(x => E.push({ d: x.date, type: 'Statutory payment', ref: x.ref || '', desc: (x.agency || '') + ' for ' + (x.month || ''), acc: acct(x.method), inn: '', out: Number(x.amt) || 0 }));
+  L('loan').filter(x => inP(x.date) && x.kind !== G.LKOPEN).forEach(x => { const inn = x.kind === G.LKIN; E.push({ d: x.date, type: inn ? 'Loan received' : 'Loan repaid', ref: x.no || '', desc: (x.lender || '') + (x.desc ? ' · ' + x.desc : ''), acc: acct(x.method), inn: inn ? Number(x.amt) : '', out: inn ? '' : Number(x.amt) }); });
+  L('ptc').filter(x => inP(x.date)).forEach(x => { const top = x.kind !== 'Return to bank', a = Number(x.amt) || 0; E.push({ d: x.date, type: 'Petty cash', ref: x.ref || '', desc: x.kind, acc: 'Bank', inn: top ? '' : a, out: top ? a : '' }); E.push({ d: x.date, type: 'Petty cash', ref: x.ref || '', desc: x.kind, acc: 'Cash', inn: top ? a : '', out: top ? '' : a }); });
+  const dv = G.DRV();
+  L('sale').filter(s => inP(s.date) && Number(s.trans) && (!dv || s.ship !== dv)).forEach(s => E.push({ d: s.date, type: 'Transport', ref: s.no || '', desc: 'External transport for ' + (s.cust || ''), acc: 'Bank', inn: '', out: Number(s.trans) }));
+  E.sort((a, b2) => a.d.localeCompare(b2.d) || a.acc.localeCompare(b2.acc));
+  for (const [acc, op, cl] of [['Bank', ob.bank, b.bank], ['Cash', ob.cashHand, b.cashHand]]) {
+    let bal = r2(op); const rows = [{ d: from, type: '', ref: '', desc: 'Opening balance', inn: '', out: '', bal, _s: 'h' }];
+    E.filter(x => x.acc === acc).forEach(x => { bal = r2(bal + (Number(x.inn) || 0) - (Number(x.out) || 0)); rows.push(Object.assign({}, x, { bal })); });
+    rows.push({ d: to, desc: 'Closing balance per cash book', bal, _s: 't' });
+    const dif = r2(cl - bal);
+    add({ title: 'Cash Book — ' + (acc === 'Bank' ? 'Bank' : 'Cash in Hand'), sheet: 'Cash book ' + acc, sub: per, land: true, cols: [C('Date', 'd', { d: 1 }), C('Type', 'type'), C('Ref', 'ref'), C('Description', 'desc'), C('Money in', 'inn', { n: 1 }), C('Money out', 'out', { n: 1 }), C('Balance', 'bal', { n: 1 })], rows,
+      notes: [Math.abs(dif) < 0.01 ? 'Closing balance agrees with the balance sheet (RM ' + fmN(cl) + ') ✓' : 'Balance sheet shows RM ' + fmN(cl) + '; difference RM ' + fmN(dif) + ' (items such as opening-balance adjustments that are not cash book lines).', acc === 'Bank' ? 'Compare this with the bank statement for the same period (Reports → Bank Statement Match).' : ''].filter(Boolean) });
+  }
+
+  // ---- Sales ledger, receipts, credit & debit notes ----
+  const SL = L('sale').filter(s => !s.ob && inP(s.date)).sort((a, b2) => String(a.date).localeCompare(b2.date) || String(a.no).localeCompare(String(b2.no), undefined, { numeric: true }));
+  add({ title: 'Sales Ledger', sub: per + ' · balances ' + asAt.toLowerCase(), land: true, small: 1, cols: [C('Date', 'date', { d: 1 }), C('Invoice no.', 'no'), C('Customer', 'cust'), C('Subtotal', 'sub', { n: 1 }), C('SST', 'tax', { n: 1 }), C('Total', 'tot', { n: 1 }), C('Credit notes', 'cr', { n: 1 }), C('Received', 'paid', { n: 1 }), C('Balance', 'bal', { n: 1 }), C('Due', 'due', { d: 1 }), C('e-Invoice', 'ei')],
+    rows: SL.map(s => { const c = sc(s, to); return { date: s.date, no: s.no || '', cust: s.cust || '', sub: c.sub, tax: c.tax, tot: c.tot, cr: c.cr, paid: r2(c.paid), bal: c.bal, due: c.due, ei: s.einvUuid ? (s.einvStatus || 'Submitted') + ' · ' + s.einvUuid : '' }; }), tot: ['sub', 'tax', 'tot', 'cr', 'paid', 'bal'] });
+  const RC = []; L('sale').forEach(s => (s.pays || []).filter(x => inP(x.d)).forEach(x => RC.push({ d: x.d, no: s.no || '', cust: s.cust || '', m: x.m || '', r: x.r || '', a: Number(x.a) || 0 }))); RC.sort((a, b2) => a.d.localeCompare(b2.d));
+  add({ title: 'Customer Receipts', sub: per, cols: [C('Date', 'd', { d: 1 }), C('Invoice no.', 'no'), C('Customer', 'cust'), C('Method', 'm'), C('Reference', 'r'), C('Amount', 'a', { n: 1 })], rows: RC, tot: ['a'] });
+  const NT = [...L('cn').map(n => ['Credit note', n]), ...L('dn').map(n => ['Debit note', n])].filter(([, n]) => inP(n.date)).sort((a, b2) => a[1].date.localeCompare(b2[1].date));
+  add({ title: 'Credit and Debit Notes', sub: per, cols: [C('Date', 'date', { d: 1 }), C('Type', 'k'), C('No.', 'no'), C('For invoice', 'inv'), C('Reason', 'reason'), C('Subtotal', 'sub', { n: 1 }), C('SST', 'tax', { n: 1 }), C('Total', 'tot', { n: 1 })],
+    rows: NT.map(([k, n]) => { const c = cnc(n); return { date: n.date, k, no: n.no || '', inv: n.inv || '', reason: n.reason || '', sub: c.sub, tax: c.tax, tot: c.tot }; }), tot: ['sub', 'tax', 'tot'] });
+
+  // ---- Purchases ledger, supplier payments, expenses ----
+  const PL = L('pur').filter(q => !q.ob && inP(q.date)).sort((a, b2) => String(a.date).localeCompare(b2.date));
+  add({ title: 'Purchases Ledger', sub: per + ' · balances ' + asAt.toLowerCase(), land: true, small: 1, cols: [C('Date', 'date', { d: 1 }), C('Bill no.', 'no'), C('Supplier', 'sup'), C('For job', 'sale'), C('Subtotal', 'sub', { n: 1 }), C('SST', 'tax', { n: 1 }), C('Total', 'tot', { n: 1 }), C('Paid', 'paid', { n: 1 }), C('Balance', 'bal', { n: 1 }), C('Due', 'due', { d: 1 })],
+    rows: PL.map(q => { const c = pc(q, to); return { date: q.date, no: q.no || '', sup: q.sup || '', sale: q.sale || '', sub: c.sub, tax: c.tax, tot: c.tot, paid: r2(c.paid), bal: c.bal, due: c.due }; }), tot: ['sub', 'tax', 'tot', 'paid', 'bal'] });
+  const SP = []; L('pur').forEach(q => (q.pays || []).filter(x => inP(x.d)).forEach(x => SP.push({ d: x.d, no: q.no || '', sup: q.sup || '', m: x.m || '', r: x.r || '', a: Number(x.a) || 0 }))); SP.sort((a, b2) => a.d.localeCompare(b2.d));
+  add({ title: 'Supplier Payments', sub: per, cols: [C('Date', 'd', { d: 1 }), C('Bill no.', 'no'), C('Supplier', 'sup'), C('Method', 'm'), C('Reference', 'r'), C('Amount', 'a', { n: 1 })], rows: SP, tot: ['a'] });
+  const EX = L('exp').filter(e => inP(eD(e)) || inP(e.date)).sort((a, b2) => String(eD(a)).localeCompare(eD(b2)));
+  add({ title: 'Expenses Journal', sub: per, land: true, small: 1, cols: [C('Voucher', 'no'), C('Invoice date', 'inv', { d: 1 }), C('Paid on', 'date', { d: 1 }), C('Category', 'cat'), C('Paid to', 'payee'), C('Description', 'desc'), C('Method', 'method'), C('Amount', 'amt', { n: 1 }), C('Document', 'doc')],
+    rows: EX.map(e => ({ no: e.no || '', inv: eD(e), date: e.date, cat: e.cat || '', payee: e.payee || '', desc: e.desc || '', method: e.method || '', amt: Number(e.amt) || 0, doc: e.att && e.att.path ? 'Attached' : String(e.link || '').trim() ? 'Link' : 'None' })), tot: ['amt'],
+    notes: ['Expenses count in profit on the invoice date and leave the bank or cash on the payment date.'] });
+
+  // ---- Aging ----
+  for (const kind of ['ar', 'ap']) {
+    const rows = []; aging(kind, to).forEach(g => g.docs.forEach(x => { const o = { name: g.name, no: x.x.no || '', date: x.x.date, due: x.c.due, od: Math.max(0, x.od), b0: '', b1: '', b2: '', b3: '', b4: '', tot: x.c.bal }; o['b' + x.b] = x.c.bal; rows.push(o); }));
+    add({ title: kind === 'ar' ? 'Customer Aging' : 'Supplier Aging', sub: asAt, land: true, cols: [C(kind === 'ar' ? 'Customer' : 'Supplier', 'name'), C(kind === 'ar' ? 'Invoice' : 'Bill', 'no'), C('Date', 'date', { d: 1 }), C('Due', 'due', { d: 1 }), C('Days overdue', 'od', { n: 0 }), C('Current', 'b0', { n: 1 }), C('1–30', 'b1', { n: 1 }), C('31–60', 'b2', { n: 1 }), C('61–90', 'b3', { n: 1 }), C('Over 90', 'b4', { n: 1 }), C('Balance', 'tot', { n: 1 })], rows, tot: ['b0', 'b1', 'b2', 'b3', 'b4', 'tot'] });
+  }
+
+  // ---- Payroll, statutory, claims, loans, petty cash ----
+  const PY = L('pay').filter(x => x.month >= from.slice(0, 7) && x.month <= to.slice(0, 7)).map(cp).sort((a, b2) => String(a.month).localeCompare(b2.month) || String(a.staff).localeCompare(b2.staff));
+  add({ title: 'Payroll Register', sub: per, land: true, small: 1, cols: [C('Month', 'month'), C('Staff', 'staff'), C('Salary & allowance', 'gross', { n: 1 }), C('OT', 'ot', { n: 1 }), C('Bonus', 'bonus', { n: 1 }), C('EPF staff', 'epfE', { n: 1 }), C('EPF employer', 'epfR', { n: 1 }), C('SOCSO staff', 'socE', { n: 1 }), C('SOCSO employer', 'socR', { n: 1 }), C('EIS staff', 'eisE', { n: 1 }), C('EIS employer', 'eisR', { n: 1 }), C('PCB', 'pcb', { n: 1 }), C('Claims', 'claims', { n: 1 }), C('Net pay', 'net', { n: 1 }), C('Paid on', 'paidDate', { d: 1 })],
+    rows: PY.map(x => ({ month: x.month, staff: x.staff || '', gross: x.gross, ot: x.ot, bonus: x.bonus, epfE: x.epfE, epfR: x.epfR, socE: x.socE, socR: x.socR, eisE: x.eisE, eisR: x.eisR, pcb: x.pcb, claims: x.claims, net: x.net, paidDate: x.paidDate || '' })), tot: ['gross', 'ot', 'bonus', 'epfE', 'epfR', 'socE', 'socR', 'eisE', 'eisR', 'pcb', 'claims', 'net'] });
+  add({ title: 'Statutory Payments (EPF, SOCSO, EIS, PCB)', sheet: 'Statutory payments', sub: per, cols: [C('Paid on', 'date', { d: 1 }), C('For month', 'month'), C('Paid to', 'agency'), C('Method', 'method'), C('Reference', 'ref'), C('Amount', 'amt', { n: 1 })],
+    rows: L('stat').filter(x => inP(x.date)).sort((a, b2) => a.date.localeCompare(b2.date)).map(x => ({ date: x.date, month: x.month || '', agency: x.agency || '', method: x.method || '', ref: x.ref || '', amt: Number(x.amt) || 0 })), tot: ['amt'] });
+  add({ title: 'Staff Claims', sub: per, cols: [C('Date', 'date', { d: 1 }), C('Staff', 'staff'), C('Type', 'type'), C('Description', 'desc'), C('Status', 'status'), C('Amount', 'amt', { n: 1 })],
+    rows: L('claim').filter(x => inP(x.date)).sort((a, b2) => a.date.localeCompare(b2.date)).map(x => ({ date: x.date, staff: x.staff || '', type: x.type || '', desc: x.desc || '', status: x.status || '', amt: Number(x.amt) || 0 })), tot: ['amt'] });
+  const LB = {}; const LN = L('loan').filter(x => x.date <= to).sort((a, b2) => a.date.localeCompare(b2.date)).map(x => { const s = x.kind === G.LKOUT ? -1 : 1; LB[x.lender] = r2((LB[x.lender] || 0) + s * (Number(x.amt) || 0)); return { date: x.date, no: x.no || '', lender: x.lender || '', kind: x.kind || '', method: x.method || '', amt: s * (Number(x.amt) || 0), bal: LB[x.lender] }; });
+  add({ title: 'Director Loans', sub: 'All movements up to ' + dmy(to), cols: [C('Date', 'date', { d: 1 }), C('Ref', 'no'), C('Lender', 'lender'), C('Type', 'kind'), C('Method', 'method'), C('Amount (+ in / − out)', 'amt', { n: 1 }), C('Balance owed to lender', 'bal', { n: 1 })], rows: LN });
+  add({ title: 'Petty Cash Transfers', sub: per, cols: [C('Date', 'date', { d: 1 }), C('Type', 'kind'), C('Reference', 'ref'), C('Notes', 'note'), C('Amount', 'amt', { n: 1 })],
+    rows: L('ptc').filter(x => inP(x.date)).sort((a, b2) => a.date.localeCompare(b2.date)).map(x => ({ date: x.date, kind: x.kind || '', ref: x.ref || '', note: x.note || '', amt: Number(x.amt) || 0 })), tot: ['amt'] });
+
+  // ---- Master lists and chart of accounts ----
+  const master = (t, title) => { const f = (G.DEF[t] || { f: [] }).f.filter(x => x[2] !== 'file' && x[2] !== 'textarea' || x[0] === 'addr'); const rows = L(t).sort((a, b2) => String(a.name).localeCompare(String(b2.name))).map(r => { const o = {}; f.forEach(x => { o[x[0]] = typeof r[x[0]] === 'object' ? '' : (r[x[0]] ?? ''); }); return o; });
+    add({ title, sub: asAt, land: true, small: 1, cols: f.slice(0, 12).map(x => C(String(x[1]).replace(/\s*\(.*?\)\s*/g, ' ').trim(), x[0], x[2] === 'date' ? { d: 1 } : null)), rows }); };
+  master('cust', 'Customer List'); master('sup', 'Supplier List'); master('staff', 'Staff List');
+  const coa = [...new Set(tb.map(x => x.acc + '|' + x.type))].map(s => { const [acc, type] = s.split('|'); return { acc, type }; });
+  (G.cset('cats') || []).forEach(k => { if (!coa.some(x => x.acc === 'Sales — ' + k)) coa.push({ acc: 'Sales — ' + k, type: 'Profit & loss · income' }); });
+  (G.ECAT() || []).forEach(k => { if (!coa.some(x => x.acc === 'Expense — ' + k)) coa.push({ acc: 'Expense — ' + k, type: 'Profit & loss · expense' }); });
+  add({ title: 'Chart of Accounts', sub: 'Accounts and categories used by this company', cols: [C('Account', 'acc'), C('Type', 'type')], rows: coa.sort((a, b2) => a.type.localeCompare(b2.type) || a.acc.localeCompare(b2.acc)) });
+
+  // ---- Audit trail (who changed what) ----
+  const AT = []; let o = 0;
+  for (;;) {
+    const { data, error } = await G.sb.from('recs_audit').select('at,by_email,action,t,old,new').eq('co', co).gte('at', from + 'T00:00:00+08:00').lte('at', to + 'T23:59:59+08:00').order('at').range(o, o + 999);
+    if (error || !data) break; AT.push(...data); if (data.length < 1000) break; o += 1000;
+  }
+  const TN = { sale: 'Sales invoice', pur: 'Purchase invoice', exp: 'Expense', pay: 'Payroll', stat: 'Statutory payment', loan: 'Director loan', cn: 'Credit note', dn: 'Debit note', claim: 'Staff claim', cust: 'Customer', sup: 'Supplier', staff: 'Staff', quo: 'Quotation', ptc: 'Petty cash', set: 'Company settings' };
+  add({ title: 'Audit Trail — Changes Log', sheet: 'Audit trail', sub: per + ' · ' + AT.length + ' change(s)', land: true, small: 1, cols: [C('When', 'when'), C('By', 'by'), C('Action', 'act'), C('Record', 't'), C('Doc no.', 'no'), C('Fields changed', 'what')],
+    rows: AT.map(a => { const od = (a.old && a.old.data) || {}, nd = (a.new && a.new.data) || {}; const ks = [...new Set([...Object.keys(od), ...Object.keys(nd)])].filter(k => k !== 'u' && JSON.stringify(od[k]) !== JSON.stringify(nd[k])); const at = new Date(a.at);
+      return { when: at.toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour12: false }).replace(',', ''), by: a.by_email || 'system', act: a.action, t: TN[a.t] || a.t || '', no: nd.no || od.no || nd.name || od.name || nd.staff || od.staff || '', what: a.action === 'changed' ? ks.slice(0, 8).join(', ') : '' }; }),
+    notes: ['Every add, change and delete is recorded by the database itself and cannot be edited from the portal.'] });
+
+  // ---- Source documents index + files ----
+  const docRecs = [...L('exp').filter(e => inP(eD(e)) || inP(e.date)), ...L('pur').filter(q => inP(q.date)), ...L('sale').filter(s => inP(s.date)), ...L('claim').filter(x => inP(x.date))].filter(r => (r.att && r.att.path) || String(r.link || '').trim());
+  const docs = [], idx = []; let bytes = 0, skipped = 0; const MAX = opt.maxBytes || 150e6;
+  for (const r of docRecs) {
+    const label = (TN[r.t] || r.t) + ' ' + (r.no || r.staff || '') + ' (' + dmy(r.date || r.invDate) + ')';
+    if (r.att && r.att.path && opt.withDocs !== false) {
+      const nm = (r.t + ' ' + (r.no || r.id) + ' - ' + (r.att.name || 'document')).replace(/[^\w\- .&()]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (bytes + (Number(r.att.size) || 0) > MAX) { skipped++; idx.push({ rec: label, amt: Number(r.amt) || '', file: r.att.name || '', where: 'Too large for this download — open in the portal' }); continue; }
+      try { const bl = await G.attBlob(r.att); const u = new Uint8Array(await bl.arrayBuffer()); bytes += u.length; docs.push({ name: nm, data: u }); idx.push({ rec: label, amt: Number(r.amt) || '', file: nm, where: 'Supporting documents folder' }); }
+      catch (e) { idx.push({ rec: label, amt: Number(r.amt) || '', file: r.att.name || '', where: 'Could not be downloaded: ' + (e.message || e) }); }
+      if (opt.onDoc) await opt.onDoc(docs.length, docRecs.length);
+    } else idx.push({ rec: label, amt: Number(r.amt) || '', file: String(r.link || r.att && r.att.name || ''), where: r.att && r.att.path ? 'In the portal' : 'Online link' });
+  }
+  const without = L('exp').filter(e => inP(eD(e)) && !(e.att && e.att.path) && !String(e.link || '').trim()).length;
+  add({ title: 'Source Documents Index', sheet: 'Source documents', sub: per, land: true, cols: [C('Record', 'rec'), C('Amount', 'amt', { n: 1 }), C('File / link', 'file'), C('Where to find it', 'where')], rows: idx,
+    notes: [without ? without + ' expense(s) in this period have no supporting document attached — see the "Document" column in the Expenses Journal.' : 'Every expense in this period has a supporting document ✓'] });
+
+  const now = new Date(), z = v => String(v).padStart(2, '0');
+  return { co, reg: st.reg || '', tin: st.tin || '', from, to, by: G.myEmail() || 'unknown', iso: now.toISOString(), stamp: now.getFullYear() + '-' + z(now.getMonth() + 1) + '-' + z(now.getDate()) + ' ' + z(now.getHours()) + ':' + z(now.getMinutes()),
+    id: 'AP-' + now.getFullYear() + z(now.getMonth() + 1) + z(now.getDate()) + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(), reports: R, docs, docsSkipped: skipped };
+}
+const APB_r2=n=>Math.round((Number(n)+Number.EPSILON)*100)/100;
+
+const AP_LIST=['Trial Balance','Profit and Loss','Balance Sheet','Cash Book — Bank','Cash Book — Cash in Hand','Sales Ledger','Customer Receipts','Credit and Debit Notes','Purchases Ledger','Supplier Payments','Expenses Journal','Customer Aging','Supplier Aging','Payroll Register','Statutory Payments (EPF, SOCSO, EIS, PCB)','Staff Claims','Director Loans','Petty Cash Transfers','Customer List','Supplier List','Staff List','Chart of Accounts','Audit Trail — Changes Log','Source Documents Index'];
+let AP_LOG=null,AP_BUSY=false,AP_LAST=null;
+async function apLoadLog(){try{const {data}=await sb.from('gl_exports').select('at,by_email,kind,period_from,period_to,files,sha256').eq('co',co).order('at',{ascending:false}).limit(10);AP_LOG={co,rows:data||[]}}catch(e){AP_LOG={co,rows:[]}}if(view==='auditpack')render()}
+function apFY(){const f=String(sets().fye||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(f))return [];const md=f.slice(5),y=+today().slice(0,4),out=[];
+ for(let k=0;k<4&&out.length<3;k++){const end=(y-k)+'-'+md;if(end>today())continue;out.push([addD(String(y-k-1)+'-'+md,1),end])}return out}
+V.auditpack=()=>{if(!AP_LOG||AP_LOG.co!==co){AP_LOG={co,rows:null};apLoadLog()}
+ const fy=apFY(),y=+today().slice(0,4),qb=(f,t,l)=>`<button class="btn s${from===f&&to===t?' p':''}" data-a="apper" data-f="${f}" data-t="${t}">${l}</button>`;
+ const lock=onTrial()?`<div class="card" style="border-left:4px solid var(--warn)">🔒 The audit pack unlocks when you subscribe. During the free trial you can use every report inside the portal.</div>`:'';
+ const log=AP_LOG.rows;
+ return head('Audit Pack','',false)+`<p class="mute" style="margin-top:-6px">Everything your auditor or tax agent asks for, in one download.</p>`+lock
+ +`<div class="card" style="margin-bottom:12px"><b>1 · Choose the period</b><p class="mute" style="margin:4px 0 8px">Now: <b>${fmD(from)} to ${fmD(to)}</b> — change it with From / To at the top, or tap:</p><div class="acts" style="flex-wrap:wrap;gap:6px">${fy.map(([f,t])=>qb(f,t,'Financial year ending '+fmD(t))).join('')}${qb(y+'-01-01',y+'-12-31','Year '+y)}${qb((y-1)+'-01-01',(y-1)+'-12-31','Year '+(y-1))}</div>${fy.length?'':'<p class="note">Tip: set the financial year end in Company Setup to get one-tap financial-year buttons.</p>'}</div>`
+ +`<div class="card" style="margin-bottom:12px"><b>2 · What you get</b> <span class="mute">— each report as a <b>PDF</b> and an <b>Excel</b> file</span>
+ <ol style="columns:2;column-gap:28px;margin:8px 0 6px;padding-left:20px;font-size:14px">${AP_LIST.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+ <p class="note" style="margin:6px 0 0">Plus: one Excel workbook with every report as a tab, the supporting documents (receipts and bills uploaded to the portal), a README, and a fingerprint list (SHA-256) that proves no file was changed after download.</p>
+ <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="apdocs" checked style="width:18px;height:18px;min-height:0;flex:none"> Include supporting documents (larger download)</label></div>`
+ +`<div class="card" style="margin-bottom:12px"><b>3 · Download</b><div class="acts" style="margin-top:8px"><button class="btn p" data-a="apgo" ${onTrial()?'disabled':''} style="min-width:260px">⬇ Generate audit pack (PDF + Excel)</button></div><p id="approg" class="mute" style="margin:8px 0 0">${AP_LAST&&AP_LAST.co===co?esc(AP_LAST.msg):''}</p>${AP_LAST&&AP_LAST.co===co?`<details open style="margin-top:10px"><summary style="cursor:pointer"><b>View the files</b> <span class="mute">— tap a report to open it</span></summary><div class="tw" style="margin-top:8px"><table><thead><tr><th>Report</th><th>PDF</th><th>Excel</th></tr></thead><tbody>${AP_LAST.list.map(r=>`<tr><td>${esc(r.t)}</td><td>${r.p>=0?`<button class="btn s" data-a="apview" data-i="${r.p}">👁 View</button>`:''}</td><td>${r.x>=0?`<button class="btn s" data-a="apview" data-i="${r.x}">⬇ Excel</button>`:''}</td></tr>`).join('')}</tbody></table></div></details>`:''}</div>`
+ +`<div class="card"><b>Download log</b> <span class="mute">— every audit pack is recorded and cannot be deleted</span>`+(log===null?'<p class="mute">Loading…</p>':log.length?tbl([{h:'When',v:r=>r.at,x:r=>esc(new Date(r.at).toLocaleString('en-GB',{hour12:false}))},{h:'By',v:r=>r.by_email},{h:'Period',v:r=>r.period_from,x:r=>fmD(r.period_from)+' – '+fmD(r.period_to)},{h:'Files',v:r=>r.files,n:1},{h:'Fingerprint',v:r=>r.sha256,x:r=>`<small class="mute" style="font-family:monospace">${esc(String(r.sha256||'').slice(0,16))}…</small>`}],log):'<p class="mute">No audit pack downloaded yet.</p>')+`</div>`};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||!/^ap(go|per|view)$/.test(b.dataset.a))return;
+ if(b.dataset.a==='apview'){const f=AP_LAST&&AP_LAST.files[+b.dataset.i];if(!f)return;const isPdf=/\.pdf$/.test(f.name);const bl=new Blob([f.data],{type:isPdf?'application/pdf':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});if(isPdf){const u=URL.createObjectURL(bl);const w=window.open(u,'_blank');if(!w)location.href=u;setTimeout(()=>URL.revokeObjectURL(u),600000)}else saveFile(f.name.split('/').pop(),bl);return}
+ if(b.dataset.a==='apper'){from=b.dataset.f;to=b.dataset.t;$('#from').value=from;$('#to').value=to;try{$('#from').dispatchEvent(new Event('change'))}catch(_){}return render()}
+ if(onTrial())return toast(TRIAL_NODL);if(SUSP)return toast('Your account is paused — downloads are turned off until it is settled');
+ if(AP_BUSY)return;if(!window.APB||!window.jspdf||!window.jspdf.jsPDF)return toast('Still loading the PDF tools — try again in a moment');
+ const pr=$('#approg'),say=t=>{if(pr)pr.textContent=t};AP_BUSY=true;b.disabled=true;
+ try{say('Collecting the figures…');await new Promise(r=>setTimeout(r,30));
+  const withDocs=!!($('#apdocs')||{}).checked;
+  const pack=await apCollect({from,to,withDocs,onDoc:async(n,t)=>say('Adding supporting documents '+n+' / '+t+'…')});
+  const res=await APB.build(pack,{jsPDF:window.jspdf.jsPDF,logo:LOGO},async(m,i,n)=>{say(m+' ('+(i+1)+' of '+n+')');await new Promise(r=>setTimeout(r,0))});
+  const nrec=pack.reports.reduce((t,r)=>t+r.rows.length,0);
+  {const list=[];res.files.forEach((f,i)=>{const m=/^(PDF|Excel)\/(\d\d) (.*)\.(pdf|xlsx)$/.exec(f.name);if(!m)return;let r=list.find(x=>x.n===m[2]);if(!r){r={n:m[2],t:m[3],p:-1,x:-1};list.push(r)}if(m[1]==='PDF')r.p=i;else r.x=i});list.sort((a,b)=>a.n.localeCompare(b.n));AP_LAST={co,files:res.files,list,msg:''}}
+  try{await sb.from('gl_exports').insert({co,kind:'audit_pack',period_from:from,period_to:to,records:nrec,files:res.files.length,sha256:res.manHash})}catch(_){}
+  
+  await saveFile(fn(co)+' Audit pack '+from+' to '+to+'.zip',new Blob([res.zip],{type:'application/zip'}));
+  AP_LAST.msg='Done ✓ '+res.files.length+' files · '+(res.zip.length/1048576).toFixed(1)+' MB · fingerprint '+res.manHash.slice(0,16)+'… · Pack '+pack.id;AP_LOG=null;render()}
+ catch(err){say('Could not finish: '+(err&&err.message||err));toast('Audit pack failed: '+(err&&err.message||err))}
+ finally{AP_BUSY=false;const bb=document.querySelector('[data-a="apgo"]');if(bb)bb.disabled=false}});
+const NAVG=[['admin','🔒','Admin Only',ADMV],['appt','📅','Appointments',['appt','bkdays','members']],['sell','🧾','Sales',['quotes','dos','sales','cnotes','dnotes','comm','customers']],['buy','🛒','Purchases & Expenses',['purchase','expenses','petty','recurring','loans','suppliers']],['staff','👥','Staff & Payroll',['staff','payroll','bonus','attend','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','fab','projects']],['rpt','📊','Reports',['auditpack','pl','bs','bank','custpl','ar','ap','cstmt','sstmt']],['co','⚙️','Company',['dates','guides','opening','setup']]];
 const vName=k=>(VIEWS.find(v=>v[0]===k)||[,''])[1];
 let NAVO=(()=>{try{return JSON.parse(ls.get('gl.navopen'))}catch(e){return null}})()||['admin','appt','sell','buy'];
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ng')||!d.isConnected)return;if(d.dataset.prog){delete d.dataset.prog;return}if(NAVQ.trim())return;const g=d.dataset.g;NAVO=NAVO.filter(x=>x!==g);if(d.open)NAVO.push(g);ls.set('gl.navopen',JSON.stringify(NAVO))},true);
@@ -2865,6 +3038,7 @@ let INSTALLP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();
 addEventListener('appinstalled',()=>{INSTALLP=null;const b=document.getElementById('installbtn');if(b)b.hidden=true;try{toast('OMNIME is installed — open it from your home screen')}catch(e){}});
 document.addEventListener('click',async e=>{if(e.target&&e.target.id==='installbtn'&&INSTALLP){INSTALLP.prompt();try{await INSTALLP.userChoice}catch(_){}INSTALLP=null;e.target.hidden=true}});
 </script>
+<script src="auditpack.js?v=2"></script>
 <script defer src="jspdf.umd.min.js"></script>
 <script defer src="jspdf.plugin.autotable.min.js"></script>
 </body></html>
