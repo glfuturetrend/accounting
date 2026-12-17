@@ -117,6 +117,15 @@ td.nw,th{white-space:nowrap}
 .modal[hidden]{display:none}
 .sheet{background:var(--card);border-radius:14px;width:min(920px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px}
 .sheet h3{margin:0 0 14px;font-size:22px;font-weight:600}
+.sheet .mb{position:sticky;bottom:-20px;background:var(--card);margin:16px -20px -20px;padding:12px 20px;border-top:1px solid var(--line);z-index:3}
+details.more{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+details.more>summary{cursor:pointer;padding:12px 2px;font-weight:600;list-style:none}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary:before{content:'▸';display:inline-block;margin-right:8px;transition:transform .15s}
+details.more[open]>summary:before{transform:rotate(90deg)}
+details.more>.fg{padding:2px 0 14px}
+#navq{width:100%;min-height:38px;margin:0 0 6px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:inherit;font-size:14px}
+nav .navnone{padding:8px 12px;font-size:13px;color:var(--mute)}
 .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .f span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}.f.full{grid-column:1/-1}
 .items td{padding:4px}.items input,.items select{min-height:38px;padding:6px 8px}
@@ -705,6 +714,13 @@ function fieldHtml(fd,v){const [k,lab,kind='text',o]=fd;const val=v[k]??'';
  if(kind==='file'){const a=val&&val.path?val:null;return `<div class="f full"><span>${lab}</span><div class="attbox">${a?`<span class="attcur">📎 ${esc(a.name||'file')} <button type="button" class="btn s" data-a="attview" data-p="${esc(a.path)}">View</button> <button type="button" class="btn s" data-a="attrm">Remove</button></span>`:''}<input type="file" name="attf" accept="image/*,application/pdf"${a?' hidden':''}></div></div>`}
  if(kind==='textarea')return `<label class="f full"><span>${lab}</span><textarea name="${k}" rows="2">${esc(val)}</textarea></label>`;
  return `<label class="f"><span>${lab}</span><input name="${k}" type="${kind}" ${kind==='number'?'step="any"':''} ${o?`list="${o}"`:''} value="${esc(val)}"></label>`}
+// Rarely used fields, folded into "More details" (opened automatically when one of them has a value).
+const MORE={sale:['labour','fin','ocost','link','sentEm','sentWa','einvUuid','einvLong'],pur:['cur','fxAmt','fxRate','link'],exp:['link'],loan:['link'],claim:['link'],
+ cust:['code','area','agent','tin','idtype','idno','sstno'],sup:['code','bank','bankAcc','bankName'],mem:['method','note'],staff:['stamped','cp22','tier','al','ml','cf']};
+function foldMore(t){const ks=MORE[t],f=$('#mf'),g=f&&f.querySelector('.fg');if(!ks||!g)return;
+ const ws=[...new Set(ks.map(k=>f.elements[k]).filter(Boolean).map(e=>(e.length&&!e.tagName?e[0]:e).closest('.f')).filter(w=>w&&!w.hidden&&w.parentNode===g))];if(!ws.length)return;
+ const filled=ws.some(w=>[...w.querySelectorAll('input,select,textarea')].some(x=>x.type!=='file'&&x.type!=='hidden'&&(x.tagName==='SELECT'?x.selectedIndex>0:(String(x.value).trim()&&String(x.value).trim()!=='0'))));
+ const d=document.createElement('details');d.className='more';d.open=filled;d.innerHTML='<summary>More details <small class="mute">(optional)</small></summary><div class="fg"></div>';ws.forEach(w=>d.lastElementChild.append(w));g.append(d)}
 function openForm(t,rec){const d=DEF[t];F={t,rec:Object.assign(d.d(),clean(rec))};if(t==='staff'&&!F.rec.dob&&F.rec.nric)F.rec.dob=nricDob(F.rec.nric,today());if(t==='pay'&&rec&&rec.id&&!rec.pcbMode)F.rec.pcbMode='Manual';
  const isNew=!F.rec.id;
  $('#mf').innerHTML=`<h3>${isNew?'New ':'Edit '}${d.title.toLowerCase()}</h3><div class="fg">${d.f.map(fd=>fieldHtml(fd,F.rec)).join('')}</div><div id="fx"></div><div class="mb">${!isNew?`<button type="button" class="btn" data-a="del" data-id="${esc(F.rec.id)}" style="margin-right:auto">Delete</button>`:''}${!isNew?'<button type="button" class="btn" data-a="hist">History</button>':''}${!isNew&&t==='sale'&&!F.rec.ob&&!locked('einv')?'<button type="button" class="btn" data-a="einv">e-Invoice</button>':''}${!isNew&&PDF[t]?'<button type="button" class="btn" data-a="fpdf">PDF</button>':''}<button type="button" class="btn" data-a="close">Cancel</button><button type="submit" class="btn p">Save</button></div>`;
@@ -717,7 +733,7 @@ function openForm(t,rec){const d=DEF[t];F={t,rec:Object.assign(d.d(),clean(rec))
   const dm=fm2.elements.depMethod;if(dm){const keep=dm.value;dm.innerHTML=['Cash','Bank transfer','Debit Card','Credit Card'].map(x=>`<option ${x===keep?'selected':''}>${x}</option>`).join('')}
   const dl=fe('deposit');if(dl)dl.querySelector('span').textContent='Deposit paid (RM, optional)'}
  if(t==='sale'&&isSvc()&&BKS().svcs.length)['ship','trans'].forEach(k=>{const el=$('#mf').elements[k];if(el&&!(k==='trans'&&num(el.value))&&!(k==='ship'&&el.value))el.closest('.f').hidden=true});
- $('#modal').hidden=false;fx(true);const first=$('#mf').querySelector('input,select');if(first)first.focus()}
+ foldMore(t);$('#modal').hidden=false;fx(true);const first=$('#mf').querySelector('input,select');if(first&&!matchMedia('(pointer:coarse)').matches)first.focus()}
 function vals(){const fm_=$('#mf'),d=DEF[F.t],v=clean(F.rec);
  d.f.forEach(([k,,kind])=>{if(kind==='items'){v.items=[...fm_.querySelectorAll('#itb tr')].map(tr=>({desc:tr.querySelector('[name=i_desc]').value.trim(),cat:tr.querySelector('[name=i_cat]').value,qty:num(tr.querySelector('[name=i_qty]').value),unit:tr.querySelector('[name=i_unit]').value.trim(),price:num(tr.querySelector('[name=i_price]').value)})).filter(i=>i.desc||i.qty*i.price)}
   else if(kind==='file'){if(F.attRm)v[k]=null}
@@ -1991,7 +2007,15 @@ const okV=k=>!(k==='vault'&&!ADMIN)&&!(isClerk()&&!CLV.includes(k))&&!(ADMV.incl
 const NAVG=[['admin','🔒','Admin only',ADMV],['appt','📅','Appointments',['appt','bkdays','members']],['sell','🧾','Sales',['quotes','dos','sales','cnotes','dnotes','comm','customers']],['buy','🛒','Purchases & expenses',['purchase','expenses','petty','recurring','loans','suppliers']],['staff','👥','Staff & payroll',['staff','payroll','bonus','attend','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','fab','projects']],['rpt','📊','Reports',['pl','bs','custpl','ar','ap','cstmt','sstmt']],['co','⚙️','Company',['dates','guides','opening','setup']]];
 const vName=k=>(VIEWS.find(v=>v[0]===k)||[,''])[1];
 let NAVO=(()=>{try{return JSON.parse(ls.get('gl.navopen'))}catch(e){return null}})()||['admin','appt','sell','buy'];
-document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ng'))return;const g=d.dataset.g;NAVO=NAVO.filter(x=>x!==g);if(d.open)NAVO.push(g);ls.set('gl.navopen',JSON.stringify(NAVO))},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ng')||!d.isConnected)return;if(d.dataset.prog){delete d.dataset.prog;return}if(NAVQ.trim())return;const g=d.dataset.g;NAVO=NAVO.filter(x=>x!==g);if(d.open)NAVO.push(g);ls.set('gl.navopen',JSON.stringify(NAVO))},true);
+// Menu search: type part of a page name; Enter opens the first match, Esc clears.
+let NAVQ='';
+function navFilter(){const n=$('#nav');if(!n)return;const q=NAVQ.trim().toLowerCase();let any=false;
+ n.querySelectorAll('a').forEach(a=>{const m=!q||a.textContent.toLowerCase().includes(q);a.hidden=!m;if(m)any=true});
+ n.querySelectorAll('details.ng').forEach(d=>{const vis=[...d.querySelectorAll('a')].some(a=>!a.hidden);d.hidden=!!q&&!vis;const want=q?(vis||d.open):!!(d.dataset.g&&(NAVO.includes(d.dataset.g)||d.querySelector('a.on')));if(d.open!==want){d.dataset.prog='1';d.open=want}});
+ const no=n.querySelector('.navnone');if(no)no.hidden=!q||any}
+document.addEventListener('input',e=>{if(e.target.id==='navq'){NAVQ=e.target.value;navFilter()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='navq'){if(e.key==='Enter'){e.preventDefault();const a=[...document.querySelectorAll('#nav a')].find(x=>!x.hidden);if(a){NAVQ='';location.hash=a.getAttribute('href')}}else if(e.key==='Escape'){NAVQ='';e.target.value='';navFilter()}}});
 function render(){
  $('#co').hidden=cos().length<2;
  if(!cos().length&&SUSP){$('#nav').innerHTML='';$('#co').hidden=true;$('#main').innerHTML=susBanner(true);return}
@@ -2008,7 +2032,10 @@ function render(){
  const al=alerts().length;
  const navA=v=>v[0]==='-'?'<div class="sep"></div>':`<a href="#${v[0]}" class="${v[0]===view?'on':''}">${v[1]}${locked(v[0])?' 🔒':BOSS()&&planOf(co)==='bronze'&&BIZV.includes(v[0])?' <small class="pill" title="Not in Bronze — the client sees a lock">Silver+</small>':''}${v[0]==='dashboard'&&al&&!isClerk()?`<b>${al}</b>`:''}${v[0]==='leave'&&PEND&&PEND.length?`<b title="Leave waiting for approval, all companies">${PEND.length}</b>`:''}</a>`;
  const grp=([g,ic,nm,ks])=>{const its=VIEWS.filter(v=>ks.includes(v[0])&&okV(v[0]));if(!its.length)return '';const on=its.some(v=>v[0]===view),bd=g==='staff'&&PEND&&PEND.length?`<b>${PEND.length}</b>`:'';return `<details class="ng${g==='admin'?' navadm':''}" data-g="${g}" ${on||NAVO.includes(g)?'open':''}><summary><span>${ic} ${nm}</span>${bd?`<span class="gb">${bd}</span>`:''}</summary>${its.map(navA).join('')}</details>`};
- $('#nav').innerHTML=(BOSS()?grp(NAVG[0]):'')+navA(['dashboard','🏠 Dashboard'])+NAVG.slice(1).map(grp).join('');
+ const nq=document.activeElement&&document.activeElement.id==='navq';
+ $('#nav').innerHTML=`<input id="navq" type="search" placeholder="🔍 Find a page…" aria-label="Find a page" autocomplete="off" value="${esc(NAVQ)}">`+(BOSS()?grp(NAVG[0]):'')+navA(['dashboard','🏠 Dashboard'])+NAVG.slice(1).map(grp).join('')+'<div class="navnone" hidden>No page found</div>';
+ navFilter();if(nq){const q=$('#navq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+ document.title=(view==='dashboard'?'':vName(view)+' · ')+(BOSS()?'GL Accounting':co+' · GL Accounting');
  document.body.classList.remove('navopen');$('#navbtn').innerHTML=`<span>☰ Menu</span><b>${esc(vName(view))}</b>`;
  $('#dl-cust').innerHTML=[...new Set([...L('cust').map(c=>c.name),...L('sale').map(s=>s.cust)])].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('');
  $('#dl-sup').innerHTML=[...new Set([...L('sup').map(c=>c.name),...L('pur').map(s=>s.sup)])].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('');
