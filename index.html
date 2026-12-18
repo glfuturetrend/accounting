@@ -3523,9 +3523,10 @@ function dmyBox(el){if(el.dataset.dmy||!el.parentNode)return;el.dataset.dmy='1';
   else if(n.nodeType===1){if(n.nodeName==='INPUT'){if(n.type==='date')dmyBox(n);return}if(SK.has(n.nodeName))return;n.querySelectorAll('input[type=date]').forEach(dmyBox);const tw=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while((t=tw.nextNode()))fix(t)}};
  new MutationObserver(ms=>ms.forEach(m=>m.type==='characterData'?fix(m.target):m.addedNodes.forEach(fix))).observe(document.body,{childList:true,subtree:true,characterData:true});fix(document.body)})();
 // New version check: compares this page's app code with the copy on the server, and offers a refresh.
-(()=>{const mine=[...document.scripts].filter(x=>!x.src).map(x=>x.textContent.length).sort().join(',');let shown=false;
+(()=>{const sig=dc=>[...dc.querySelectorAll('script:not([src])')].map(x=>x.textContent.length).sort().join(',');let shown=false;
+ try{const u=new URL(location.href);if(u.searchParams.has('fresh')){u.searchParams.delete('fresh');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
  const chk=async()=>{if(shown||document.hidden)return;try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const d=new DOMParser().parseFromString(t,'text/html');
-  const srv=[...d.querySelectorAll('script:not([src])')].map(x=>x.textContent.length).sort().join(',');if(srv&&srv!==mine){shown=true;const b=document.createElement('div');b.className='newver';b.innerHTML='A new version of OMNIME ACCOUNTING is ready. <button class="btn s p" type="button">Refresh</button>';b.querySelector('button').onclick=()=>location.reload();document.body.append(b)}}catch(e){}};
+  const srv=sig(d),mine=sig(document);if(srv&&srv!==mine){shown=true;const b=document.createElement('div');b.className='newver';b.innerHTML='A new version of OMNIME ACCOUNTING is ready. <button class="btn s p" type="button">Refresh</button>';b.querySelector('button').onclick=()=>{const u=new URL(location.href);u.searchParams.set('fresh',Date.now());location.replace(u.pathname+u.search+u.hash)};document.body.append(b)}}catch(e){}};
  setTimeout(chk,8000);setInterval(chk,10*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 boot();
 }
