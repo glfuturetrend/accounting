@@ -38,7 +38,7 @@ s = s[:m.end()] + "['ccpl','Profit by Department'],"+ s[m.end():]
 
 code = r"""
 /* ---------- Profit by department / project ---------- */
-function ccForm(){const f=$('#mf'),e=f&&f.elements.cc;if(!e)return;const w=e.closest('.f');if(w&&!CCL().length&&!e.value)w.hidden=true}
+function ccForm(){const f=$('#mf'),e=f&&f.elements.cc;if(!e||!e.closest)return;const w=e.closest('.f');if(w&&!CCL().length&&!e.value)w.hidden=true}
 // the P&L of one cost centre ('' = not assigned)
 function ccPL(cc,f,t){const keep=CCF;CCF=cc;try{return plCalc(f,t)}finally{CCF=keep}}
 V.ccpl=()=>{const L0=CCL(),cols=[...L0,''],P=cols.map(c=>ccPL(c,from,to)),T=plCalc(from,to);

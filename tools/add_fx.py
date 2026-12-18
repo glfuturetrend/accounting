@@ -119,7 +119,7 @@ async function bnmRate(cur,date){const key=cur+'|'+date;if(FXRATES[key])return F
  if(!out){try{const {data,error}=await sb.functions.invoke('fxrate',{body:{cur,date}});if(!error&&data&&num(data.rate))out={rate:num(data.rate),date:data.date||date,src:'Bank Negara Malaysia, 12 noon middle rate'}}catch(e){}}
  if(out)FXRATES[key]=out;return out}
 let FXT=0;
-function fxHook(init,changed){if(!F||!FXDOCS.includes(F.t))return;const f=$('#mf');if(!f||!f.elements.fc)return;
+function fxHook(init,changed){if(!F||!FXDOCS.includes(F.t))return;const f=$('#mf');if(!f||!f.elements.fc||!f.elements.fc.closest)return;
  const fc=f.elements.fc.value,frw=f.elements.fr&&f.elements.fr.closest('.f');if(frw)frw.hidden=!fc;F.rec.fc=fc;
  if((F.t==='cn'||F.t==='dn')&&changed==='inv'){const iv=L('sale').find(x=>x.no===f.elements.inv.value);if(iv&&iv.fc){f.elements.fc.value=iv.fc;f.elements.fr.value=iv.fr;F.rec.fc=iv.fc;if(frw)frw.hidden=false;return}}
  if(!fc)return;

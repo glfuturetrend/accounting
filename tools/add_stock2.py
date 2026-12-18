@@ -41,8 +41,8 @@ rep("function itemRow(i){i=i||{};return `<tr><td><input name=\"i_desc\" value=\"
 rep("price:num(tr.querySelector('[name=i_price]').value),...((tr.querySelector('[name=i_tx]')||{}).value?{tx:tr.querySelector('[name=i_tx]').value}:{})}))",
     "price:num(tr.querySelector('[name=i_price]').value),...((tr.querySelector('[name=i_tx]')||{}).value?{tx:tr.querySelector('[name=i_tx]').value}:{}),...((tr.querySelector('[name=i_item]')||{}).value?{item:tr.querySelector('[name=i_item]').value}:{})}))")
 # reports: wrap P&L and balance sheet once more (stock value in the accounts)
-rep("function plCalc(f,t){return jvPL(plCalc0(f,t),f,t)}", "function plCalc(f,t){return stkPL(jvPL(plCalc0(f,t),f,t),f,t)}")
-rep("function bsCalc(a){return jvBS(bsCalc0(a),a)}", "function bsCalc(a){return stkBS(jvBS(bsCalc0(a),a),a)}")
+rep("jvPL(plCalc0(f,t),f,t)", "stkPL(jvPL(plCalc0(f,t),f,t),f,t)")
+rep("jvBS(bsCalc0(a),a)", "stkBS(jvBS(bsCalc0(a),a),a)")
 rep("...nz('Other journal adjustments',r2(-d('jvXa')+d('jvXl')+d('jvEq')))];", "...nz('(Increase) / decrease in stock',-d('stkAdj')),...nz('Other journal adjustments',r2(-d('jvXa')+d('jvXl')+d('jvEq')))];")
 # general ledger: stock value journals + account
 rep("cogs:['5000','Purchases / cost of goods','X','cogs'],", "cogs:['5000','Purchases / cost of goods','X','cogs'],stkchg:['5100','Change in stock value','X','cogs'],")
