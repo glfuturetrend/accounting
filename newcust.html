@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Customer details</title>
+<link rel="icon" href="gl-icon.png?v=2">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#141517);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#d4d6da,#2d3036);--soft:light-dark(#f4f5f6,#23262a);--acc:light-dark(#7C3AED,#8B5CF6);--good:light-dark(#0b7a3b,#4fd08a);--bad:light-dark(#b3261e,#ff8a80);--warn:light-dark(#fff6e0,#2a2410)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:#111214;color:#fff;padding:18px}
+header .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header img{height:34px}header h1{font-size:20px;margin:0;line-height:1.2}header p{margin:0;color:#b9bdc3;font-size:14px}
+.lang{margin-left:auto;display:flex;gap:4px;flex:none}.lang button{white-space:nowrap;background:#22252a;border:1px solid #3a3e45;color:#fff;border-radius:8px;padding:4px 9px;font-size:13px;cursor:pointer}.lang button.on{background:var(--acc);border-color:var(--acc)}
+main{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+h2{font-size:18px;margin:0 0 4px}
+.mute{color:var(--mute)}.small{font-size:13px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-top:12px}
+label b{color:var(--bad);font-weight:600}
+input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%;color:var(--ink);font-size:16px}
+textarea{min-height:76px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input.bad,select.bad,textarea.bad{border-color:var(--bad)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;min-height:46px;cursor:pointer;font-weight:600}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff;width:100%;margin-top:18px;font-size:17px}
+.prev{background:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:6px}
+.ok{text-align:center;padding:26px 16px}.ok .big{font-size:46px}
+.privacy{font-size:13px;color:var(--mute);margin-top:12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0;font-size:14px}dt{color:var(--mute)}dd{margin:0;font-weight:600;word-break:break-word}
+@media(max-width:480px){.row{grid-template-columns:1fr}}
+.chips{display:flex;gap:8px;margin-top:8px}.chips label{display:flex;align-items:center;gap:8px;margin:0;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--ink);cursor:pointer;flex:1}
+.chips input{width:20px;height:20px;min-height:20px;padding:0;accent-color:#7C3AED}
+</style></head><body>
+<header><div class="in"><img src="gl-icon.png?v=2" alt="OMNIME logo"><div><h1 data-t="title">Customer details</h1><p id="coname">—</p></div>
+ <div class="lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="ms">BM</button><button data-l="zh">中文</button></div></div></header>
+<main>
+<div id="pv" class="prev" hidden data-t="preview"></div>
+<div id="bad" class="card" hidden><h2 data-t="badh"></h2><p class="mute" data-t="badp"></p></div>
+<form id="f" novalidate hidden>
+ <p class="mute" style="margin:4px 0 0" data-t="intro"></p>
+ <section class="card"><h2 data-t="s1"></h2>
+  <div class="chips" role="radiogroup"><label><input type="radio" name="kind" value="Company" checked><span data-t="k_co"></span></label><label><input type="radio" name="kind" value="Individual"><span data-t="k_ind"></span></label></div>
+  <label><span><span data-t="name" id="namel"></span> <b>*</b></span><input name="name" autocomplete="organization" required></label>
+  <div class="row">
+   <label><span><span data-t="idno" id="idl"></span> <b>*</b></span><input name="idno" autocomplete="off" required></label>
+   <label id="idtw" hidden><span data-t="idtype"></span><select name="idtype"><option value="NRIC" data-t="t_nric"></option><option value="PASSPORT" data-t="t_pass"></option><option value="ARMY" data-t="t_army"></option></select></label>
+   <label id="cpw"><span data-t="person"></span><input name="person" autocomplete="name"></label>
+  </div>
+ </section>
+ <section class="card"><h2 data-t="s2"></h2>
+  <p class="small mute" style="margin:0" data-t="einvnote"></p>
+  <div class="row">
+   <label><span><span data-t="tin"></span> <b>*</b></span><input name="tin" autocomplete="off" placeholder="C12345678090"></label>
+   <label><span data-t="sstno"></span><input name="sstno" autocomplete="off" placeholder="W10-1808-32000000"></label>
+  </div>
+  <div class="row">
+   <label><span><span data-t="email"></span> <b>*</b></span><input name="email" type="email" autocomplete="email"></label>
+   <label><span><span data-t="phone"></span> <b>*</b></span><input name="phone" type="tel" autocomplete="tel" placeholder="012-345 6789"></label>
+  </div>
+  <p class="small mute" style="margin:6px 0 0" data-t="tinhelp"></p>
+ </section>
+ <section class="card"><h2 data-t="s3"></h2>
+  <label><span><span data-t="addr"></span> <b>*</b></span><textarea name="addr" autocomplete="street-address" required></textarea></label>
+  <div class="row">
+   <label><span><span data-t="postcode"></span> <b>*</b></span><input name="postcode" inputmode="numeric" autocomplete="postal-code"></label>
+   <label><span><span data-t="city"></span> <b>*</b></span><input name="city" autocomplete="address-level2"></label>
+  </div>
+  <label><span><span data-t="state"></span> <b>*</b></span><select name="state" required><option value="" data-t="choose"></option></select></label>
+ </section>
+ <label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);margin-top:16px"><input type="checkbox" name="agree" style="width:24px;height:24px;min-height:24px;padding:0;margin-top:1px;flex:none;accent-color:#7C3AED"><span data-t="agree"></span></label>
+ <button class="btn p" type="submit" data-t="send"></button>
+ <p class="privacy" data-t="privacy"></p>
+</form>
+<div id="done" class="card ok" hidden><div class="big">✅</div><h2 data-t="okh"></h2><p class="mute" data-t="okp"></p><dl id="sum"></dl></div>
+</main>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+(()=>{'use strict';
+const T={
+en:{title:'Customer details',preview:'<b>Preview only.</b> This is a sample of the form your customers will see. Nothing is saved.',badh:'This link is not valid',badp:'Please ask the supplier for a new link.',
+ intro:'Please fill in your details so we can issue invoices and e-Invoices (LHDN MyInvois) correctly. It takes about 2 minutes. Fields marked * are required.',
+ s1:'1. Who are you?',k_co:'Company / business',k_ind:'Individual',name:'Company name (as registered with SSM)',name_i:'Full name (as in IC / passport)',idno:'Business registration no. (BRN)',idtype:'ID type',t_nric:'NRIC',t_pass:'Passport',t_army:'Army / police ID',id_nric:'NRIC no.',id_pass:'Passport no.',id_army:'Army / police ID no.',person:'Contact person',
+ s2:'2. e-Invoice details',einvnote:'LHDN needs these to issue you a valid e-Invoice.',tin:'Tax ID no. (TIN)',sstno:'SST registration no. (if registered)',email:'Email (for invoices & e-Invoices)',phone:'Phone',
+ tinhelp:'Don’t know your TIN? Check MyTax (mytax.hasil.gov.my) or your LHDN letter. Individuals start with IG, companies with C.',
+ s3:'3. Billing address',addr:'Address',postcode:'Postcode',city:'City',state:'State',choose:'— choose —',
+ agree:'I confirm these details are correct and agree that the supplier uses them for invoices and e-Invoices.',send:'Send my details',
+ privacy:'Your details go only to this supplier’s customer list in OMNIME ACCOUNTING. They are not shared with anyone else.',
+ okh:'Thank you!',okp:'Your details have been sent.',okprev:'Preview: this is what would be sent.',need:'Please fill in: ',agreeq:'Please tick the box to confirm your details.',
+ bad_tin:'The TIN looks wrong — it is letters and numbers, e.g. C12345678090 or IG12345678090.',bad_email:'Please check the email address.',bad_pc:'Postcode should have 5 digits.',bad_brn:'Check the registration no. — e.g. 202301012345 (new) or 1234567-A (old).'},
+ms:{title:'Maklumat pelanggan',preview:'<b>Pratonton sahaja.</b> Ini contoh borang yang akan dilihat oleh pelanggan anda. Tiada apa-apa disimpan.',badh:'Pautan ini tidak sah',badp:'Sila minta pautan baharu daripada pembekal.',
+ intro:'Sila isi maklumat anda supaya invois dan e-Invois (LHDN MyInvois) dapat dikeluarkan dengan betul. Ambil masa kira-kira 2 minit. Ruangan bertanda * wajib diisi.',
+ s1:'1. Siapa anda?',k_co:'Syarikat / perniagaan',k_ind:'Individu',name:'Nama syarikat (seperti didaftarkan dengan SSM)',name_i:'Nama penuh (seperti dalam IC / pasport)',idno:'No. pendaftaran perniagaan (BRN)',idtype:'Jenis pengenalan',t_nric:'Kad pengenalan',t_pass:'Pasport',t_army:'Kad tentera / polis',id_nric:'No. kad pengenalan',id_pass:'No. pasport',id_army:'No. kad tentera / polis',person:'Orang untuk dihubungi',
+ s2:'2. Maklumat e-Invois',einvnote:'LHDN memerlukan maklumat ini untuk mengeluarkan e-Invois yang sah.',tin:'No. pengenalan cukai (TIN)',sstno:'No. pendaftaran SST (jika berdaftar)',email:'E-mel (untuk invois & e-Invois)',phone:'Telefon',
+ tinhelp:'Tidak tahu TIN anda? Semak MyTax (mytax.hasil.gov.my) atau surat LHDN. Individu bermula dengan IG, syarikat dengan C.',
+ s3:'3. Alamat bil',addr:'Alamat',postcode:'Poskod',city:'Bandar',state:'Negeri',choose:'— pilih —',
+ agree:'Saya mengesahkan maklumat ini betul dan bersetuju pembekal menggunakannya untuk invois dan e-Invois.',send:'Hantar maklumat saya',
+ privacy:'Maklumat anda hanya dihantar kepada senarai pelanggan pembekal ini dalam OMNIME ACCOUNTING dan tidak dikongsi dengan pihak lain.',
+ okh:'Terima kasih!',okp:'Maklumat anda telah dihantar.',okprev:'Pratonton: inilah yang akan dihantar.',need:'Sila isi: ',agreeq:'Sila tandakan kotak untuk mengesahkan maklumat anda.',
+ bad_tin:'TIN kelihatan salah — ia huruf dan nombor, cth. C12345678090 atau IG12345678090.',bad_email:'Sila semak alamat e-mel.',bad_pc:'Poskod perlu 5 digit.',bad_brn:'Semak no. pendaftaran — cth. 202301012345 (baharu) atau 1234567-A (lama).'},
+zh:{title:'客户资料',preview:'<b>仅供预览。</b>这是您的客户会看到的表格样本，不会保存任何资料。',badh:'此链接无效',badp:'请向供应商索取新的链接。',
+ intro:'请填写您的资料，以便我们正确开立发票和电子发票（LHDN MyInvois）。大约需要 2 分钟。标有 * 的为必填项。',
+ s1:'1. 您是？',k_co:'公司 / 商业',k_ind:'个人',name:'公司名称（与 SSM 注册相同）',name_i:'全名（与身份证 / 护照相同）',idno:'商业注册号码（BRN）',idtype:'证件类型',t_nric:'身份证',t_pass:'护照',t_army:'军警证件',id_nric:'身份证号码',id_pass:'护照号码',id_army:'军警证件号码',person:'联络人',
+ s2:'2. 电子发票资料',einvnote:'LHDN 需要这些资料才能为您开立有效的电子发票。',tin:'税务识别号码（TIN）',sstno:'SST 注册号码（如已注册）',email:'电邮（接收发票与电子发票）',phone:'电话',
+ tinhelp:'不知道您的 TIN？请查看 MyTax（mytax.hasil.gov.my）或 LHDN 的信件。个人以 IG 开头，公司以 C 开头。',
+ s3:'3. 账单地址',addr:'地址',postcode:'邮区编号',city:'城市',state:'州属',choose:'— 请选择 —',
+ agree:'本人确认以上资料正确，并同意供应商将其用于发票及电子发票。',send:'提交我的资料',
+ privacy:'您的资料只会送到此供应商在 OMNIME ACCOUNTING 的客户名单，不会与其他人分享。',
+ okh:'谢谢！',okp:'您的资料已送出。',okprev:'预览：以下是将会送出的资料。',need:'请填写：',agreeq:'请勾选确认您的资料正确。',
+ bad_tin:'TIN 似乎不正确 — 应为字母和数字，例如 C12345678090 或 IG12345678090。',bad_email:'请检查电邮地址。',bad_pc:'邮区编号应为 5 位数字。',bad_brn:'请检查注册号码 — 例如 202301012345（新）或 1234567-A（旧）。'}};
+const STATES=['Johor','Kedah','Kelantan','Melaka','Negeri Sembilan','Pahang','Pulau Pinang','Perak','Perlis','Selangor','Terengganu','Sabah','Sarawak','Wilayah Persekutuan Kuala Lumpur','Wilayah Persekutuan Labuan','Wilayah Persekutuan Putrajaya'];
+const $=s=>document.querySelector(s),f=$('#f'),qs=new URLSearchParams(location.search),PREVIEW=qs.has('preview');
+const KEY=(new URLSearchParams(location.hash.slice(1))).get('k')||'',C=window.GL_CONFIG||window.CONFIG||{};
+const SB=!PREVIEW&&KEY.length>=32&&window.supabase&&C.supabaseUrl?supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}}):null;
+let L=localStorage.getItem('gl.nclang')||'en';
+const kind=()=>f.elements.kind.value==='Individual'?'Individual':'Company';
+function lbls(){const ind=kind()==='Individual',it=f.elements.idtype.value;$('#namel').textContent=ind?T[L].name_i:T[L].name;
+ $('#idl').textContent=ind?(it==='PASSPORT'?T[L].id_pass:it==='ARMY'?T[L].id_army:T[L].id_nric):T[L].idno;$('#idtw').hidden=!ind;$('#cpw').hidden=ind;
+ f.elements.idno.placeholder=ind?(it==='PASSPORT'?'A12345678':'900101-14-5678'):'202301012345';f.elements.name.autocomplete=ind?'name':'organization';f.elements.tin.placeholder=ind?'IG12345678090':'C12345678090'}
+function lang(l){L=T[l]?l:'en';localStorage.setItem('gl.nclang',L);document.documentElement.lang={en:'en',ms:'ms',zh:'zh-Hans'}[L];
+ document.querySelectorAll('[data-t]').forEach(e=>{const v=T[L][e.dataset.t];if(v==null)return;if(e.dataset.t==='preview')e.innerHTML=v;else e.textContent=v});
+ document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===L));lbls();document.title=T[L].title}
+STATES.forEach(s=>{const o=document.createElement('option');o.value=o.textContent=s;f.elements.state.append(o)});
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>lang(b.dataset.l));
+f.querySelectorAll('[name=kind]').forEach(r=>r.onchange=lbls);f.elements.idtype.onchange=lbls;
+f.elements.tin.addEventListener('input',()=>{const p=f.elements.tin.selectionStart,v=f.elements.tin.value.toUpperCase().replace(/\s+/g,'');if(v!==f.elements.tin.value){f.elements.tin.value=v;try{f.elements.tin.setSelectionRange(p,p)}catch(e){}}});
+const vals=()=>{const e=f.elements,o={kind:kind()};['name','idtype','idno','person','tin','sstno','email','phone','addr','postcode','city','state'].forEach(k=>o[k]=String(e[k].value||'').trim());
+ if(o.kind==='Company'){o.idtype='BRN'}else{o.person=''}o.tin=o.tin.toUpperCase().replace(/\s+/g,'');
+ if(o.kind==='Individual'&&o.idtype==='NRIC'){const d=o.idno.replace(/\D/g,'');if(d.length===12)o.idno=d.slice(0,6)+'-'+d.slice(6,8)+'-'+d.slice(8)}return o};
+f.addEventListener('submit',async ev=>{ev.preventDefault();const o=vals(),miss=[];f.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));
+ const bad=(k,m)=>{f.elements[k].classList.add('bad');f.elements[k].focus();alert(m)};
+ [['name',o.kind==='Individual'?'name_i':'name'],['idno',o.kind==='Individual'?'id_nric':'idno'],['tin','tin'],['email','email'],['phone','phone'],['addr','addr'],['postcode','postcode'],['city','city'],['state','state']].forEach(([k,t])=>{if(!o[k]){miss.push(T[L][t]);f.elements[k].classList.add('bad')}});
+ if(miss.length)return alert(T[L].need+miss.join(', '));
+ if(!/^[A-Z]{1,2}\d{8,13}$/.test(o.tin))return bad('tin',T[L].bad_tin);
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email))return bad('email',T[L].bad_email);
+ if(!/^\d{5}$/.test(o.postcode))return bad('postcode',T[L].bad_pc);
+ if(o.kind==='Company'&&!/^(\d{12}|\d{5,7}-?[A-Z])$/i.test(o.idno.replace(/\s/g,'')))return bad('idno',T[L].bad_brn);
+ if(!f.elements.agree.checked)return alert(T[L].agreeq);
+ if(PREVIEW){show(o,true);return}
+ if(!SB)return alert(T[L].badp);const btn=f.querySelector('[type=submit]');if(btn)btn.disabled=true;
+ const {error}=await SB.rpc('gl_newcust_submit',{k:KEY,d:o});if(btn)btn.disabled=false;
+ if(error)return alert(String(error.message||error).replace(/^.*?exception:?\s*/i,''));show(o,false)});
+function show(o,prev){f.hidden=true;$('#done').hidden=false;$('#done .mute').textContent=prev?T[L].okprev:T[L].okp;const ind=o.kind==='Individual';
+ const rows=[[ind?T[L].name_i:T[L].name,o.name],[ind?T[L].id_nric:T[L].idno,o.idno],...(ind?[]:[[T[L].person,o.person]]),[T[L].tin,o.tin],[T[L].sstno,o.sstno],[T[L].email,o.email],[T[L].phone,o.phone],[T[L].addr,[o.addr,o.postcode+' '+o.city,o.state].filter(x=>x.trim()).join(', ')]].filter(r=>r[1]);
+ const dl=$('#sum');dl.innerHTML='';rows.forEach(([k,v])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;dl.append(dt,dd)});window.scrollTo(0,0)}
+if(PREVIEW){$('#coname').textContent='SAMPLE COMPANY SDN BHD';$('#pv').hidden=false;f.hidden=false}
+else if(SB){f.hidden=true;SB.rpc('gl_newcust_info',{k:KEY}).then(({data,error})=>{if(error||!data){$('#bad').hidden=false;return}$('#coname').textContent=data.company;f.hidden=false})}
+else{f.hidden=true;$('#bad').hidden=false}
+lang(L);
+})();
+</script>
+</body></html>
