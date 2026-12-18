@@ -120,7 +120,7 @@ V.cf=()=>{const f=from,t=to,b0=bsCalc(FA.dayBefore(f)),b1=bsCalc(t),p=plCalc(f,t
  const rows=[['Cash flow from operating activities','','h'],...op,['Net cash from operating activities',opT,'t'],['Cash flow from investing activities','','h'],['  Fixed assets bought, net of sales',inv],['Net cash from investing activities',inv,'t'],['Cash flow from financing activities','','h'],['  Director and other loans received / (repaid)',fin],['Net cash from financing activities',fin,'t'],['Net increase / (decrease) in cash and bank',net,'t'],['Cash and bank at '+fmD(FA.dayBefore(f)),b0.cash],['Cash and bank at '+fmD(t),b1.cash,'t']];
  return head('Cash flow statement','',false)+`<p class="mute" style="margin-top:-8px">${fmD(f)} to ${fmD(t)} · indirect method · <span class="${Math.abs(chk)<0.01?'g':'r'}">${Math.abs(chk)<0.01?'Agrees with the balance sheet ✓':'Differs from the balance sheet by '+RM(chk)}</span></p>`+stmt(rows)+`<p class="note">Built from the balance sheet at the day before the start and at the end of the period. Assets bought on a supplier bill show here as investing and their unpaid bill as a payable.</p>`};
 /* ---------- Budget vs actual ---------- */
-V.budget=()=>{const y=to.slice(0,4),B=L('bud').find(x=>x.year===y)||{},bl=B.lines||{},ro=!(canKey()&&!isClerk()),f0=from<y+'-01-01'?y+'-01-01':from;
+V.budget=()=>{const y=to.slice(0,4),B=L('bud').find(x=>x.year===y)||{},tri=!!(Q.budTry&&Q.budTry.co===co&&Q.budTry.y===y),bl=tri?Q.budTry.lines:(B.lines||{}),ro=!(canKey()&&!isClerk()),f0=from<y+'-01-01'?y+'-01-01':from;
  const mo=Math.max(1,(+to.slice(0,4)-+f0.slice(0,4))*12+(+to.slice(5,7))-(+f0.slice(5,7))+1),k=Math.min(1,mo/12),p=plCalc(f0,to);
  const cats=[...new Set([...ECAT().filter(c=>c!=='SST paid to Customs'),...Object.keys(p.ex)])];
  const L0=[['Revenue',p.revT,1],['Cost of goods',p.cogs],['External transport / delivery',p.trans],...cats.map(c=>['Expense: '+c,p.ex[c]||0]),['Salaries, allowances & OT',p.sal],['Employer EPF, SOCSO & EIS',p.stat],['Staff claims',p.cl],['Depreciation of fixed assets',num(p.dep)]];
@@ -128,9 +128,10 @@ V.budget=()=>{const y=to.slice(0,4),B=L('bud').find(x=>x.year===y)||{},bl=B.line
  const tr=L0.map(([l,a,inc],i)=>{const ann=num(bl[l]),bud=r2(ann*k),v=inc?r2(a-bud):r2(bud-a),good=v>=-0.004;if(inc){bInc+=bud;aInc+=a}else{bCost+=bud;aCost+=a}
   if(ro&&!ann&&!a)return '';return `<tr><td>${esc(l)}</td><td class="num">${ro?fm(ann):`<input type="number" step="any" class="budin" data-l="${esc(l)}" value="${ann?ann:''}" placeholder="0" style="width:120px;text-align:right">`}</td><td class="num">${fm(bud)}</td><td class="num">${fm(a)}</td><td class="num ${bud||a?(good?'g':'r'):''}">${bud||a?(v>=0?'+':'−')+fm(Math.abs(v)):''}</td><td class="num">${bud?pct(a/bud):''}</td></tr>`}).join('');
  const nb=r2(bInc-bCost),na=r2(aInc-aCost);
- return head('Budget vs actual',ro?'':'<button class="btn p" data-a="budsave">Save budget</button>',false)+`<p class="mute" style="margin-top:-8px">Budget for ${y} · actual ${fmD(f0)} to ${fmD(to)} (${mo} month${mo>1?'s':''}, so ${pct(k)} of each annual budget)</p>
+ return head('Budget vs actual',ro?'':`${tri?'<span class="pill w">Not saved yet</span>':''}<button class="btn p" data-a="budsave">Save budget</button>`,false)+`<p class="mute" style="margin-top:-8px">Budget for ${y} · actual ${fmD(f0)} to ${fmD(to)} (${mo} month${mo>1?'s':''}, so ${pct(k)} of each annual budget)</p>
  <div class="tw" style="max-width:920px"><table><thead><tr><th>Line</th><th class="num">Annual budget (RM)</th><th class="num">Budget for period</th><th class="num">Actual</th><th class="num">Better / (worse)</th><th class="num">Used</th></tr></thead><tbody>${tr}<tr class="tot"><td>Net profit</td><td></td><td class="num">${fm(nb)}</td><td class="num">${fm(na)}</td><td class="num ${na>=nb?'g':'r'}">${(na-nb>=0?'+':'−')+fm(Math.abs(na-nb))}</td><td></td></tr></tbody></table></div>
  <p class="note">Key in the budget for the whole year; the page takes the share for the months chosen at the top. Green = better than budget (more income or less cost), red = worse.</p>`};
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('budin'))return;const lines={};document.querySelectorAll('.budin').forEach(i=>{const v=num(i.value);if(v)lines[i.dataset.l]=v});Q.budTry={co,y:to.slice(0,4),lines};render()});
 /* ---------- Purchase orders ---------- */
 const poBill=r=>L('pur').find(p=>p.po&&p.po===r.no&&(!r.sup||p.sup===r.sup));
 V.pos=()=>{const rows=filt(L('po').filter(s=>inP(s.date))).sort(byNo),a=today(),st=r=>poBill(r)?'Billed':r.status||'Draft';
@@ -161,7 +162,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(SUSP||!canKey()||isClerk())return toast('Only the owner or accountant log-in can change this');
  if(a==='porecv'&&r){try{await put(Object.assign({},r,{status:'Received',recvDate:today()}));toast('PO '+r.no+' marked received')}catch(err){toast('Not saved: '+(err&&err.message||err))}return}
  if(a==='budsave'){const y=to.slice(0,4),B=L('bud').find(x=>x.year===y),lines={};document.querySelectorAll('.budin').forEach(i=>{const v=num(i.value);if(v)lines[i.dataset.l]=v});
-  try{await put(Object.assign({},B||{},{t:'bud',co,year:y,lines,id:B&&B.id||('bud-'+uid())}));toast('Budget for '+y+' saved');render()}catch(err){toast('Not saved: '+(err&&err.message||err))}}});
+  try{await put(Object.assign({},B||{},{t:'bud',co,year:y,lines,id:B&&B.id||('bud-'+uid())}));Q.budTry=null;toast('Budget for '+y+' saved');render()}catch(err){toast('Not saved: '+(err&&err.message||err))}}});
 '''
 rep("const NAVG=[", code.strip() + "\nconst NAVG=[")
 
