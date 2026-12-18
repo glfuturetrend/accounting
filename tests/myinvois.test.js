@@ -103,3 +103,26 @@ test('status and cancel', async () => {
   const c = await (await h(req({ action: 'cancel', id: 's1', reason: 'Wrong amount' }))).json();
   assert.strictEqual(c.status, 'Cancelled'); assert.strictEqual(w.db.s1.data.einvStatus, 'Cancelled');
 });
+
+test('consolidated e-Invoice (ceinv) and self-billed e-Invoice (pur) can be submitted', async () => {
+  const { makeHandler } = await load();
+  // consolidated
+  const w = world(); w.db.c1 = { id: 'c1', co: 'ACO', t: 'ceinv', data: { co: 'ACO', t: 'ceinv', no: 'CON-202611', date: '2026-11-30', tax: 0, items: [{ desc: 'INV-1', qty: 1, price: 10 }] } };
+  const cdoc = EINV.build(w.db.c1.data, ST, {}, 'ACO SDN BHD', null, { kind: 'cons' }).doc;
+  const r1 = await (await makeHandler(ENV, w.fetchFn, async () => {})(req({ action: 'submit', id: 'c1', doc: cdoc }))).json();
+  assert.strictEqual(r1.status, 'Valid'); assert.strictEqual(w.db.c1.data.einvUuid, 'UUID123');
+  // self-billed: the company is the buyer
+  const w2 = world(); w2.db.p1 = { id: 'p1', co: 'ACO', t: 'pur', data: { co: 'ACO', t: 'pur', no: 'PB-7', date: '2026-11-30', sup: 'GZ Metal', tax: 0, items: [{ desc: 'Coil', qty: 1, price: 100 }] } };
+  const sup = { name: 'GZ Metal', country: 'China', addr: '1 Road', city: 'Guangzhou' };
+  const sdoc = EINV.build({ ...w2.db.p1.data, no: EINV.selfNo(w2.db.p1.data) }, ST, sup, 'ACO SDN BHD', null, { kind: 'self', cls: '034' }).doc;
+  const h2 = makeHandler(ENV, w2.fetchFn, async () => {});
+  const r2 = await (await h2(req({ action: 'submit', id: 'p1', doc: sdoc }))).json();
+  assert.strictEqual(r2.status, 'Valid');
+  assert.strictEqual(JSON.parse(w2.calls.find(c => c.url.includes('documentsubmissions')).body).documents[0].codeNumber, 'SB-PB-7');
+  // an ordinary (type 01) document can't be sent against a bill, and a self-billed one must name the company as buyer
+  const w3 = world(); w3.db.p1 = w2.db.p1; w3.db.p1.data = { ...w2.db.p1.data, einvUuid: '', einvStatus: '' };
+  const wrongType = EINV.build({ ...w3.db.p1.data, no: 'SB-PB-7' }, ST, {}, 'ACO', null).doc;
+  assert.match((await (await makeHandler(ENV, w3.fetchFn, async () => {})(req({ action: 'submit', id: 'p1', doc: wrongType }))).json()).error, /type does not match/);
+  const otherBuyer = EINV.build({ ...w3.db.p1.data, no: 'SB-PB-7' }, { ...ST, tin: 'C999' }, sup, 'ACO', null, { kind: 'self', cls: '034' }).doc;
+  assert.match((await (await makeHandler(ENV, w3.fetchFn, async () => {})(req({ action: 'submit', id: 'p1', doc: otherBuyer }))).json()).error, /buyer TIN does not match/);
+});

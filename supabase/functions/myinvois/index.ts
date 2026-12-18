@@ -42,14 +42,24 @@ function b64(s) {
 }
 const val = x => (Array.isArray(x) ? (x[0] && x[0]._) : undefined);
 
-// Supplier TIN and invoice number inside a UBL JSON document.
+// Supplier TIN, buyer TIN, document type and number inside a UBL JSON document.
 export function docFacts(doc) {
   const inv = doc && Array.isArray(doc.Invoice) && doc.Invoice[0];
   if (!inv) return {};
-  const party = (((inv.AccountingSupplierParty || [])[0] || {}).Party || [])[0] || {};
-  const tinId = (party.PartyIdentification || []).map(p => (p.ID || [])[0]).find(i => i && i.schemeID === 'TIN');
-  return { no: val(inv.ID), tin: tinId && tinId._ };
+  const tinOf = side => {
+    const party = (((inv[side] || [])[0] || {}).Party || [])[0] || {};
+    const t = (party.PartyIdentification || []).map(p => (p.ID || [])[0]).find(i => i && i.schemeID === 'TIN');
+    return t && t._;
+  };
+  return { no: val(inv.ID), type: val(inv.InvoiceTypeCode), tin: tinOf('AccountingSupplierParty'), buyerTin: tinOf('AccountingCustomerParty') };
 }
+
+// What may be sent for each kind of record:
+//   sale  — the company's own sales invoice (type 01, company = supplier)
+//   ceinv — consolidated e-Invoice to the general public for a month (type 01, company = supplier)
+//   pur / exp — self-billed e-Invoice for a supplier bill or expense (type 11, company = buyer), numbered SB-<no>
+const KINDS = { sale: 'own', ceinv: 'own', pur: 'self', exp: 'self' };
+export const selfNo = (d, id) => (d && String(d.sbNo || '').trim()) || 'SB-' + (String((d && d.no) || '').trim() || String(id || '').slice(-8));
 
 // LHDN error objects → one readable line.
 export function errText(e) {
@@ -143,7 +153,8 @@ export function makeHandler(env, fetchFn = fetch, wait = ms => new Promise(r => 
       // Row-level security decides what this person can see.
       const rows = await db(jwt, `recs?id=eq.${encodeURIComponent(id)}&select=id,co,t,data`);
       const rec = rows && rows[0];
-      if (!rec || rec.t !== 'sale') return reply({ ok: false, error: 'Invoice not found, or you have no access to it.' });
+      if (!rec || !KINDS[rec.t]) return reply({ ok: false, error: 'Invoice not found, or you have no access to it.' });
+      const self = KINDS[rec.t] === 'self';
       if (!(await db(jwt, 'rpc/gl_can_edit', { method: 'POST', body: JSON.stringify({ c: rec.co }) })))
         return reply({ ok: false, error: 'Only users who can edit this company can submit e-Invoices.' });
       const sets = await db(jwt, `recs?co=eq.${encodeURIComponent(rec.co)}&t=eq.set&select=data`);
@@ -156,16 +167,18 @@ export function makeHandler(env, fetchFn = fetch, wait = ms => new Promise(r => 
         if (d.ob) return reply({ ok: false, error: 'Opening balances are not e-Invoiced.' });
         if (d.einvUuid && ['Submitted', 'Valid'].includes(d.einvStatus || 'Valid'))
           return reply({ ok: false, error: `Already sent to LHDN (UUID ${d.einvUuid}). Use Check status.` });
-        const doc = p.doc, f = docFacts(doc);
-        if (f.no !== d.no) return reply({ ok: false, error: 'The e-Invoice does not match this invoice number.' });
-        if (String(f.tin || '').trim() !== tin) return reply({ ok: false, error: 'The e-Invoice supplier TIN does not match this company.' });
+        const doc = p.doc, f = docFacts(doc), no = self ? selfNo(d, rec.id) : d.no;
+        if (!no || f.no !== no) return reply({ ok: false, error: 'The e-Invoice does not match this invoice number.' });
+        if (f.type !== (self ? '11' : '01')) return reply({ ok: false, error: 'The e-Invoice type does not match this record.' });
+        if (String((self ? f.buyerTin : f.tin) || '').trim() !== tin)
+          return reply({ ok: false, error: `The e-Invoice ${self ? 'buyer' : 'supplier'} TIN does not match this company.` });
         // LHDN wants the issue date/time close to submission (within 72 hours).
         const now = new Date(Date.now() - 60000).toISOString();
         doc.Invoice[0].IssueDate = [{ _: now.slice(0, 10) }];
         doc.Invoice[0].IssueTime = [{ _: now.slice(11, 19) + 'Z' }];
         const json = JSON.stringify(doc);
         const r = await api(tin, 'POST', '/api/v1.0/documentsubmissions/', {
-          documents: [{ format: 'JSON', document: b64(json), documentHash: await sha256Hex(json), codeNumber: d.no }],
+          documents: [{ format: 'JSON', document: b64(json), documentHash: await sha256Hex(json), codeNumber: no }],
         });
         const b = r.body || {}, acc = (b.acceptedDocuments || [])[0], rej = (b.rejectedDocuments || [])[0];
         if (acc && acc.uuid) {

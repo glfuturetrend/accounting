@@ -15,12 +15,19 @@
   // The most used LHDN classification codes; '022' (Others) fits most sales.
   const CLASSES = [['022', 'Others'], ['008', 'e-Commerce — e-Invoice to buyer / purchaser'], ['004', 'Consolidated e-Invoice'],
     ['003', 'Breakdown of goods / services'], ['010', 'Private retirement scheme'], ['011', 'Fees / commissions'],
-    ['027', 'Reimbursement'], ['030', 'Repair and maintenance'], ['036', 'Self-billed — others']];
+    ['027', 'Reimbursement'], ['030', 'Repair and maintenance']];
+  // Self-billed e-Invoice classifications (the buyer issues the e-Invoice on the seller's behalf).
+  const SELF_CLASSES = [['034', 'Importation of goods'], ['035', 'Importation of services'], ['037', 'Monetary payment to agents, dealers or distributors'],
+    ['045', 'Non-monetary payment to agents, dealers or distributors'], ['033', 'Betting and gaming'], ['036', 'Others (e.g. buying from an individual not in business, interest to a non-bank lender)']];
   // Countries for addresses (ISO 3166-1 alpha-3). A customer with no country is in Malaysia.
   const COUNTRIES = [['MYS', 'Malaysia'], ['SGP', 'Singapore'], ['BRN', 'Brunei'], ['IDN', 'Indonesia'], ['THA', 'Thailand'], ['PHL', 'Philippines'], ['VNM', 'Vietnam'], ['MMR', 'Myanmar'], ['KHM', 'Cambodia'], ['CHN', 'China'], ['HKG', 'Hong Kong'], ['TWN', 'Taiwan'], ['JPN', 'Japan'], ['KOR', 'South Korea'], ['IND', 'India'], ['BGD', 'Bangladesh'], ['PAK', 'Pakistan'], ['LKA', 'Sri Lanka'], ['AUS', 'Australia'], ['NZL', 'New Zealand'], ['ARE', 'United Arab Emirates'], ['SAU', 'Saudi Arabia'], ['QAT', 'Qatar'], ['KWT', 'Kuwait'], ['OMN', 'Oman'], ['BHR', 'Bahrain'], ['TUR', 'Turkey'], ['EGY', 'Egypt'], ['ZAF', 'South Africa'], ['NGA', 'Nigeria'], ['GBR', 'United Kingdom'], ['IRL', 'Ireland'], ['DEU', 'Germany'], ['FRA', 'France'], ['NLD', 'Netherlands'], ['ITA', 'Italy'], ['ESP', 'Spain'], ['CHE', 'Switzerland'], ['RUS', 'Russia'], ['USA', 'United States'], ['CAN', 'Canada'], ['MEX', 'Mexico'], ['BRA', 'Brazil']];
   const countryCode = c => { const x = COUNTRIES.find(([k, n]) => k === c || n.toLowerCase() === String(c || '').toLowerCase()); return x ? x[0] : 'MYS'; };
   // Buyer with no TIN (a member of the public): LHDN's general public TIN.
   const GENERAL_TIN = 'EI00000000010';
+  // Foreign supplier with no Malaysian TIN, on a self-billed e-Invoice.
+  const FOREIGN_SUPPLIER_TIN = 'EI00000000030';
+  // Document number of the self-billed e-Invoice made from a bill or expense.
+  const selfNo = (r, id) => (r && String(r.sbNo || '').trim()) || 'SB-' + (String((r && r.no) || '').trim() || String(id || (r && r.id) || '').slice(-8));
 
   const stateCode = s => { const x = STATES.find(([c, n]) => c === s || n.toLowerCase() === String(s || '').toLowerCase()); return x ? x[0] : ''; };
   // SST: 5% / 10% are sales tax (01), 6% / 8% are service tax (02); no SST = not applicable (06).
@@ -42,10 +49,14 @@
   }
 
   /* r: sale record, st: company settings, cu: customer record, coName: company name,
-   * c: the app's own totals for the invoice ({sub, tax, tot}), used to cross-check. */
-  function build(r, st, cu, coName, c) {
-    st = st || {}; cu = cu || {}; const errors = [], warnings = [];
-    const rate = num(r.tax), tt = taxType(rate), cls = st.einvCls || '022';
+   * c: the app's own totals for the invoice ({sub, tax, tot}), used to cross-check.
+   * o.kind: 'sale' (default) · 'cons' — consolidated e-Invoice to the general public (r.items are the month's sales)
+   *         · 'self' — self-billed e-Invoice: cu is the seller (supplier record), the company is the buyer, o.cls its class. */
+  function build(r, st, cu, coName, c, o) {
+    st = st || {}; cu = cu || {}; o = o || {}; const errors = [], warnings = [];
+    const kind = o.kind === 'cons' || o.kind === 'self' ? o.kind : 'sale';
+    const rate = num(r.tax), tt = taxType(rate), cls = kind === 'cons' ? '004' : kind === 'self' ? (o.cls || '036') : (st.einvCls || '022');
+    if (kind === 'self' && !SELF_CLASSES.some(x => x[0] === cls)) errors.push('Choose what the self-billed e-Invoice is for.');
     const items = (r.items || []).filter(i => i.desc || num(i.qty) * num(i.price));
     if (!items.length) errors.push('The invoice has no items.');
     if (!st.tin) errors.push('Company TIN — fill it in under Staff & Setup.');
@@ -54,11 +65,19 @@
     if (!st.addr || !st.city || !stateCode(st.state)) errors.push('Company address, city and state — Staff & Setup.');
     if (!st.phone) errors.push('Company phone — Staff & Setup.');
     const lineOf = i => { if (!S) return { rate, type: tt, kind: rate > 0 ? 'other' : 'none' }; const x = S.info(S.lineCode(i, r), r); return { rate: x.rate, type: x.type, kind: x.kind, label: x.label, exRate: x.exRate }; };
-    if (items.some(i => lineOf(i).rate > 0 || lineOf(i).kind === 'exempt') && !st.sstno) errors.push('This invoice charges SST, so the company SST no. is needed — Staff & Setup.');
+    if (kind !== 'self' && items.some(i => lineOf(i).rate > 0 || lineOf(i).kind === 'exempt') && !st.sstno) errors.push('This invoice charges SST, so the company SST no. is needed — Staff & Setup.');
     let buyerTin = String(cu.tin || '').trim(), idType = cu.idtype || 'BRN', idNo = String(cu.idno || '').trim();
-    if (!buyerTin) { buyerTin = GENERAL_TIN; idType = 'NRIC'; idNo = idNo || '000000000000'; warnings.push(`Customer “${r.cust || ''}” has no TIN, so LHDN’s general public TIN (${GENERAL_TIN}) is used. For a business customer, add their TIN and BRN.`); }
+    const foreign = countryCode(cu.country) !== 'MYS';
+    if (kind === 'cons') { buyerTin = GENERAL_TIN; idType = 'BRN'; idNo = 'NA'; }
+    else if (kind === 'self') {
+      if (!buyerTin && foreign) { buyerTin = FOREIGN_SUPPLIER_TIN; idType = 'BRN'; idNo = idNo || 'NA'; }
+      else if (!buyerTin) errors.push(`Supplier “${cu.name || ''}” TIN — edit the supplier (e-Invoice details).`);
+      else if (!idNo) errors.push(`Supplier “${cu.name || ''}” BRN / NRIC / passport no. — edit the supplier.`);
+      if (!cu.addr || !cu.city || (!foreign && !stateCode(cu.state))) errors.push(`Supplier “${cu.name || ''}” address and city${foreign ? '' : ' and state'} — edit the supplier.`);
+    }
+    else if (!buyerTin) { buyerTin = GENERAL_TIN; idType = 'NRIC'; idNo = idNo || '000000000000'; warnings.push(`Customer “${r.cust || ''}” has no TIN, so LHDN’s general public TIN (${GENERAL_TIN}) is used. For a business customer, add their TIN and BRN.`); }
     else if (!idNo) errors.push(`Customer “${r.cust || ''}” BRN / NRIC / passport no. — edit the customer.`);
-    if (!cu.addr || !cu.city || !stateCode(cu.state)) warnings.push(`Customer “${r.cust || ''}” address, city or state is missing — LHDN needs them for a business customer.`);
+    if (kind === 'sale' && (!cu.addr || !cu.city || !stateCode(cu.state))) warnings.push(`Customer “${r.cust || ''}” address, city or state is missing — LHDN needs them for a business customer.`);
 
     const lines = items.map((i, n) => {
       const qty = num(i.qty) || 1, price = num(i.price), amt = r2(qty * price), t = lineOf(i), tax = r2(amt * t.rate / 100);
@@ -71,24 +90,27 @@
     // One tax subtotal per SST type and rate.
     const subs = [];
     for (const l of lines) { let g = subs.find(x => x.type === l.type && x.rate === l.rate); if (!g) subs.push(g = { type: l.type, rate: l.rate, why: l.why, base: 0, tax: 0 }); g.base += l.amt; g.tax += l.tax; }
-    const sellerIds = [{ ID: [{ _: st.tin || '', schemeID: 'TIN' }] }, { ID: [{ _: st.reg || '', schemeID: 'BRN' }] },
+    const coIds = [{ ID: [{ _: st.tin || '', schemeID: 'TIN' }] }, { ID: [{ _: st.reg || '', schemeID: 'BRN' }] },
       { ID: [{ _: st.sstno || 'NA', schemeID: 'SST' }] }, { ID: [{ _: 'NA', schemeID: 'TTX' }] }];
-    const buyerIds = [{ ID: [{ _: buyerTin, schemeID: 'TIN' }] }, { ID: [{ _: idNo, schemeID: idType }] },
+    const otherIds = [{ ID: [{ _: buyerTin, schemeID: 'TIN' }] }, { ID: [{ _: idNo, schemeID: idType }] },
       { ID: [{ _: cu.sstno || 'NA', schemeID: 'SST' }] }, { ID: [{ _: cu.ttx || 'NA', schemeID: 'TTX' }] }];
+    const NA = { addr: 'NA', city: 'NA', state: '17', postcode: '' };
+    const coParty = { PartyIdentification: coIds, PostalAddress: address(st), PartyLegalEntity: [{ RegistrationName: T(coName) }],
+      Contact: [{ Telephone: T(phone(st.phone) || 'NA'), ElectronicMail: T(st.email || 'NA') }] };
+    const otherParty = { PartyIdentification: otherIds, PostalAddress: address(kind === 'cons' ? NA : cu),
+      PartyLegalEntity: [{ RegistrationName: T(kind === 'cons' ? 'General Public' : kind === 'self' ? (cu.name || r.sup || '') : (r.cust || 'General Public')) }],
+      Contact: [{ Telephone: T(kind === 'cons' ? 'NA' : phone(cu.phone) || 'NA'), ElectronicMail: T(kind === 'cons' ? 'NA' : cu.email || 'NA') }] };
+    const supplier = kind === 'self'
+      ? Object.assign({ IndustryClassificationCode: [{ _: /^\d{5}$/.test(cu.msic || '') ? cu.msic : '00000', name: cu.msicDesc || 'NOT APPLICABLE' }] }, otherParty)
+      : Object.assign({ IndustryClassificationCode: [{ _: st.msic || '00000', name: st.bizdesc || 'NOT APPLICABLE' }] }, coParty);
+    const buyer = kind === 'self' ? coParty : otherParty;
 
     const inv = {
       ID: T(r.no), IssueDate: T(r.date), IssueTime: T('00:00:00Z'),
-      InvoiceTypeCode: [{ _: '01', listVersionID: '1.0' }],
+      InvoiceTypeCode: [{ _: kind === 'self' ? '11' : '01', listVersionID: '1.0' }],
       DocumentCurrencyCode: T('MYR'), TaxCurrencyCode: T('MYR'),
-      AccountingSupplierParty: [{ Party: [{
-        IndustryClassificationCode: [{ _: st.msic || '00000', name: st.bizdesc || 'NOT APPLICABLE' }],
-        PartyIdentification: sellerIds, PostalAddress: address(st),
-        PartyLegalEntity: [{ RegistrationName: T(coName) }],
-        Contact: [{ Telephone: T(phone(st.phone) || 'NA'), ElectronicMail: T(st.email || 'NA') }] }] }],
-      AccountingCustomerParty: [{ Party: [{
-        PartyIdentification: buyerIds, PostalAddress: address(cu),
-        PartyLegalEntity: [{ RegistrationName: T(r.cust || 'General Public') }],
-        Contact: [{ Telephone: T(phone(cu.phone) || 'NA'), ElectronicMail: T(cu.email || 'NA') }] }] }],
+      AccountingSupplierParty: [{ Party: [supplier] }],
+      AccountingCustomerParty: [{ Party: [buyer] }],
       TaxTotal: [{ TaxAmount: A(tax), TaxSubtotal: (subs.length ? subs : [{ type: tt, rate, why: '', base: sub, tax }]).map(g => ({ TaxableAmount: A(g.base), TaxAmount: A(g.tax), Percent: [{ _: g.rate }], TaxCategory: taxCat(g.type, g.why) })) }],
       LegalMonetaryTotal: [{ LineExtensionAmount: A(sub), TaxExclusiveAmount: A(sub), TaxInclusiveAmount: A(tot), PayableAmount: A(tot) }],
       InvoiceLine: lines.map(l => ({
@@ -106,6 +128,6 @@
 
   const qrUrl = (uuid, longId) => 'https://myinvois.hasil.gov.my/' + encodeURIComponent(uuid) + '/share/' + encodeURIComponent(longId);
 
-  const api = { STATES, COUNTRIES, countryCode, CLASSES, GENERAL_TIN, stateCode, taxType, phone, build, qrUrl };
+  const api = { STATES, COUNTRIES, countryCode, CLASSES, SELF_CLASSES, GENERAL_TIN, FOREIGN_SUPPLIER_TIN, selfNo, stateCode, taxType, phone, build, qrUrl };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EINV = api;
 })(typeof self !== 'undefined' ? self : this);

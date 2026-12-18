@@ -47,3 +47,32 @@ test('buyer country and tourism tax no. come from the customer', () => {
   assert.equal(E.countryCode(''), 'MYS');
   assert.equal(E.countryCode('SGP'), 'SGP');
 });
+
+test('consolidated e-Invoice goes to the general public with class 004', () => {
+  const r = { no: 'CON-202611', date: '2026-11-30', tax: 0, items: [{ desc: 'INV-1', qty: 1, price: 100 }, { desc: 'INV-2', qty: 1, price: 50 }] };
+  const x = E.build(r, st, {}, 'ACME SDN BHD', null, { kind: 'cons' });
+  const inv = x.doc.Invoice[0], buyer = inv.AccountingCustomerParty[0].Party[0];
+  assert.deepEqual(x.errors, []);
+  assert.equal(buyer.PartyIdentification[0].ID[0]._, 'EI00000000010');
+  assert.equal(buyer.PartyLegalEntity[0].RegistrationName[0]._, 'General Public');
+  assert.equal(inv.InvoiceLine[0].Item[0].CommodityClassification[0].ItemClassificationCode[0]._, '004');
+  assert.equal(inv.LegalMonetaryTotal[0].PayableAmount[0]._, 150);
+  assert.equal(x.warnings.length, 0);
+});
+
+test('self-billed e-Invoice: type 11, the supplier is the seller and the company the buyer', () => {
+  const r = { no: E.selfNo({ no: 'PB-7' }), date: '2026-11-30', tax: 0, items: [{ desc: 'Aluminium coil', qty: 2, price: 500 }] };
+  const sup = { name: 'Guangzhou Metal Co', country: 'China', addr: '1 Road', city: 'Guangzhou' };
+  const x = E.build(r, st, sup, 'ACME SDN BHD', null, { kind: 'self', cls: '034' });
+  const inv = x.doc.Invoice[0], seller = inv.AccountingSupplierParty[0].Party[0], buyer = inv.AccountingCustomerParty[0].Party[0];
+  assert.deepEqual(x.errors, []);
+  assert.equal(inv.ID[0]._, 'SB-PB-7');
+  assert.equal(inv.InvoiceTypeCode[0]._, '11');
+  assert.equal(seller.PartyIdentification[0].ID[0]._, 'EI00000000030');
+  assert.equal(seller.PostalAddress[0].Country[0].IdentificationCode[0]._, 'CHN');
+  assert.equal(buyer.PartyIdentification[0].ID[0]._, st.tin);
+  assert.equal(inv.InvoiceLine[0].Item[0].CommodityClassification[0].ItemClassificationCode[0]._, '034');
+  // a local seller needs their own TIN
+  const y = E.build(r, st, { name: 'Ali Agent', addr: 'x', city: 'KL', state: 'Selangor' }, 'ACME', null, { kind: 'self', cls: '037' });
+  assert.ok(y.errors.some(e => /TIN/.test(e)));
+});
