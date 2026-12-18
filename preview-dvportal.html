@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Delivery Tracking</title>
+<link rel="icon" href="gl-icon.png?v=2">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#141517);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#d4d6da,#2d3036);--soft:light-dark(#f4f5f6,#23262a);--acc:light-dark(#7C3AED,#8B5CF6);--good:light-dark(#0b7a3b,#4fd08a);--bad:light-dark(#c0261b,#ff7d70);--warn:light-dark(#9a5b00,#ffb547);--blue:light-dark(#1d5fc4,#7fb0ff)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:#111214;color:#fff;padding:14px 18px}
+header .in{max-width:980px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header img{height:32px}header h1{font-size:19px;margin:0;line-height:1.2}header p{margin:0;color:#b9bdc3;font-size:14px}
+header .sp{flex:1}
+header .btn{background:transparent;color:#fff;border-color:#444}
+main{max-width:980px;margin:0 auto;padding:14px 14px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+h2{font-size:18px;margin:0 0 10px}h3{font-size:16px;margin:16px 0 6px}
+.mute{color:var(--mute)}.small{font-size:13px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-top:10px}
+input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;width:100%;color:var(--ink);font-size:16px}
+textarea{min-height:70px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.g{background:var(--good);border-color:var(--good);color:#fff}
+.btn.r{color:var(--bad)}
+.btn.s{min-height:34px;padding:4px 10px;font-size:14px}
+.btn.w{width:100%;margin-top:14px}
+.btn:disabled{opacity:.5;cursor:wait}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:600;background:var(--soft);white-space:nowrap}
+.pill.g{color:var(--good)}.pill.r{color:var(--bad)}.pill.w{color:var(--warn)}.pill.b{color:var(--blue)}.pill.a{color:var(--acc)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.tab{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600;font-size:14px}
+.tab[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tab b{font-weight:700;margin-left:4px;opacity:.85}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar .grow{flex:1;min-width:180px}
+.list{display:grid;gap:10px;margin-top:12px}
+.trip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px}
+.trip.late{border-left:5px solid var(--bad)}
+.trip .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.trip .top b{font-size:17px}
+.trip .top .sp{flex:1}
+.trip .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.items{font-size:14px;color:var(--mute)}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+dialog{border:0;border-radius:16px;padding:0;max-width:560px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog .in{padding:18px;max-height:85vh;overflow:auto}
+dialog .ft{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.log{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
+.log div{padding:2px 0}
+.irow{display:grid;grid-template-columns:1fr 80px 80px 36px;gap:6px;margin-top:6px}
+.steps{display:grid;gap:0;margin-top:10px}
+.step{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;padding-bottom:14px;position:relative}
+.step i{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--line);background:var(--card);margin-top:2px}
+.step.done i{background:var(--good);border-color:var(--good)}
+.step.now i{background:var(--acc);border-color:var(--acc)}
+.step.bad i{background:var(--bad);border-color:var(--bad)}
+.step:not(:last-child)::after{content:"";position:absolute;left:10px;top:26px;bottom:0;width:2.5px;background:var(--line)}
+.step b{display:block}
+.big{font-size:22px;font-weight:700}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111214;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;z-index:9}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}
+@media (max-width:560px){.row{grid-template-columns:1fr}.irow{grid-template-columns:1fr 64px 64px 34px}header .hide{display:none}}
+</style></head>
+<body>
+<header><div class="in"><img src="gl-icon.png?v=2" alt=""><div><h1 id="ttl">Delivery Tracking</h1><p id="who">Loading…</p></div><span class="sp"></span><span id="hbtn"></span></div></header>
+<main id="main"><div class="empty">Loading…</div></main>
+<dialog id="dlg"><form method="dialog" id="dlgf"><div class="in" id="dlgb"></div><div class="ft" id="dlgft"></div></form></dialog>
+<div id="toast" hidden></div>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="calc.js?v=20261217a"></script>
+<script>
+'use strict';
+const C=window.GL_CONFIG||window.CONFIG||{};const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const msg=e=>String((e&&(e.message||e.error_description))||e||'').replace(/^.*?ERROR:\s*/,'')||'Something went wrong. Please try again.';
+let tT;const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,3500)};
+const sb=supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'omnime-delivery'}});
+const KL=()=>new Date(Date.now()+8*3600e3).toISOString();const today=()=>KL().slice(0,10);const nowTxt=()=>KL().slice(0,16).replace('T',' ');
+const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmD=d=>{if(!d)return '';const x=new Date(String(d).slice(0,10)+'T00:00:00Z');if(isNaN(x))return d;const t=today();const w=d===t?'Today':d===addD(t,1)?'Tomorrow':d===addD(t,-1)?'Yesterday':DAYS[x.getUTCDay()];return `${w}, ${x.getUTCDate()} ${MON[x.getUTCMonth()]} ${x.getUTCFullYear()}`};
+const tok=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
+const base=()=>location.href.split('#')[0].split('?')[0];
+const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('0'))d='6'+d;else if(!d.startsWith('6'))d='60'+d;return d};
+const phoneOf=s=>{const m=String(s||'').match(/(\+?6?0\d[\d\s-]{6,})/);return m?m[1].replace(/[\s-]/g,''):''};
+const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok||'Copied')}catch(e){prompt('Copy this:',t)}};
+const ST=['To schedule','Scheduled','Out for delivery','Delivered','Failed — reschedule'];
+const stOf=r=>r.status==='Cancelled'?'Cancelled':(r.dstat||(r.dsched?'Scheduled':'To schedule'));
+const pill=s=>`<span class="pill ${{'Delivered':'g','Out for delivery':'b','Scheduled':'a','Failed — reschedule':'r','Cancelled':'r','To schedule':'w'}[s]||''}">${esc(s)}</span>`;
+const itemsTxt=it=>(it||[]).filter(i=>i&&i.desc).map(i=>`${esc(i.desc)} × ${esc(i.qty??'')}${i.unit?' '+esc(i.unit):''}`).join(' · ');
+const mapUrl=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a||'');
+const hash=new URLSearchParams(location.hash.slice(1));
+const PREVIEW=/preview/i.test(location.pathname);
+function dlg(title,body,btns){$('#dlgb').innerHTML=`<h2>${esc(title)}</h2>`+body;$('#dlgft').innerHTML=btns||'<button class="btn" value="x">Close</button>';const d=$('#dlg');d.showModal();return d}
+
+/* ============ CUSTOMER TRACKING ============ */
+async function track(tk){
+ $('#ttl').textContent='Track your delivery';
+ const {data,error}=await sb.rpc('gl_dv_track',{tk});
+ if(error||!data){$('#who').textContent='';$('#main').innerHTML=`<div class="card"><h2>This tracking link doesn’t work</h2><p class="mute">${esc(error?msg(error):'Ask the supplier for a new link.')}</p></div>`;return}
+ const d=data,s=d.dstat;$('#who').textContent=d.company;
+ const order=['Scheduled','Out for delivery','Delivered'];const at=st=>{const h=(d.hist||[]).filter(x=>x.st===st).pop();return h?h.at:''};
+ const idx=s==='Delivered'?2:s==='Out for delivery'?1:s==='Scheduled'?0:-1;
+ const steps=[['Order received',`DO ${esc(d.no||'')}${d.date?' · '+esc(fmD(d.date)):''}`,'done'],
+  ['Delivery scheduled',d.dsched?`${esc(fmD(d.dsched))}${d.dtime?' · '+esc(d.dtime):''}`:'We will confirm the date soon',idx>=0?'done':'now'],
+  ['Out for delivery',at('Out for delivery')||'The lorry is on the way',idx>=1?'done':idx===0?'now':''],
+  ['Delivered',s==='Delivered'?`${esc(d.ddone||'')}${d.drecv?' · received by '+esc(d.drecv):''}`:'',idx>=2?'done':'']];
+ if(s==='Failed — reschedule')steps.splice(3,0,['Could not deliver','We will contact you to arrange a new date','bad']);
+ $('#main').innerHTML=`<div class="card"><p class="mute small" style="margin:0">Delivery order</p><div class="big">${esc(d.no||'')}</div>
+  <p style="margin:6px 0 0">${pill(s)} ${d.dsched&&s!=='Delivered'?`<span class="mute">· ${esc(fmD(d.dsched))}${d.dtime?' · '+esc(d.dtime):''}</span>`:''}</p>
+  <div class="steps">${steps.map(x=>`<div class="step ${x[2]}"><i></i><div><b>${x[0]}</b><span class="mute small">${x[1]}</span></div></div>`).join('')}</div></div>
+  ${s==='Cancelled'?'<div class="card"><b>This order was cancelled.</b></div>':''}
+  <div class="card"><h2>Items</h2>${(d.items||[]).length?`<table>${d.items.map(i=>`<tr><td>${esc(i.desc)}</td><td style="text-align:right;white-space:nowrap">${esc(i.qty??'')} ${esc(i.unit||'')}</td></tr>`).join('')}</table>`:'<p class="mute">—</p>'}</div>
+  <p class="small mute" style="text-align:center;margin-top:16px">For ${esc(d.cust||'')} · ${esc(d.company)} · updated ${esc(nowTxt())} · <a href="" onclick="location.reload();return false">Refresh</a></p>`;
+}
+
+/* ============ DRIVER ============ */
+let DK='',DV=null;
+async function driver(k){
+ DK=k;$('#ttl').textContent='My deliveries';
+ const {data,error}=await sb.rpc('gl_dv_driver',{k});
+ if(error){$('#who').textContent='';$('#main').innerHTML=`<div class="card"><h2>This driver link doesn’t work</h2><p class="mute">${esc(msg(error))}</p></div>`;return}
+ DV=data;$('#who').textContent=`${data.driver} · ${data.company}`;$('#hbtn').innerHTML='<button class="btn s" id="rf">Refresh</button>';$('#rf').onclick=()=>driver(DK);
+ const t=data.today,tr=data.trips||[];
+ const grp=[['Late — not delivered yet',x=>x.dsched<t&&x.dstat!=='Delivered'],['Today',x=>x.dsched===t&&x.dstat!=='Delivered'],['Coming up',x=>x.dsched>t&&x.dstat!=='Delivered'],['Delivered',x=>x.dstat==='Delivered']];
+ $('#main').innerHTML=grp.map(([h,f])=>{const L=tr.filter(f);if(!L.length&&h!=='Today')return '';return `<h3>${h} <span class="mute">(${L.length})</span></h3>${L.length?`<div class="list">${L.map(x=>dCard(x,h.startsWith('Late'))).join('')}</div>`:'<div class="card empty">Nothing for today 🎉</div>'}`}).join('')||'<div class="card empty">No deliveries assigned to you.</div>';
+}
+function dCard(x,late){const ph=phoneOf(x.contact);return `<div class="trip ${late?'late':''}"><div class="top"><b>${esc(x.cust||'')}</b><span class="sp"></span>${pill(x.dstat)}</div>
+ <div class="small mute">DO ${esc(x.no||'')} · ${esc(fmD(x.dsched))}${x.dtime?' · '+esc(x.dtime):''}${x.dveh?' · '+esc(x.dveh):''}</div>
+ ${x.addr?`<div>📍 ${esc(x.addr)}</div>`:''}${x.contact?`<div>👤 ${esc(x.contact)}</div>`:''}
+ <div class="items">${itemsTxt(x.items)}</div>${x.note?`<div class="small mute">Note: ${esc(x.note)}</div>`:''}
+ ${x.dstat==='Delivered'?`<div class="small ok" style="color:var(--good)">✓ Delivered ${esc(x.ddone||'')} · received by ${esc(x.drecv||'')}</div>`:''}
+ <div class="acts">${x.addr?`<a class="btn s" href="${mapUrl(x.addr)}" target="_blank" rel="noopener">Map</a>`:''}${ph?`<a class="btn s" href="tel:${esc(ph)}">Call</a>`:''}
+ ${x.dstat!=='Delivered'?`${x.dstat!=='Out for delivery'?`<button class="btn s" data-a="go" data-id="${esc(x.id)}">On the way</button>`:''}<button class="btn s g" data-a="done" data-id="${esc(x.id)}">Delivered</button><button class="btn s r" data-a="fail" data-id="${esc(x.id)}">Can’t deliver</button>`:''}</div></div>`}
+async function dUpd(id,st,recv,note){const {error}=await sb.rpc('gl_dv_driver_update',{k:DK,rid:id,st,recv:recv||'',note:note||''});if(error){toast(msg(error));return false}toast(st==='Delivered'?'Marked delivered ✓':'Updated');await driver(DK);return true}
+
+/* ============ OFFICE ============ */
+let ME=null,COS=[],CO=localStorage.getItem('dv.co')||'',ROLE='',ADMIN=false,DOS=[],SET=null,CUST=[],TAB='today',Q='',FD='';
+const canSet=()=>ADMIN||ROLE==='editor';const canEdit=()=>ADMIN||ROLE==='editor'||ROLE==='clerk';
+async function office(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){return loginForm()}
+ ME=session.user;
+ const em=String(ME.email||'').toLowerCase();
+ const [{data:ad},{data:cs},{data:ac}]=await Promise.all([sb.from('admins').select('email'),sb.from('companies').select('name,perms').order('name'),sb.from('company_access').select('email,company,role')]);
+ ADMIN=(ad||[]).some(x=>String(x.email||'').toLowerCase()===em);
+ const mine=(ac||[]).filter(x=>String(x.email||'').toLowerCase()===em);
+ COS=(cs||[]).filter(c=>ADMIN||mine.some(a=>a.company===c.name));
+ const on=COS.filter(c=>(c.perms||{}).tdo);if(on.length)COS=ADMIN?COS.sort((a,b)=>!!(b.perms||{}).tdo-!!(a.perms||{}).tdo):on;
+ if(!COS.length){$('#main').innerHTML=`<div class="card"><h2>No company</h2><p class="mute">${esc(em)} has no company with delivery orders. Ask your admin.</p><button class="btn" id="so">Sign out</button></div>`;$('#so').onclick=signOut;return}
+ if(!COS.some(c=>c.name===CO))CO=COS[0].name;
+ ROLE=ADMIN?'editor':((mine.find(a=>a.company===CO)||{}).role||'viewer');
+ $('#hbtn').innerHTML=`<button class="btn s" id="so">Sign out</button>`;$('#so').onclick=signOut;
+ await load();
+}
+async function load(){
+ ROLE=ADMIN?'editor':ROLE;
+ const {data,error}=await sb.from('recs').select('id,co,t,data').eq('co',CO).in('t',['tdo','set','cust']);
+ if(error){$('#main').innerHTML=`<div class="card err">${esc(msg(error))}</div>`;return}
+ const rows=(data||[]).map(x=>Object.assign({},x.data||{},{id:x.id,co:x.co,t:x.t}));
+ DOS=rows.filter(r=>r.t==='tdo');SET=rows.find(r=>r.t==='set')||null;CUST=rows.filter(r=>r.t==='cust');
+ $('#who').textContent=`${CO} · ${ME.email}${ROLE==='viewer'?' · view only':''}`;render();
+}
+const drivers=()=>(SET&&Array.isArray(SET.dvDrivers)?SET.dvDrivers:[]).filter(d=>d&&d.name);
+function buckets(){const t=today(),open=DOS.filter(r=>r.status!=='Cancelled');const st=stOf;
+ return {late:open.filter(r=>r.dsched&&r.dsched<t&&st(r)!=='Delivered'),
+  today:open.filter(r=>r.dsched===t&&st(r)!=='Delivered'),
+  sched:open.filter(r=>!r.dsched||st(r)==='To schedule'||st(r)==='Failed — reschedule'),
+  up:open.filter(r=>r.dsched>t&&st(r)!=='Delivered'),
+  done:open.filter(r=>st(r)==='Delivered'&&String(r.ddone||r.dsched||'').slice(0,10)>=addD(t,-30)),
+  all:DOS}}
+function render(){
+ const B=buckets();const tabs=[['today','Today'],['late','Late'],['sched','To schedule'],['up','Coming up'],['done','Delivered (30 days)'],['all','All DOs']];
+ let L=(B[TAB]||[]);if(FD)L=L.filter(r=>(r.ddriver||'')===(FD==='-'?'':FD));
+ if(Q){const q=Q.toLowerCase();L=L.filter(r=>[r.no,r.cust,r.addr,r.ddriver,r.dveh,itemsTxt(r.items)].join(' ').toLowerCase().includes(q))}
+ L=L.slice().sort((a,b)=>TAB==='done'||TAB==='all'?String(b.dsched||b.date).localeCompare(String(a.dsched||a.date)):String(a.dsched||'9').localeCompare(String(b.dsched||'9'))||String(a.dtime||'').localeCompare(String(b.dtime||'')));
+ const dr=drivers();
+ $('#main').innerHTML=`<div class="bar">${COS.length>1?`<select id="cosel" style="width:auto">${COS.map(c=>`<option ${c.name===CO?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`:`<b>${esc(CO)}</b>`}
+  <span class="grow"></span>${canEdit()?'<button class="btn p" id="newdo">+ New temporary DO</button>':''}<button class="btn" id="drv">Drivers (${dr.length})</button><button class="btn" id="rl">Refresh</button></div>
+  <div class="tabs">${tabs.map(([k,n])=>`<button class="tab" data-tab="${k}" aria-pressed="${TAB===k}">${n}<b>${B[k].length}</b></button>`).join('')}</div>
+  <div class="bar" style="margin-top:10px"><input class="grow" id="q" placeholder="Search DO no., customer, address, item…" value="${esc(Q)}"><select id="fd" style="width:auto"><option value="">All drivers</option>${dr.map(d=>`<option ${FD===d.name?'selected':''}>${esc(d.name)}</option>`).join('')}<option value="-" ${FD==='-'?'selected':''}>No driver yet</option></select></div>
+  ${!(COS.find(c=>c.name===CO)||{}).perms?.tdo?'<div class="card small mute">Temporary orders (DO) are not switched on for this company in the accounting portal (Admin → Clients & Log-ins). You can still track DOs here.</div>':''}
+  <div class="list">${L.length?L.map(oCard).join(''):`<div class="card empty">${TAB==='today'?'No deliveries today.':TAB==='late'?'Nothing late 👍':'Nothing here.'}</div>`}</div>`;
+ const cs=$('#cosel');if(cs)cs.onchange=async()=>{CO=cs.value;localStorage.setItem('dv.co',CO);await office()};
+ $('#q').oninput=e=>{Q=e.target.value;const p=e.target.selectionStart;render();const i=$('#q');i.focus();i.setSelectionRange(p,p)};
+ $('#fd').onchange=e=>{FD=e.target.value;render()};
+ $('#rl').onclick=load;$('#drv').onclick=drvBox;const nd=$('#newdo');if(nd)nd.onclick=()=>newDo();
+}
+function oCard(r){const s=stOf(r),t=today(),late=r.dsched&&r.dsched<t&&s!=='Delivered'&&s!=='Cancelled';const ph=phoneOf(r.contact);
+ return `<div class="trip ${late?'late':''}"><div class="top"><b>${esc(r.no||'(no number)')}</b><span>${esc(r.cust||'')}</span><span class="sp"></span>${pill(s)}</div>
+ <div class="small">${r.dsched?`🗓 ${esc(fmD(r.dsched))}${r.dtime?' · '+esc(r.dtime):''}`:'<span class="mute">🗓 Not scheduled</span>'} · 🚚 ${r.ddriver?esc(r.ddriver):'<span class="mute">no driver</span>'}${r.dveh?' · '+esc(r.dveh):''}</div>
+ ${r.addr?`<div class="small">📍 ${esc(r.addr)}</div>`:''}<div class="items">${itemsTxt(r.items)}</div>
+ ${s==='Delivered'?`<div class="small" style="color:var(--good)">✓ ${esc(r.ddone||'')} · received by ${esc(r.drecv||'')}</div>`:''}
+ <div class="acts">${canEdit()&&r.status!=='Cancelled'?`<button class="btn s p" data-a="upd" data-id="${esc(r.id)}">${r.dsched?'Update':'Schedule'}</button>`:''}
+ ${canEdit()?`<button class="btn s" data-a="trk" data-id="${esc(r.id)}">Customer link</button>`:''}${r.addr?`<a class="btn s" href="${mapUrl(r.addr)}" target="_blank" rel="noopener">Map</a>`:''}${ph?`<a class="btn s" href="https://wa.me/${waNum(ph)}" target="_blank" rel="noopener">WhatsApp</a>`:''}
+ <button class="btn s" data-a="hist" data-id="${esc(r.id)}">History</button></div></div>`}
+const byId=id=>DOS.find(r=>r.id===id);
+// Save only the delivery fields on the latest copy of the DO, so nothing keyed in accounting meanwhile is lost.
+async function saveDv(id,ch,logMsg){
+ const {data:cur,error:e1}=await sb.from('recs').select('data').eq('id',id).single();if(e1){toast(msg(e1));return false}
+ const d=Object.assign({},cur.data,ch);const at=nowTxt();
+ d.dlog=[...(Array.isArray(cur.data.dlog)?cur.data.dlog:[]),{at,by:ME.email,msg:logMsg}];
+ if(ch.dstat&&ch.dstat!==cur.data.dstat)d.dhist=[...(Array.isArray(cur.data.dhist)?cur.data.dhist:[]),{at,st:ch.dstat}];
+ d.u=Date.now();
+ const {error}=await sb.from('recs').update({data:d}).eq('id',id);
+ if(error){toast(/row-level security/i.test(error.message)?'You have view-only access to this company':'Could not save: '+msg(error));return false}
+ return true}
+function updBox(r){const dr=drivers(),s=stOf(r);
+ dlg(`${r.no||'DO'} · ${r.cust||''}`,`<div class="items">${itemsTxt(r.items)}</div>
+  <div class="row"><label>Delivery date<input type="date" name="dsched" value="${esc(r.dsched||'')}"></label><label>Time<input name="dtime" placeholder="e.g. 9am–12pm" value="${esc(r.dtime||'')}"></label></div>
+  <div class="row"><label>Driver<select name="ddriver"><option value="">—</option>${dr.map(d=>`<option ${d.name===r.ddriver?'selected':''}>${esc(d.name)}</option>`).join('')}${r.ddriver&&!dr.some(d=>d.name===r.ddriver)?`<option selected>${esc(r.ddriver)}</option>`:''}</select></label><label>Lorry / vehicle no.<input name="dveh" value="${esc(r.dveh||'')}"></label></div>
+  <label>Status<select name="dstat">${ST.map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join('')}</select></label>
+  <label>Received by (when delivered)<input name="drecv" value="${esc(r.drecv||'')}"></label>
+  <label>Note for the history (optional)<input name="note"></label>
+  ${!dr.length?'<p class="small mute">Tip: add drivers with the “Drivers” button so each driver gets their own link.</p>':''}<div class="err" id="uerr"></div>`,
+  '<button class="btn" value="x">Cancel</button><button class="btn p" value="ok" id="uok">Save</button>');
+ $('#uok').onclick=async ev=>{ev.preventDefault();const f=$('#dlgf'),v=k=>f.elements[k].value.trim();
+  let st=v('dstat');if(st==='To schedule'&&v('dsched'))st='Scheduled';if(st==='Delivered'&&!v('drecv')){$('#uerr').textContent='Key in who received the goods.';return}
+  if(st!=='To schedule'&&st!=='Failed — reschedule'&&!v('dsched')){$('#uerr').textContent='Choose the delivery date.';return}
+  const ch={dsched:v('dsched'),dtime:v('dtime'),ddriver:v('ddriver'),dveh:v('dveh'),dstat:st,drecv:v('drecv')};
+  if(st==='Delivered')ch.ddone=r.ddone&&r.dstat==='Delivered'?r.ddone:nowTxt();
+  const parts=[];[['dsched','date'],['dtime','time'],['ddriver','driver'],['dveh','vehicle'],['dstat','status'],['drecv','received by']].forEach(([k,n])=>{if((r[k]||'')!==(ch[k]||''))parts.push(`${n} ${ch[k]||'—'}`)});if(v('note'))parts.push('note: '+v('note'));
+  if(!parts.length){$('#dlg').close();return}
+  $('#uok').disabled=true;if(await saveDv(r.id,ch,parts.join(' · '))){$('#dlg').close();toast('Saved');await load()}else $('#uok').disabled=false}}
+async function trkBox(r){let tk=r.dtok;
+ if(!tk){tk=tok();if(!await saveDv(r.id,{dtok:tk},'customer tracking link made'))return;await load();r=byId(r.id)||r}
+ const url=base()+'#t='+tk,ph=phoneOf(r.contact)||phoneOf((CUST.find(c=>c.name===r.cust)||{}).phone);
+ const text=`Hi, you can track delivery ${r.no||''} from ${CO} here: ${url}`;
+ dlg('Customer tracking link',`<p class="mute small">Anyone with this link can see this DO’s items (no prices), delivery date and status. Nothing else.</p><input readonly value="${esc(url)}" onfocus="this.select()">`,
+  `<button class="btn" value="x">Close</button><button class="btn" id="tc">Copy link</button>${ph?`<a class="btn p" href="https://wa.me/${waNum(ph)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">Send by WhatsApp</a>`:`<a class="btn p" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">WhatsApp</a>`}`);
+ $('#tc').onclick=e=>{e.preventDefault();copy(url,'Link copied')}}
+function histBox(r){const L=(r.dlog||[]).slice().reverse();dlg(`History · ${r.no||''}`,L.length?`<div class="log">${L.map(x=>`<div><b>${esc(x.at)}</b> · ${esc(x.by||'')}<br>${esc(x.msg)}</div>`).join('')}</div>`:'<p class="mute">No delivery updates yet.</p>')}
+function drvBox(){const dr=drivers();
+ dlg('Drivers',`<p class="small mute">Each driver gets a private link — no password. On their phone they see only their own deliveries and can mark them on the way, delivered or not delivered.${canSet()?'':' Only an Accountant or admin can add or remove drivers.'}</p>
+  ${dr.length?`<table>${dr.map((d,i)=>`<tr><td><b>${esc(d.name)}</b>${d.phone?`<br><span class="small mute">${esc(d.phone)}</span>`:''}</td><td style="text-align:right">${canSet()?`<button class="btn s" data-dl="${i}">Copy link</button> ${d.phone?`<button class="btn s" data-dw="${i}">WhatsApp</button> `:''}<button class="btn s" data-dr="${i}" title="Old link stops working">New link</button> <button class="btn s r" data-dx="${i}">Remove</button>`:''}</td></tr>`).join('')}</table>`:'<p class="mute">No drivers yet.</p>'}
+  ${canSet()?`<h3>Add a driver</h3><div class="row"><label>Name<input id="dn"></label><label>Phone (optional)<input id="dp" inputmode="tel"></label></div><button class="btn p w" id="dadd">Add driver</button>`:''}<div class="err" id="derr"></div>`);
+ const link=d=>base()+'#k='+d.key;
+ document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=e=>{e.preventDefault();copy(link(dr[+b.dataset.dl]),'Driver link copied')});
+ document.querySelectorAll('[data-dw]').forEach(b=>b.onclick=e=>{e.preventDefault();const d=dr[+b.dataset.dw];window.open(`https://wa.me/${waNum(d.phone)}?text=${encodeURIComponent(`Hi ${d.name}, this is your delivery list for ${CO}. Keep this link private: ${link(d)}`)}`,'_blank','noopener')});
+ document.querySelectorAll('[data-dr]').forEach(b=>b.onclick=async e=>{e.preventDefault();const L=dr.slice();L[+b.dataset.dr]=Object.assign({},L[+b.dataset.dr],{key:tok()});if(await saveDrivers(L)){toast('New link made — send it to the driver');drvBox()}});
+ document.querySelectorAll('[data-dx]').forEach(b=>b.onclick=async e=>{e.preventDefault();const d=dr[+b.dataset.dx];if(!confirm(`Remove ${d.name}? Their link stops working. Their past deliveries stay.`))return;if(await saveDrivers(dr.filter((_,i)=>i!==+b.dataset.dx)))drvBox()});
+ const a=$('#dadd');if(a)a.onclick=async e=>{e.preventDefault();const n=$('#dn').value.trim(),p=$('#dp').value.trim();if(!n){$('#derr').textContent='Key in the driver’s name.';return}if(dr.some(d=>d.name.toLowerCase()===n.toLowerCase())){$('#derr').textContent='That driver is already in the list.';return}
+  if(await saveDrivers([...dr,{name:n,phone:p,key:tok()}])){toast(n+' added');drvBox()}}}
+async function saveDrivers(L){if(!SET){toast('Open Company Setup in the accounting portal and save it once first.');return false}
+ const {data:cur,error:e1}=await sb.from('recs').select('data').eq('id',SET.id).single();if(e1){toast(msg(e1));return false}
+ const d=Object.assign({},cur.data,{dvDrivers:L,u:Date.now()});const {error}=await sb.from('recs').update({data:d}).eq('id',SET.id);
+ if(error){toast(/row-level security/i.test(error.message)?'Only an Accountant or admin can change drivers':'Could not save: '+msg(error));return false}await load();return true}
+function newDo(){const custs=CUST.map(c=>c.name).filter(Boolean).sort();const dr=drivers();
+ dlg('New temporary DO',`<p class="small mute">It appears in the accounting portal under Temporary Orders (DO). Prices can be added there when you make the invoice.</p>
+  <div class="row"><label>Date<input type="date" name="date" value="${today()}"></label><label>DO no. (blank = auto)<input name="no"></label></div>
+  <label>Customer<input name="cust" list="dlc" autocomplete="off"><datalist id="dlc">${custs.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+  <label>Deliver to (address)<textarea name="addr"></textarea></label><label>Contact person & phone<input name="contact"></label>
+  <h3>Items</h3><div id="its"></div><button class="btn s" id="iadd" style="margin-top:6px">+ Add item</button>
+  <h3>Delivery</h3><div class="row"><label>Delivery date<input type="date" name="dsched"></label><label>Time<input name="dtime" placeholder="e.g. 9am–12pm"></label></div>
+  <div class="row"><label>Driver<select name="ddriver"><option value="">—</option>${dr.map(d=>`<option>${esc(d.name)}</option>`).join('')}</select></label><label>Lorry / vehicle no.<input name="dveh"></label></div>
+  <label>Notes<textarea name="note"></textarea></label><div class="err" id="nerr"></div>`,
+  '<button class="btn" value="x">Cancel</button><button class="btn p" id="nok">Create DO</button>');
+ const f=$('#dlgf');const addRow=()=>{const d=document.createElement('div');d.className='irow';d.innerHTML='<input placeholder="Item / description" class="idesc"><input placeholder="Qty" inputmode="decimal" class="iqty"><input placeholder="Unit" class="iunit"><button class="btn s r" title="Remove">×</button>';d.querySelector('button').onclick=e=>{e.preventDefault();d.remove()};$('#its').appendChild(d)};addRow();
+ $('#iadd').onclick=e=>{e.preventDefault();addRow()};
+ f.elements.cust.onchange=()=>{const c=CUST.find(x=>x.name===f.elements.cust.value);if(c){if(!f.elements.addr.value)f.elements.addr.value=c.addr||'';if(!f.elements.contact.value)f.elements.contact.value=c.phone||''}};
+ $('#nok').onclick=async e=>{e.preventDefault();const v=k=>f.elements[k].value.trim();const er=t=>$('#nerr').textContent=t;
+  const items=[...document.querySelectorAll('#its .irow')].map(r=>({desc:r.querySelector('.idesc').value.trim(),qty:Number(r.querySelector('.iqty').value)||0,unit:r.querySelector('.iunit').value.trim()})).filter(i=>i.desc);
+  if(!v('cust'))return er('Key in the customer.');if(!items.length)return er('Add at least one item.');
+  const no=v('no')||GLCalc.nextDocNo(DOS.map(r=>r.no),'DO',v('date')||today());if(DOS.some(r=>r.no===no))return er('That DO number is already used.');
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);const st=v('dsched')?'Scheduled':'To schedule';const at=nowTxt();
+  const d={co:CO,t:'tdo',no,date:v('date')||today(),cust:v('cust'),addr:v('addr'),contact:v('contact'),status:'Open',items,note:v('note'),
+   dsched:v('dsched'),dtime:v('dtime'),ddriver:v('ddriver'),dveh:v('dveh'),dstat:st,dlog:[{at,by:ME.email,msg:'DO created in the delivery portal'}],dhist:[{at,st}],u:Date.now()};
+  $('#nok').disabled=true;const {error}=await sb.from('recs').insert({id,co:CO,t:'tdo',data:d});
+  if(error){$('#nok').disabled=false;return er(error.code==='23505'?'That DO number is already used.':/row-level security/i.test(error.message)?'Your log-in cannot add DOs for this company.':msg(error))}
+  $('#dlg').close();toast(no+' created');TAB=v('dsched')===today()?'today':v('dsched')?'up':'sched';await load()}}
+function loginForm(){$('#who').textContent='Office log-in';
+ $('#main').innerHTML=`<form class="card" id="lf" style="max-width:420px;margin:24px auto"><h2>Sign in</h2><p class="small mute">Use the same email and password as the accounting portal. Drivers don’t sign in — they use the link the office sends them.</p>
+  <label>Email<input name="em" type="email" autocomplete="username" required></label><label>Password<input name="pw" type="password" autocomplete="current-password" required></label>
+  <button class="btn p w" id="lgo">Sign in</button><div class="err" id="lerr"></div></form>`;
+ $('#lf').onsubmit=async e=>{e.preventDefault();const f=e.target;$('#lgo').disabled=true;const {error}=await sb.auth.signInWithPassword({email:f.em.value.trim(),password:f.pw.value});$('#lgo').disabled=false;if(error){$('#lerr').textContent=msg(error);return}await office()}}
+async function signOut(){await sb.auth.signOut();ME=null;$('#hbtn').innerHTML='';loginForm()}
+
+/* ============ clicks ============ */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+ if(a==='tab')return;
+ if(DK){const x=(DV.trips||[]).find(t=>t.id===id);if(!x)return;
+  if(a==='go'){b.disabled=true;await dUpd(id,'Out for delivery')}
+  else if(a==='done'){dlg('Delivered',`<p><b>${esc(x.no||'')}</b> · ${esc(x.cust||'')}</p><label>Received by (name)<input id="rv" autocomplete="off"></label><label>Note (optional)<input id="rn"></label><div class="err" id="re"></div>`,'<button class="btn" value="x">Cancel</button><button class="btn g" id="rok">Mark delivered</button>');
+   $('#rok').onclick=async ev=>{ev.preventDefault();const rv=$('#rv').value.trim();if(!rv){$('#re').textContent='Key in who received the goods.';return}$('#rok').disabled=true;if(await dUpd(id,'Delivered',rv,$('#rn').value))$('#dlg').close();else $('#rok').disabled=false}}
+  else if(a==='fail'){dlg('Can’t deliver',`<p><b>${esc(x.no||'')}</b> · ${esc(x.cust||'')}</p><label>Why? (the office will reschedule)<input id="fr" placeholder="e.g. site closed, nobody to receive"></label><div class="err" id="fe"></div>`,'<button class="btn" value="x">Cancel</button><button class="btn r" id="fok">Send to office</button>');
+   $('#fok').onclick=async ev=>{ev.preventDefault();const r=$('#fr').value.trim();if(!r){$('#fe').textContent='Say why it could not be delivered.';return}$('#fok').disabled=true;if(await dUpd(id,'Failed — reschedule','',r))$('#dlg').close();else $('#fok').disabled=false}}
+  return}
+ const r=byId(id);if(!r)return;if(a==='upd')updBox(r);else if(a==='trk')trkBox(r);else if(a==='hist')histBox(r)});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){TAB=t.dataset.tab;render()}});
+
+/* ============ start ============ */
+(async()=>{try{
+ if(PREVIEW){const p=document.createElement('div');p.textContent='PREVIEW — not live yet';p.style.cssText='background:#7C3AED;color:#fff;text-align:center;font-weight:700;padding:4px;font-size:13px';document.body.prepend(p)}
+ if(hash.get('t'))return await track(hash.get('t'));
+ if(hash.get('k')){history.replaceState(null,'',location.pathname+location.hash);return await driver(hash.get('k'))}
+ await office()}catch(e){$('#main').innerHTML=`<div class="card err">${esc(msg(e))}</div>`}})();
+</script>
+</body></html>
