@@ -16,6 +16,9 @@
   const CLASSES = [['022', 'Others'], ['008', 'e-Commerce — e-Invoice to buyer / purchaser'], ['004', 'Consolidated e-Invoice'],
     ['003', 'Breakdown of goods / services'], ['010', 'Private retirement scheme'], ['011', 'Fees / commissions'],
     ['027', 'Reimbursement'], ['030', 'Repair and maintenance'], ['036', 'Self-billed — others']];
+  // Countries for addresses (ISO 3166-1 alpha-3). A customer with no country is in Malaysia.
+  const COUNTRIES = [['MYS', 'Malaysia'], ['SGP', 'Singapore'], ['BRN', 'Brunei'], ['IDN', 'Indonesia'], ['THA', 'Thailand'], ['PHL', 'Philippines'], ['VNM', 'Vietnam'], ['MMR', 'Myanmar'], ['KHM', 'Cambodia'], ['CHN', 'China'], ['HKG', 'Hong Kong'], ['TWN', 'Taiwan'], ['JPN', 'Japan'], ['KOR', 'South Korea'], ['IND', 'India'], ['BGD', 'Bangladesh'], ['PAK', 'Pakistan'], ['LKA', 'Sri Lanka'], ['AUS', 'Australia'], ['NZL', 'New Zealand'], ['ARE', 'United Arab Emirates'], ['SAU', 'Saudi Arabia'], ['QAT', 'Qatar'], ['KWT', 'Kuwait'], ['OMN', 'Oman'], ['BHR', 'Bahrain'], ['TUR', 'Turkey'], ['EGY', 'Egypt'], ['ZAF', 'South Africa'], ['NGA', 'Nigeria'], ['GBR', 'United Kingdom'], ['IRL', 'Ireland'], ['DEU', 'Germany'], ['FRA', 'France'], ['NLD', 'Netherlands'], ['ITA', 'Italy'], ['ESP', 'Spain'], ['CHE', 'Switzerland'], ['RUS', 'Russia'], ['USA', 'United States'], ['CAN', 'Canada'], ['MEX', 'Mexico'], ['BRA', 'Brazil']];
+  const countryCode = c => { const x = COUNTRIES.find(([k, n]) => k === c || n.toLowerCase() === String(c || '').toLowerCase()); return x ? x[0] : 'MYS'; };
   // Buyer with no TIN (a member of the public): LHDN's general public TIN.
   const GENERAL_TIN = 'EI00000000010';
 
@@ -34,7 +37,7 @@
     return [{
       CityName: T(x.city || ''), PostalZone: T(x.postcode || ''), CountrySubentityCode: T(stateCode(x.state) || '17'),
       AddressLine: (lines.length ? lines : ['NA']).map(l => ({ Line: T(l) })),
-      Country: [{ IdentificationCode: [{ _: 'MYS', listID: 'ISO3166-1', listAgencyID: '6' }] }]
+      Country: [{ IdentificationCode: [{ _: countryCode(x.country), listID: 'ISO3166-1', listAgencyID: '6' }] }]
     }];
   }
 
@@ -71,7 +74,7 @@
     const sellerIds = [{ ID: [{ _: st.tin || '', schemeID: 'TIN' }] }, { ID: [{ _: st.reg || '', schemeID: 'BRN' }] },
       { ID: [{ _: st.sstno || 'NA', schemeID: 'SST' }] }, { ID: [{ _: 'NA', schemeID: 'TTX' }] }];
     const buyerIds = [{ ID: [{ _: buyerTin, schemeID: 'TIN' }] }, { ID: [{ _: idNo, schemeID: idType }] },
-      { ID: [{ _: cu.sstno || 'NA', schemeID: 'SST' }] }, { ID: [{ _: 'NA', schemeID: 'TTX' }] }];
+      { ID: [{ _: cu.sstno || 'NA', schemeID: 'SST' }] }, { ID: [{ _: cu.ttx || 'NA', schemeID: 'TTX' }] }];
 
     const inv = {
       ID: T(r.no), IssueDate: T(r.date), IssueTime: T('00:00:00Z'),
@@ -103,6 +106,6 @@
 
   const qrUrl = (uuid, longId) => 'https://myinvois.hasil.gov.my/' + encodeURIComponent(uuid) + '/share/' + encodeURIComponent(longId);
 
-  const api = { STATES, CLASSES, GENERAL_TIN, stateCode, taxType, phone, build, qrUrl };
+  const api = { STATES, COUNTRIES, countryCode, CLASSES, GENERAL_TIN, stateCode, taxType, phone, build, qrUrl };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EINV = api;
 })(typeof self !== 'undefined' ? self : this);

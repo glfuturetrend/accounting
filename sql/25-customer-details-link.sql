@@ -4,7 +4,8 @@
 -- Each company can get one private link (newcust.html#k=<key>). The key is a long random
 -- value kept on the company's settings record (data.ncKey). With it the page can only:
 --   * read the company name, and
---   * send in one customer's details (name, BRN / IC, TIN, SST no., email, phone, address),
+--   * send in one customer's details (name, trade name, BRN / IC, TIN, MSIC, SST / tourism tax /
+--     previous GST no., email, phone, address, country),
 --     saved as a record of type 'ncreq'.
 -- It cannot read anything back: no customer list, invoices or other company data.
 -- An admin or Accountant creates, shares and resets the link on the Customers page and adds
@@ -30,8 +31,9 @@ end $$;
 create or replace function public.gl_newcust_submit(k text, d jsonb) returns text
   language plpgsql volatile security definer set search_path = public as $$
 declare c text; nid text; v jsonb := '{}'::jsonb; f text; val text;
-  lim constant jsonb := '{"kind":12,"name":150,"idtype":10,"idno":40,"person":120,"tin":20,"sstno":40,"email":120,
-                          "phone":30,"addr":400,"postcode":10,"city":60,"state":60}';
+  lim constant jsonb := '{"kind":12,"res":10,"name":150,"trade":150,"idtype":10,"idno":40,"person":120,"tin":20,
+                          "msic":5,"msicDesc":200,"sstno":40,"ttx":40,"gst":40,"email":120,"phone":30,"addr":400,
+                          "postcode":12,"city":60,"country":60,"state":60}';
 begin
   c := gl_newcust_co(k);
   if c is null then raise exception 'This link is not valid any more. Please ask the supplier for a new one.'; end if;
@@ -41,6 +43,9 @@ begin
     v := v || jsonb_build_object(f, left(val, (lim ->> f)::int));
   end loop;
   if (v ->> 'kind') not in ('Company', 'Individual') then raise exception 'Choose company or individual.'; end if;
+  if (v ->> 'res') not in ('Local', 'Foreign') then raise exception 'Choose Malaysian or foreign.'; end if;
+  if (v ->> 'res') = 'Foreign' and (v ->> 'tin') = '' then v := v || '{"tin":"EI00000000020"}'::jsonb; end if;
+  if (v ->> 'kind') = 'Company' and (v ->> 'msic') !~ '^[0-9]{5}$' then raise exception 'MSIC code must be 5 digits (00000 if not applicable).'; end if;
   if (v ->> 'idtype') not in ('BRN', 'NRIC', 'PASSPORT', 'ARMY') then raise exception 'Choose the ID type.'; end if;
   if length(v ->> 'name') < 2 then raise exception 'Please fill in the name.'; end if;
   if length(v ->> 'idno') < 5 then raise exception 'Please fill in the registration / IC number.'; end if;

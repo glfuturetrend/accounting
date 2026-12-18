@@ -40,3 +40,10 @@ test('tax type and state codes', () => {
   assert.equal(E.stateCode('Pulau Pinang'), '07');
   assert.equal(E.stateCode('14'), '14');
 });
+
+test('buyer country and tourism tax no. come from the customer', () => {
+  const E = require('../einvoice.js');
+  assert.equal(E.countryCode('Singapore'), 'SGP');
+  assert.equal(E.countryCode(''), 'MYS');
+  assert.equal(E.countryCode('SGP'), 'SGP');
+});
