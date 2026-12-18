@@ -76,3 +76,24 @@ test('self-billed e-Invoice: type 11, the supplier is the seller and the company
   const y = E.build(r, st, { name: 'Ali Agent', addr: 'x', city: 'KL', state: 'Selangor' }, 'ACME', null, { kind: 'self', cls: '037' });
   assert.ok(y.errors.some(e => /TIN/.test(e)));
 });
+
+test('foreign-currency invoice: USD amounts, rate, tax also in MYR', () => {
+  const E = require('../einvoice.js');
+  const st = { tin: 'C1', reg: '2020', msic: '46634', addr: '1 Jalan A', city: 'KL', state: 'Selangor', phone: '0123456789', sstno: 'W10-1', einvCls: '022' };
+  const r = { no: 'INV-9', date: '2026-12-01', cust: 'US Co', tax: 8, fc: 'USD', fr: 4.4, items: [{ desc: 'Panels', qty: 2, fp: 100, price: 440 }] };
+  const out = E.build(r, st, { name: 'US Co', tin: 'EI00000000020', idno: 'NA', idtype: 'BRN', addr: '1 Main St', city: 'Austin', country: 'USA' }, 'ME SDN BHD');
+  const inv = out.doc.Invoice[0];
+  assert.equal(inv.DocumentCurrencyCode[0]._, 'USD');
+  assert.equal(inv.TaxCurrencyCode[0]._, 'MYR');
+  assert.equal(inv.TaxExchangeRate[0].CalculationRate[0]._, 4.4);
+  assert.equal(inv.LegalMonetaryTotal[0].PayableAmount[0]._, 216);
+  assert.equal(inv.LegalMonetaryTotal[0].PayableAmount[0].currencyID, 'USD');
+  assert.equal(inv.InvoiceLine[0].Price[0].PriceAmount[0]._, 100);
+  assert.equal(inv.TaxTotal.length, 2);
+  assert.equal(inv.TaxTotal[1].TaxAmount[0]._, 70.4);
+  assert.equal(inv.TaxTotal[1].TaxAmount[0].currencyID, 'MYR');
+  // a ringgit invoice afterwards is unaffected
+  const r2 = E.build({ no: 'INV-10', date: '2026-12-01', cust: 'X', tax: 0, items: [{ desc: 'a', qty: 1, price: 50 }] }, st, {}, 'ME');
+  assert.equal(r2.doc.Invoice[0].DocumentCurrencyCode[0]._, 'MYR');
+  assert.equal(r2.doc.Invoice[0].TaxTotal.length, 1);
+});

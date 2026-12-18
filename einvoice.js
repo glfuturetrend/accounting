@@ -37,7 +37,8 @@
   // SST types per line (sst.js), when loaded; without it every line uses the invoice's one rate, as before.
   const S = root.SST || (typeof module === 'object' && module.exports && typeof require === 'function' ? require('./sst.js') : null);
   const T = v => [{ _: String(v ?? '') }];
-  const A = v => [{ _: r2(v), currencyID: 'MYR' }];
+  let CUR = 'MYR';
+  const A = (v, cur) => [{ _: r2(v), currencyID: cur || CUR }];
 
   function address(x) {
     const lines = String(x.addr || '').split(/\n|,(?=\s)/).map(s => s.trim()).filter(Boolean).slice(0, 3);
@@ -54,6 +55,10 @@
    *         · 'self' — self-billed e-Invoice: cu is the seller (supplier record), the company is the buyer, o.cls its class. */
   function build(r, st, cu, coName, c, o) {
     st = st || {}; cu = cu || {}; o = o || {}; const errors = [], warnings = [];
+    // Foreign-currency document: amounts in its currency (prices typed in it), tax also given in RM at its rate.
+    const fxRate = num(r.fr), fc = r.fc && r.fc !== 'MYR' && fxRate > 0 ? String(r.fc) : '';
+    CUR = fc || 'MYR';
+    if (r.fc && r.fc !== 'MYR' && !(fxRate > 0)) errors.push('This invoice is in ' + r.fc + ' — fill in the exchange rate (RM for 1 ' + r.fc + ').');
     const kind = o.kind === 'cons' || o.kind === 'self' ? o.kind : 'sale';
     const rate = num(r.tax), tt = taxType(rate), cls = kind === 'cons' ? '004' : kind === 'self' ? (o.cls || '036') : (st.einvCls || '022');
     if (kind === 'self' && !SELF_CLASSES.some(x => x[0] === cls)) errors.push('Choose what the self-billed e-Invoice is for.');
@@ -80,11 +85,11 @@
     if (kind === 'sale' && (!cu.addr || !cu.city || !stateCode(cu.state))) warnings.push(`Customer “${r.cust || ''}” address, city or state is missing — LHDN needs them for a business customer.`);
 
     const lines = items.map((i, n) => {
-      const qty = num(i.qty) || 1, price = num(i.price), amt = r2(qty * price), t = lineOf(i), tax = r2(amt * t.rate / 100);
+      const qty = num(i.qty) || 1, price = fc && i.fp != null ? num(i.fp) : fc ? num(i.price) / fxRate : num(i.price), amt = r2(qty * price), t = lineOf(i), tax = r2(amt * t.rate / 100);
       return { n: n + 1, desc: i.desc || 'Item', qty, unit: i.unit, price, amt, tax, rate: t.rate, type: t.type, kind: t.kind, why: t.kind === 'exempt' ? 'Service tax exemption (' + t.exRate + '%)' + (cu.sstno ? ' - buyer SST no. ' + cu.sstno : '') : '' };
     });
     const sub = r2(lines.reduce((t, l) => t + l.amt, 0)), tax = r2(lines.reduce((t, l) => t + l.tax, 0)), tot = r2(sub + tax);
-    if (c && Math.abs(r2(c.tot) - tot) > 0.01) warnings.push(`Line-by-line rounding gives a total of RM ${tot.toFixed(2)}, against RM ${r2(c.tot).toFixed(2)} on the invoice.`);
+    if (c && !fc && Math.abs(r2(c.tot) - tot) > 0.01) warnings.push(`Line-by-line rounding gives a total of RM ${tot.toFixed(2)}, against RM ${r2(c.tot).toFixed(2)} on the invoice.`);
 
     const taxCat = (type, why) => [Object.assign({ ID: T(type) }, why ? { TaxExemptionReason: T(why) } : {}, { TaxScheme: [{ ID: [{ _: 'OTH', schemeID: 'UN/ECE 5153', schemeAgencyID: '6' }] }] })];
     // One tax subtotal per SST type and rate.
@@ -108,10 +113,11 @@
     const inv = {
       ID: T(r.no), IssueDate: T(r.date), IssueTime: T('00:00:00Z'),
       InvoiceTypeCode: [{ _: kind === 'self' ? '11' : '01', listVersionID: '1.0' }],
-      DocumentCurrencyCode: T('MYR'), TaxCurrencyCode: T('MYR'),
+      DocumentCurrencyCode: T(CUR), TaxCurrencyCode: T('MYR'),
       AccountingSupplierParty: [{ Party: [supplier] }],
       AccountingCustomerParty: [{ Party: [buyer] }],
-      TaxTotal: [{ TaxAmount: A(tax), TaxSubtotal: (subs.length ? subs : [{ type: tt, rate, why: '', base: sub, tax }]).map(g => ({ TaxableAmount: A(g.base), TaxAmount: A(g.tax), Percent: [{ _: g.rate }], TaxCategory: taxCat(g.type, g.why) })) }],
+      TaxTotal: [{ TaxAmount: A(tax), TaxSubtotal: (subs.length ? subs : [{ type: tt, rate, why: '', base: sub, tax }]).map(g => ({ TaxableAmount: A(g.base), TaxAmount: A(g.tax), Percent: [{ _: g.rate }], TaxCategory: taxCat(g.type, g.why) })) }]
+        .concat(fc ? [{ TaxAmount: A(tax * fxRate, 'MYR'), TaxSubtotal: (subs.length ? subs : [{ type: tt, rate, why: '', base: sub, tax }]).map(g => ({ TaxableAmount: A(g.base * fxRate, 'MYR'), TaxAmount: A(g.tax * fxRate, 'MYR'), Percent: [{ _: g.rate }], TaxCategory: taxCat(g.type, g.why) })) }] : []),
       LegalMonetaryTotal: [{ LineExtensionAmount: A(sub), TaxExclusiveAmount: A(sub), TaxInclusiveAmount: A(tot), PayableAmount: A(tot) }],
       InvoiceLine: lines.map(l => ({
         ID: T(l.n), InvoicedQuantity: [{ _: l.qty, unitCode: 'C62' }], LineExtensionAmount: A(l.amt),
@@ -120,9 +126,11 @@
         Price: [{ PriceAmount: A(l.price) }], ItemPriceExtension: [{ Amount: A(l.amt) }]
       }))
     };
+    if (fc) inv.TaxExchangeRate = [{ SourceCurrencyCode: T(fc), TargetCurrencyCode: T('MYR'), CalculationRate: [{ _: fxRate }] }];
     if (r.note) inv.Note = T(String(r.note).slice(0, 300));
     const doc = { _D: 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2', _A: 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2',
       _B: 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2', Invoice: [inv] };
+    CUR = 'MYR';
     return { doc, errors, warnings, totals: { sub, tax, tot } };
   }
 

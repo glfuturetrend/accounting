@@ -113,10 +113,8 @@ function fxVals(v){if(!F||!FXDOCS.includes(F.t))return;const rt=num(v.fr);
  else{if(!v.fc){v.fc='';v.fr=''}v.items=(v.items||[]).map(i=>{const o=Object.assign({},i);delete o.fp;return o})}}
 // Bank Negara Malaysia 12 noon middle rate for a date (the last trading day on or before it). RM for 1 unit.
 const FXRATES={};
-async function bnmRate(cur,date){const key=cur+'|'+date;if(FXRATES[key])return FXRATES[key];
- const get=async d=>{const r=await fetch(`https://api.bnm.gov.my/public/exchange-rate/${cur}/date/${d}?session=1200&quote=rm`,{headers:{Accept:'application/vnd.BNM.API.v1+json'}});if(!r.ok)return null;const j=await r.json(),x=j&&j.data;const rt=x&&x.rate;if(!rt||!num(rt.middle_rate))return null;return {rate:+(num(rt.middle_rate)/(num(x.unit)||1)).toFixed(6),date:rt.date||d,src:'Bank Negara Malaysia, 12 noon middle rate'}};
- let out=null;try{for(let i=0;i<8&&!out;i++)out=await get(addD(date,-i))}catch(e){out=null}
- if(!out){try{const {data,error}=await sb.functions.invoke('fxrate',{body:{cur,date}});if(!error&&data&&num(data.rate))out={rate:num(data.rate),date:data.date||date,src:'Bank Negara Malaysia, 12 noon middle rate'}}catch(e){}}
+async function bnmRate(cur,date){const key=cur+'|'+date;if(FXRATES[key])return FXRATES[key];let out=null;
+ try{const {data,error}=await sb.functions.invoke('fxrate',{body:{cur,date}});if(!error&&data&&num(data.rate))out={rate:num(data.rate),date:data.date||date,src:'Bank Negara Malaysia, 12 noon middle rate'}}catch(e){}
  if(out)FXRATES[key]=out;return out}
 let FXT=0;
 function fxHook(init,changed){if(!F||!FXDOCS.includes(F.t))return;const f=$('#mf');if(!f||!f.elements.fc||!f.elements.fc.closest)return;
