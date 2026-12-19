@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Clock in</title>
+<link rel="icon" href="gl-icon.png?v=2">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#0f1115);--card:light-dark(#fff,#181b21);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#d4d6da,#2d3036);--acc:#7C3AED;--acc2:#db2777;--good:light-dark(#0b7a3b,#4fd08a);--bad:light-dark(#c0261b,#ff7d70)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer}
+header{background:linear-gradient(110deg,#1b1030,#2a0f2a 60%,#111214);color:#fff;padding:18px}
+header .in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px}header img{height:34px}
+header h1{font-size:19px;margin:0;line-height:1.2}header p{margin:0;color:#c9c2da;font-size:14px}
+main{max-width:520px;margin:0 auto;padding:16px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px}
+.clock{font-size:52px;font-weight:800;letter-spacing:.02em;text-align:center;margin:4px 0 0}
+.date{text-align:center;color:var(--mute);margin:0 0 12px}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.st div{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.st small{display:block;color:var(--mute);font-size:12px}.st b{font-size:22px}
+.big{width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:800;color:#fff;background:linear-gradient(110deg,var(--acc),var(--acc2));box-shadow:0 8px 24px rgba(124,58,237,.35)}
+.big.out{background:linear-gradient(110deg,#0f766e,#0ea5e9)}.big:disabled{opacity:.5;box-shadow:none}
+.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:3/4;margin-top:12px}
+.cam video,.cam img{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)}.cam img{transform:none}
+.row{display:flex;gap:10px;margin-top:12px}.row button{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-weight:700}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}.err{color:var(--bad);font-weight:600}.ok{color:var(--good);font-weight:700}
+.loc{font-size:14px;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;max-width:90vw}
+</style></head><body>
+<header><div class="in"><img src="gl-icon.png?v=2" alt=""><div><h1 id="who">Clock in</h1><p id="co"></p></div></div></header>
+<main>
+ <div class="card" id="bad" hidden><b class="err" id="badt"></b></div>
+ <div id="app" hidden>
+  <div class="card">
+   <p class="clock" id="now">--:--</p><p class="date" id="today"></p>
+   <div class="st"><div><small>Clocked in</small><b id="tin">—</b></div><div><small>Clocked out</small><b id="tout">—</b></div></div>
+   <button class="big" id="go">Clock in</button>
+   <p class="note" id="rule"></p>
+  </div>
+  <div class="card" id="step" hidden>
+   <b id="steph">Take a selfie</b>
+   <div class="cam"><video id="v" autoplay playsinline muted></video><img id="shot" hidden alt="Your photo"></div>
+   <div class="row" id="r1"><button class="btn" id="cancel">Cancel</button><button class="big" id="snap" style="flex:2">📸 Take photo</button></div>
+   <div class="row" id="r2" hidden><button class="btn" id="retake">Retake</button><button class="big" id="send" style="flex:2">Confirm</button></div>
+   <p class="loc" id="loc">📍 Getting your location…</p>
+   <p class="note">Your photo and location are sent to your employer only, together with the time.</p>
+  </div>
+ </div>
+</main>
+<div id="toast" hidden></div>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+(()=>{'use strict';
+const C=window.GL_CONFIG||window.CONFIG||{};const $=s=>document.querySelector(s);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,4500)};
+const msg=e=>String((e&&(e.message||e.error_description))||e||'').replace(/^.*?ERROR:\s*/,'')||'Something went wrong. Please try again.';
+const fmD=d=>{const [y,m,dd]=String(d).split('-');return +dd+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+' '+y};
+const key=(new URLSearchParams(location.hash.slice(1))).get('k')||'';
+const bad=t=>{$('#badt').textContent=t;$('#bad').hidden=false;$('#app').hidden=true};
+if(!C.supabaseUrl||!window.supabase)return bad('The page could not load. Please refresh.');
+if(key.length<32)return bad('Please open the full link your employer sent you.');
+const sb=supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}});
+let D=null,kind='in',stream=null,blob=null,pos=null;
+setInterval(()=>{const n=new Date();$('#now').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kuala_Lumpur'})},1000);
+async function load(){const {data,error}=await sb.rpc('gl_staff_clock',{k:key});if(error||!data)return bad(error?msg(error):'This link is not valid any more.');
+ D=data;$('#who').textContent=D.staff;$('#co').textContent=D.company;$('#today').textContent=fmD(D.today);$('#app').hidden=false;
+ $('#tin').textContent=D.in||'—';$('#tout').textContent=D.out||'—';kind=D.in?'out':'in';const done=D.in&&D.out;
+ $('#go').textContent=done?'Done for today ✓':kind==='in'?'Clock in':'Clock out';$('#go').className='big'+(kind==='out'?' out':'');$('#go').disabled=!!done;
+ $('#rule').textContent=D.mode==='site'?'You can clock in only at: '+(D.sites||[]).map(s=>s.name).join(', ')+'.':'You can clock in from anywhere. A selfie and your location are needed.'}
+function locate(){$('#loc').textContent='📍 Getting your location…';pos=null;
+ if(!navigator.geolocation){$('#loc').innerHTML='<span class="err">This phone cannot share its location.</span>';return}
+ navigator.geolocation.getCurrentPosition(p=>{pos=p.coords;$('#loc').innerHTML=`📍 Location found <span class="ok">✓</span> <span class="note">(within about ${Math.round(pos.accuracy)} m)</span>`},
+  e=>{$('#loc').innerHTML='<span class="err">Location is needed. Allow location for this page in your browser settings, then try again.</span>'},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
+async function startCam(){blob=null;$('#shot').hidden=true;$('#v').hidden=false;$('#r1').hidden=false;$('#r2').hidden=true;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:960}},audio:false});$('#v').srcObject=stream}
+ catch(e){toast('The camera is needed. Allow the camera for this page, then try again.');}}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+$('#go').onclick=()=>{$('#step').hidden=false;$('#steph').textContent=kind==='in'?'Clock in — take a selfie':'Clock out — take a selfie';startCam();locate();$('#step').scrollIntoView({behavior:'smooth'})};
+$('#cancel').onclick=()=>{stopCam();$('#step').hidden=true};
+$('#snap').onclick=()=>{const v=$('#v');if(!v.videoWidth)return toast('Wait for the camera to start.');const w=480,h=Math.round(w*v.videoHeight/v.videoWidth),c=document.createElement('canvas');c.width=w;c.height=h;
+ const x=c.getContext('2d');x.translate(w,0);x.scale(-1,1);x.drawImage(v,0,0,w,h);c.toBlob(b=>{blob=b;$('#shot').src=URL.createObjectURL(b);$('#shot').hidden=false;$('#v').hidden=true;$('#r1').hidden=true;$('#r2').hidden=false;stopCam()},'image/jpeg',.78)};
+$('#retake').onclick=startCam;
+$('#send').onclick=async()=>{if(!blob)return toast('Take the photo first.');if(!pos)return toast('Waiting for your location — allow location and wait a moment.');
+ const b=$('#send');b.disabled=true;b.textContent='Sending…';
+ try{const rnd=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(36).padStart(2,'0')).join('').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20);
+  const path=`${D.company}/clk-${D.sid}/${D.today}-${kind}-${rnd}.jpg`;
+  const up=await sb.storage.from('receipts').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(up.error)throw up.error;
+  const {data,error}=await sb.rpc('gl_staff_clock_punch',{k:key,kind,lat:pos.latitude,lng:pos.longitude,acc:pos.accuracy,photo:path});if(error)throw error;
+  $('#step').hidden=true;toast(`${kind==='in'?'Clocked in':'Clocked out'} at ${data.time}${data.site?' · '+data.site:''} ✓`);await load()}
+ catch(e){toast(msg(e))}finally{b.disabled=false;b.textContent='Confirm'}};
+load();
+})();
+</script></body></html>
