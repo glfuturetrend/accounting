@@ -2263,8 +2263,8 @@ function bankMatch(x){const amt=Math.abs(x.a),ds=x.desc.toUpperCase(),eq=v=>Math
  return {k:'exp',txt:'Not in the books yet'}}
 V.bank=()=>{const can=canKey()&&!isClerk();
  if(!BANK.rows.length)return head('Bank Statement Match','',false)+`<div class="card" style="max-width:720px"><p style="margin-top:0"><b>Upload your bank statement</b> and see in seconds which lines are already in your books — and record the rest in one tap.</p>
- <ol class="mute" style="margin:0 0 12px;padding-left:20px"><li>In your bank's internet banking (Maybank2u, CIMB Clicks, Public Bank, RHB, Hong Leong…), download the account statement as <b>CSV</b> (or Excel, then <i>Save As → CSV</i>).</li><li>Upload it here. Nothing is saved until you press a button.</li></ol>
- <label class="btn p" style="display:inline-flex;align-items:center">⬆ Upload bank statement (.csv)<input type="file" id="bankfile" accept=".csv,text/csv,.txt" hidden></label></div>`;
+ <ol class="mute" style="margin:0 0 12px;padding-left:20px"><li>In your bank's internet banking (Maybank2u, CIMB Clicks, Public Bank, RHB, Hong Leong…), download the account statement — the <b>PDF</b> as it comes from the bank is fine, or <b>CSV</b> (Excel: <i>Save As → CSV</i>).</li><li>Upload it here. Nothing is saved until you press a button.</li></ol>
+ <label class="btn p" style="display:inline-flex;align-items:center">⬆ Upload bank statement (PDF or CSV)<input type="file" id="bankfile" accept=".pdf,application/pdf,.csv,text/csv,.txt" hidden></label></div>`;
  const m=BANK.map,opt=(k,allowNone)=>`<select data-bkmap="${k}">${allowNone?`<option value="-1"${m[k]<0?' selected':''}>— none —</option>`:''}${BANK.cols.map((c,i)=>`<option value="${i}"${m[k]===i?' selected':''}>${esc(c||'Column '+(i+1))}</option>`).join('')}</select>`;
  const X=bankLines().filter(x=>!from||x.d>=from).filter(x=>!to||x.d<=to).map(x=>Object.assign(x,{mt:bankMatch(x)}));
  const n={done:X.filter(x=>x.mt.k==='done').length,todo:X.filter(x=>x.mt.k!=='done').length,inn:sum(X.filter(x=>x.a>0),x=>x.a),out:sum(X.filter(x=>x.a<0),x=>-x.a)};
@@ -2278,6 +2278,9 @@ V.bank=()=>{const can=canKey()&&!isClerk();
 document.addEventListener('change',async e=>{const x=e.target;
  if(x.id==='bankfile'&&x.files&&x.files[0]){const f=x.files[0];if(f.size>8e6)return toast('That file is too big (max 8 MB)');
   if(/\.xlsx?$/i.test(f.name))return toast('Please save the statement as CSV first (Excel: File → Save As → CSV)');
+  if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){toast('Reading the PDF statement…');let r;try{r=await bankPdf(f)}catch(err){return toast(err&&err.message==='pw'?'This PDF has a password — open it, print / save it as a new PDF without a password, and upload that':'Could not read this PDF. Download the CSV from your bank instead.')}
+   if(!r.rows.length)return toast('No transactions found in this PDF — it may be a scanned picture. Download the CSV from your bank instead.');
+   BANK={name:f.name,cols:['Date','Description','Amount (RM)','Balance (RM)'],rows:r.rows,map:{date:0,desc:1,dr:-1,cr:-1,amt:2},pdf:r};render();return toast(`${r.rows.length} transactions read from the PDF`+(r.check?` · ${r.check}`:''))}
   const all=bankParseCSV(await f.text());if(all.length<2)return toast('No rows found in that file');
   let hi=all.findIndex(r=>r.some(c=>/date|tarikh/i.test(c))&&r.length>=3);if(hi<0)hi=0;
   BANK={name:f.name,cols:all[hi].map(c=>String(c).trim()),rows:all.slice(hi+1),map:null};BANK.map=bankGuess();
@@ -3053,22 +3056,22 @@ Object.assign(HELP,{penal:['What each deadline costs if you miss it.',['Cards ma
  * Each journal balances. The trial balance is checked against the balance sheet (bsCalc). */
 const GLSEC={A:'Asset',L:'Liability',E:'Equity',I:'Income',X:'Expense'};
 // fixed accounts: key → [code, name, section, balance-sheet component]
-const GLFIX={cash:['1000','Cash in hand','A','cash'],ar:['1100','Trade receivables','A','ar'],exPre:['1150','Expenses paid in advance','A','exPre'],
- od:['1160','Other debtors, deposits & prepayments','A','od'],stock:['1200','Stock','A','stock'],fa:['1500','Property, plant & equipment (net)','A','fa'],oa:['1600','Other assets (goodwill, investments)','A','oa'],
- ap:['2000','Trade payables','L','ap'],exAcc:['2050','Expenses owed (invoice received, not paid)','L','exAcc'],oc:['2060','Other creditors & accruals','L','oc'],sst:['2100','SST payable','L','sst'],
- tax:['2110','Tax payable','L','tax'],clPay:['2200','Staff claims payable','L','clPay'],salPay:['2210','Salaries payable','L','salPay'],statPay:['2220','EPF / SOCSO / EIS / PCB payable','L','statPay'],
- loan:['2300','Amount due to directors / lenders','L','loan'],hp:['2310','Hire purchase payable','L','hp'],bl:['2320','Bank loans','L','bl'],
- share:['3000','Share capital','E','share'],res:['3010','Reserves','E','res'],ob:['3100','Capital & balances brought forward','E','ob'],reBf:['3200','Retained profit brought forward','E',''],
- disc:['4090','Sales discounts & rounding','I','rev'],oth:['4500','Other income','I','oth'],gain:['4900','Gain on disposal of fixed assets','I','gain'],
- cogs:['5000','Purchases / cost of goods','X','cogs'],stkchg:['5100','Change in stock value','X','cogs'],capfa:['5090','Purchases & expenses capitalised as fixed assets','X','cogs'],
- trans:['6800','External transport / delivery','X','exp'],sal:['6810','Salaries, allowances, OT & bonus','X','exp'],statR:['6820','Employer EPF, SOCSO & EIS','X','exp'],
- claims:['6830','Staff claims','X','exp'],fx:['4950','Foreign exchange gain / (loss)','I','oth'],dep:['6840','Depreciation of fixed assets','X','exp']};
+const GLFIX={cash:['310-000','Cash in hand','A','cash'],ar:['300-000','Trade receivables','A','ar'],exPre:['305-000','Expenses paid in advance','A','exPre'],
+ od:['306-000','Other debtors, deposits & prepayments','A','od'],stock:['330-000','Stock','A','stock'],fa:['200-000','Property, plant & equipment (net)','A','fa'],oa:['210-000','Other assets (goodwill, investments)','A','oa'],
+ ap:['400-000','Trade payables','L','ap'],exAcc:['405-000','Expenses owed (invoice received, not paid)','L','exAcc'],oc:['406-000','Other creditors & accruals','L','oc'],sst:['410-000','SST payable','L','sst'],
+ tax:['411-000','Tax payable','L','tax'],clPay:['420-000','Staff claims payable','L','clPay'],salPay:['421-000','Salaries payable','L','salPay'],statPay:['422-000','EPF / SOCSO / EIS / PCB payable','L','statPay'],
+ loan:['430-000','Amount due to directors / lenders','L','loan'],hp:['431-000','Hire purchase payable','L','hp'],bl:['432-000','Bank loans','L','bl'],
+ share:['100-000','Share capital','E','share'],res:['110-000','Reserves','E','res'],ob:['120-000','Capital & balances brought forward','E','ob'],reBf:['150-000','Retained profit brought forward','E',''],
+ disc:['510-000','Sales discounts & rounding','I','rev'],oth:['530-000','Other income','I','oth'],gain:['531-000','Gain on disposal of fixed assets','I','gain'],
+ cogs:['610-000','Purchases / cost of goods','X','cogs'],stkchg:['620-000','Change in stock value','X','cogs'],capfa:['690-000','Purchases & expenses capitalised as fixed assets','X','cogs'],
+ trans:['910-000','External transport / delivery','X','exp'],sal:['920-000','Salaries, allowances, OT & bonus','X','exp'],statR:['921-000','Employer EPF, SOCSO & EIS','X','exp'],
+ claims:['922-000','Staff claims','X','exp'],fx:['532-000','Foreign exchange gain / (loss)','I','oth'],dep:['930-000','Depreciation of fixed assets','X','exp']};
 const GLCTRL=new Set(['ar','ap']); // kept in step with invoices and bills — not for manual journals
 function glAccounts(){const C=(sets().coa)||{},out=[],seen=new Set(),add=(k,code,name,sec,bs)=>{if(seen.has(k))return;seen.add(k);const o=C[k]||{};out.push({k,code:o.code||code,name:o.name||name,sec,bs,custom:false})};
  Object.entries(GLFIX).forEach(([k,v])=>add(k,v[0],v[1],v[2],v[3]));
- const B=BKAC();if(B.length)B.forEach((b,i)=>add('bank:'+b.id,String(1010+i),'Bank — '+b.name,'A','bank'));else add('bank:','1010','Bank','A','bank');
- const rc=[...new Set([...L('sale'),...L('cn'),...L('dn')].flatMap(r=>(r.items||[]).map(i=>i.cat||'Other')))].sort();rc.forEach((c,i)=>add('rev:'+c,String(4000+Math.min(i+1,89)).padStart(4,'0'),'Sales — '+c,'I','rev'));
- const ec=[...new Set([...ECAT(),...L('exp').map(e=>e.cat||'Other')])].filter(c=>c!=='SST paid to Customs').sort();ec.forEach((c,i)=>add('exp:'+c,String(6000+Math.min(i+1,799)),c,'X','exp'));
+ const B=BKAC();if(B.length)B.forEach((b,i)=>add('bank:'+b.id,'310-'+String(i+1).padStart(3,'0'),'Bank — '+b.name,'A','bank'));else add('bank:','310-001','Bank','A','bank');
+ const rc=[...new Set([...L('sale'),...L('cn'),...L('dn')].flatMap(r=>(r.items||[]).map(i=>i.cat||'Other')))].sort();rc.forEach((c,i)=>add('rev:'+c,'500-'+String(Math.min(i+1,999)).padStart(3,'0'),'Sales — '+c,'I','rev'));
+ const ec=[...new Set([...ECAT(),...L('exp').map(e=>e.cat||'Other')])].filter(c=>c!=='SST paid to Customs').sort();ec.forEach((c,i)=>add('exp:'+c,'900-'+String(Math.min(i+1,899)).padStart(3,'0'),c,'X','exp'));
  Object.entries(C).filter(([k,o])=>k.startsWith('c:')&&o&&o.name).forEach(([k,o])=>{const sec=GLSEC[o.sec]?o.sec:'X';out.push({k,code:o.code||'',name:o.name,sec,bs:{A:'jA',L:'jL',E:'jE',I:'oth',X:'exp'}[sec],custom:true});seen.add(k)});
  // accounts used by journals but not listed (e.g. a removed bank account)
  L('jv').forEach(j=>(j.lines||[]).forEach(l=>{if(l.a&&!seen.has(l.a)){seen.add(l.a);out.push({k:l.a,code:'',name:l.a,sec:'X',bs:'exp',custom:true})}}));
@@ -3450,6 +3453,43 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  const n=REMQ.shift();if(!n)return render();remLog(n);remindBox(n);
  if(REMQ.length)setTimeout(()=>{const mb=$('#mf .mb');if(mb&&!$('#remnextb')){const x=document.createElement('button');x.type='button';x.className='btn';x.id='remnextb';x.dataset.a='remnext';x.textContent=`Next customer (${REMQ.length} left) →`;mb.prepend(x)}},60)},true);
 Object.assign(HELP,{remind:['Remind customers to pay — one tap each.',['Customers who owe you are listed, overdue ones first.','Press <b>⚡ Remind</b>: the reminder opens with the unpaid invoices and the total. Send it by WhatsApp or email.','<b>Remind all overdue</b> goes through every overdue customer one after the other — press <b>Next customer</b> after each.','Nothing is sent automatically. The page shows when each customer was last reminded.']]});
+/* ---------- Bank statement PDF: read the lines, find the transactions ---------- */
+let PDFJS=null;
+async function pdfLib(){if(PDFJS)return PDFJS;const m=await import(new URL('pdfjs/pdf.min.mjs',location.href).href);m.GlobalWorkerOptions.workerSrc=new URL('pdfjs/pdf.worker.min.mjs',location.href).href;return PDFJS=m}
+async function bankPdf(file){const lib=await pdfLib();let doc;try{doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise}catch(e){if(e&&e.name==='PasswordException')throw new Error('pw');throw e}
+ const pages=[];for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent();pages.push(tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],w:i.width||0,s:i.str})))}
+ return bankPdfParse(pages)}
+// pages: [[{x,y,w,s}]] → {rows:[[isoDate,desc,amount,balance]], check}
+function bankPdfParse(pages){const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12},P2=n=>String(n).padStart(2,'0');
+ const lines=[];pages.forEach((its,pi)=>{const g=[];its.slice().sort((a,b)=>b.y-a.y||a.x-b.x).forEach(it=>{let l=g.find(z=>Math.abs(z.y-it.y)<=2.5);if(!l)g.push(l={y:it.y,p:pi,its:[]});l.its.push(it)});
+  g.forEach(l=>{l.its.sort((a,b)=>a.x-b.x);const tk=[];l.its.forEach(it=>{const last=tk[tk.length-1];if(last&&it.x-(last.x+last.w)<2.2&&!/^[\d,.]+[+-]?$/.test(it.s.trim()))  {last.s+=it.s;last.w=it.x+it.w-last.x}else tk.push({x:it.x,w:it.w,s:it.s})});l.tk=tk.map(t=>({x:t.x,w:t.w,s:t.s.trim()})).filter(t=>t.s);l.text=l.tk.map(t=>t.s).join(' ')});lines.push(...g)});
+ const all=lines.map(l=>l.text).join('\n');let yr=null;{const m=all.match(/(?:statement\s*date|tarikh\s*penyata|date)\D{0,20}(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[A-Za-z]*[\/\-. ](\d{2,4})/i)||all.match(/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.](20\d{2})\b/);if(m)yr=+(m[3]||m[1]);if(yr&&yr<100)yr+=2000}
+ const DT=/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$|^(\d{1,2})[\s\-]?([A-Za-z]{3})[A-Za-z]*(?:[\s\-,]+(\d{2,4}))?$/;
+ const dateOf=(a,b,c)=>{const toks=[a,b,c].filter(Boolean).join(' ');let m=toks.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/);if(m){let y=+m[3];if(y<100)y+=2000;return {iso:y+'-'+P2(m[2])+'-'+P2(m[1]),n:1}}
+  m=toks.match(/^(\d{1,2})[\/\-.](\d{1,2})\b/);if(m&&+m[2]<=12)return {iso:(yr||new Date().getFullYear())+'-'+P2(m[2])+'-'+P2(m[1]),n:1};
+  m=toks.match(/^(\d{1,2})[\s\-]?([A-Za-z]{3})[A-Za-z]*[\s\-,]+(\d{4}|\d{2})\b/);if(m&&MON[m[2].toLowerCase()]){let y=+m[3];if(y<100)y+=2000;return {iso:y+'-'+P2(MON[m[2].toLowerCase()])+'-'+P2(m[1]),n:/^\d{1,2}[A-Za-z]{3}/.test(a)?(/\d{2,4}$/.test(a)?1:2):a.includes(' ')?1:(b&&/^\d{2,4}$/.test(b)?2:3)}}
+  m=toks.match(/^(\d{1,2})[\s\-]?([A-Za-z]{3})[A-Za-z]*\b/);if(m&&MON[m[2].toLowerCase()])return {iso:(yr||new Date().getFullYear())+'-'+P2(MON[m[2].toLowerCase()])+'-'+P2(m[1]),n:/^\d{1,2}[\s\-]?[A-Za-z]{3}/.test(a)?1:2};return null};
+ const AM=/^\(?-?(?:RM\s*)?\d{1,3}(?:,\d{3})*\.\d{2}\)?\s*(?:[+-]|CR|DR|Cr|Dr)?$/;
+ const val=t=>{const neg=/^\(.*\)$/.test(t)||/-$/.test(t)||/^-/.test(t)||/DR$/i.test(t);const n=parseFloat(t.replace(/[^\d.]/g,''));return {n:neg?-n:n,mk:/\+$|CR$/i.test(t)?1:/-$|DR$/i.test(t)||/^\(.*\)$/.test(t)?-1:0}};
+ // where the Debit / Credit / Balance columns are, if the statement has a header row
+ let colDr=null,colCr=null,colBal=null;for(const l of lines){const t=l.text.toLowerCase();if(/(debit|withdraw|pengeluaran|keluar)/.test(t)&&/(credit|deposit|kemasukan|masuk)/.test(t)){for(const k of l.tk){const s=k.s.toLowerCase(),c=k.x+k.w/2;if(/debit|withdraw|pengeluaran|keluar/.test(s))colDr=c;else if(/credit|deposit|kemasukan|masuk/.test(s))colCr=c;else if(/balance|baki/.test(s))colBal=c}if(colDr&&colCr)break}}
+ let prev=null;{const ob=lines.find(l=>/(beginning|opening|brought\s*forward|b\/f|baki\s*(mula|awal|dibawa))/i.test(l.text));if(ob){const a=ob.tk.filter(t=>AM.test(t.s));if(a.length)prev=val(a[a.length-1].s).n}}
+ const rows=[];let cur=null,byBal=0,checked=0;
+ for(const l of lines){const tk=l.tk;if(!tk.length)continue;const d=dateOf(tk[0].s,tk[1]&&tk[1].s,tk[2]&&tk[2].s);const amts=tk.map((t,i)=>({t,i})).filter(z=>AM.test(z.t.s)&&z.i>0);
+  if(/(beginning|opening|brought\s*forward|b\/f|baki\s*(mula|awal|dibawa))/i.test(l.text)){if(amts.length)prev=val(amts[amts.length-1].t.s).n;cur=null;continue}
+  if(/(ending|closing|carried\s*forward|c\/f|baki\s*(akhir|dibawa\s*ke\s*hadapan)|total\s*(debit|credit)|jumlah)/i.test(l.text)){cur=null;continue}
+  if(d&&amts.length){const descT=tk.slice(d.n).filter(t=>!amts.some(z=>z.t===t)).map(t=>t.s).join(' ').trim();let amt=null,bal=null,sign=0;
+   const A=amts.map(z=>({...val(z.t.s),x:z.t.x+z.t.w/2}));
+   if(A.length>=2){bal=A[A.length-1].n;amt=Math.abs(A[A.length-2].n);sign=A[A.length-2].mk}else{amt=Math.abs(A[0].n);sign=A[0].mk}
+   if(prev!=null&&bal!=null&&Math.abs(Math.abs(bal-prev)-amt)<0.006){sign=bal>=prev?1:-1;byBal++}
+   else if(!sign&&colDr&&colCr){const x=A.length>=2?A[A.length-2].x:A[0].x;sign=Math.abs(x-colCr)<Math.abs(x-colDr)?1:-1}
+   else if(!sign&&prev!=null&&bal!=null)sign=bal>=prev?1:-1;
+   if(!sign)sign=/(deposit|credit|cr\b|transfer\s*from|received|inward|masuk|interest|profit\s*paid|dividend|refund)/i.test(descT)?1:-1;
+   if(prev!=null&&bal!=null){checked+=Math.abs(prev+sign*amt-bal)<0.006?1:0}
+   cur=[d.iso,descT,+(sign*amt).toFixed(2),bal==null?'':bal.toFixed(2)];rows.push(cur);if(bal!=null)prev=bal;continue}
+  if(cur&&!d&&!amts.length&&l.text.length<120&&!/page|halaman|statement|penyata|account\s*no|balance|baki/i.test(l.text))cur[1]=(cur[1]+' '+l.text).trim()}
+ const withBal=rows.filter(r=>r[3]!=='').length;const check=withBal?`${checked} of ${rows.length} checked against the running balance`:'';
+ return {rows,check,ok:checked}}
 const NAVG=[['admin','🔒','Admin Only',ADMV],['appt','📅','Appointments',['appt','bkdays','members','usage']],['sell','🧾','Sales',['quotes','dos','sales','remind','cnotes','dnotes','comm','customers']],['buy','🛒','Purchases & Expenses',['pos','purchase','expenses','fa','petty','recurring','loans','jv','suppliers']],['staff','👥','Staff & Payroll',['staff','payroll','bonus','attend','statfiles','leave','claims','letters']],['stock','📦','Stock',['stock','stockmv','stkval','stkcard','fab','projects']],['rpt','📊','Reports',['pl','ccpl','bs','cf','tb','gl','budget','custpl','ar','ap','cstmt','sstmt']],['chk','✅','Checks & Compliance',['penal','einvck','einvcons','einvsb','sst','bank','smatch','auditpack']],['co','⚙️','Company',['dates','guides','opening','banks','coa','setup']]];
 const vName=k=>(VIEWS.find(v=>v[0]===k)||[,''])[1];
 let NAVO=(()=>{try{return JSON.parse(ls.get('gl.navopen'))}catch(e){return null}})()||['admin','appt','sell','buy'];
