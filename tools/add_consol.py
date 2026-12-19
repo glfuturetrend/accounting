@@ -12,8 +12,8 @@ s = open(src, encoding='utf-8').read()
 def rep(a, b, cnt=1):
     global s; n = s.count(a); assert n == cnt, (n, a[:90]); s = s.replace(a, b)
 
-rep("'yearend','audtrail']", "'consol','yearend','audtrail']")
-rep("['yearend','Year-end Closing'],", "['consol','Group Report'],['yearend','Year-end Closing'],")
+rep("const ADMV=['admin','activity','txvol',", "const ADMV=['admin','activity','txvol','consol',")
+rep("['txvol','Transactions per Year'],", "['txvol','Transactions per Year'],['consol','Group Report'],")
 
 code = r"""
 /* ---------- Group report: combined P&L and balance sheet across companies ---------- */
@@ -32,7 +32,7 @@ function consolCalc(sel){const keep=co,kcf=CCF,per={};CCF=null;try{sel.forEach(c
  const val=(c,k,l)=>{const r=per[c][k].find(x=>x[0]===l);return r&&r[1]!==''?num(r[1]):r?'':0};
  const build=(k,el)=>merge(k).map(m=>{const vs=sel.map(c=>val(c,k,m.l)),hd=m.st==='h',e=hd?'':(el[m.l]||0),tot=hd?'':r2(sum(vs,v=>num(v))+num(e));return {...m,vs:vs.map(v=>hd?'':v),e,tot}});
  return {per,ic,pl:build('pl',elPL),bs:build('bs',elBS)}}
-V.consol=()=>{const all=cos();if(all.length<2)return head('Group Report','',false)+'<div class="card"><b>You need two or more companies.</b><p class="mute">The group report combines the profit & loss and balance sheet of several companies you own, and takes out what they sell to each other.</p></div>';
+V.consol=()=>{if(!BOSS())return head('Group Report','',false)+'<p class=\"mute\">Only an admin can see the group report.</p>';const all=cos();if(all.length<2)return head('Group Report','',false)+'<div class="card"><b>You need two or more companies.</b><p class="mute">The group report combines the profit & loss and balance sheet of several companies you own, and takes out what they sell to each other.</p></div>';
  const sel=CSEL(),miss=sel.filter(c=>!LOADED.has(c));if(miss.length){setTimeout(async()=>{for(const c of miss)await loadCo(c);if(location.hash.slice(1)==='consol')render()},0);return head('Group Report','',false)+'<p class="mute">Loading '+esc(miss.join(', '))+'…</p>'}
  const pick=`<div class="card" style="margin-bottom:12px"><b>Companies in the group</b><div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px">${all.map(c=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-a="cosel" value="${esc(c)}" ${sel.includes(c)?'checked':''} style="width:18px;height:18px;flex:none"> ${esc(c)}</label>`).join('')}</div></div>`;
  if(sel.length<2)return head('Group Report','',false)+pick+'<p class="mute">Tick at least two companies.</p>';
