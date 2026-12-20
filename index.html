@@ -3391,7 +3391,7 @@ const stkLocs=()=>{const L0=(STKSET().locs||[]).map(x=>String(x).trim()).filter(
 const stkLoc=m=>m&&m.loc&&stkLocs().includes(m.loc)?m.loc:stkLocs()[0];
 const stkMethod=()=>'fifo';
 const stkGL=()=>!!STKSET().gl&&stockOn();
-const stkLineOn=()=>stockOn()&&L('item').length&&F&&['sale','pur','cn','dn'].includes(F.t);
+const stkLineOn=()=>stockOn()&&L('item').length&&F&&['sale','pur','cn','dn','quo','so','po','tdo'].includes(F.t);
 const stkSig=()=>{let n=0,u=0;['item','smv','sale','pur','cn','dn','appt'].forEach(t=>{const A=L(t);n+=A.length;A.forEach(r=>{u+=num(r.u)+(r.items?r.items.length:0)+num(r.q)+num(r.open)})});return n+'|'+u+'|'+co};
 let IMC=null,IMK='';const invCache=()=>{const k=stkSig();if(IMC&&IMK===k)return IMC;IMK=k;const mv=[],add=(r,i,q,kind,src,extra)=>mv.push(Object.assign({id:'v-'+r.id+'-'+i,date:r.date,item:i.item,q,kind,ref:r.no||'',note:r.cust||r.sup||'',src,inv:1},i.lot?{lot:i.lot}:{},i.exp?{exp:i.exp}:{},extra||{}));
  L('sale').filter(s=>!s.ob&&!s.cancelled).forEach(s=>(s.items||[]).forEach((i,n)=>{if(i.item&&num(i.qty))add(s,Object.assign({},i,{n}),-num(i.qty),'Sold','sales invoice')}));
@@ -3448,7 +3448,7 @@ V.stkcard=()=>{const its=L('item').slice().sort((x,y)=>itemLbl(x).localeCompare(
  </tbody></table></div><p class="note">${esc(itemLbl(it))} · ${esc(it.uom||'')} · on hand now ${fm(onHand(id)).replace(/\.00$/,'')}${locs.length>1?' ('+locs.map(l=>esc(l)+' '+fm(onHand(id,l)).replace(/\.00$/,'')).join(', ')+')':''}.</p>`};
 document.addEventListener('change',e=>{const x=e.target;if(x.id==='stkcsel'){Q.stkItem=x.value;render()}
  else if(x.name==='i_item'&&x.closest('#itb')){const it=byId(x.value),tr=x.closest('tr');if(!it)return;const d=tr.querySelector('[name=i_desc]'),u=tr.querySelector('[name=i_unit]'),p=tr.querySelector('[name=i_price]');
-  if(!d.value.trim())d.value=itemLbl(it);if(u&&!u.value.trim())u.value=it.uom||'';if(p&&!num(p.value)){const v=F&&F.t==='pur'?num(it.cost):num(it.price);if(v)p.value=v}
+  if(!d.value.trim())d.value=itemLbl(it);if(u&&it.uom&&(!u.value.trim()||u.value===u.dataset.au)){u.value=it.uom;u.dataset.au=it.uom}if(p&&!num(p.value)){const v=F&&F.t==='pur'?num(it.cost):num(it.price);if(v)p.value=v}
   const q=tr.querySelector('[name=i_qty]');if(q&&!num(q.value))q.value=1;try{fx()}catch(err){}}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||!/^stk(save|vcsv|cardgo)$/.test(b.dataset.a))return;const a=b.dataset.a;
  if(a==='stkcardgo'){Q.stkItem=b.dataset.id;return go('stkcard')}
