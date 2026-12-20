@@ -40,3 +40,60 @@ test('tax type and state codes', () => {
   assert.equal(E.stateCode('Pulau Pinang'), '07');
   assert.equal(E.stateCode('14'), '14');
 });
+
+test('buyer country and tourism tax no. come from the customer', () => {
+  const E = require('../einvoice.js');
+  assert.equal(E.countryCode('Singapore'), 'SGP');
+  assert.equal(E.countryCode(''), 'MYS');
+  assert.equal(E.countryCode('SGP'), 'SGP');
+});
+
+test('consolidated e-Invoice goes to the general public with class 004', () => {
+  const r = { no: 'CON-202611', date: '2026-11-30', tax: 0, items: [{ desc: 'INV-1', qty: 1, price: 100 }, { desc: 'INV-2', qty: 1, price: 50 }] };
+  const x = E.build(r, st, {}, 'ACME SDN BHD', null, { kind: 'cons' });
+  const inv = x.doc.Invoice[0], buyer = inv.AccountingCustomerParty[0].Party[0];
+  assert.deepEqual(x.errors, []);
+  assert.equal(buyer.PartyIdentification[0].ID[0]._, 'EI00000000010');
+  assert.equal(buyer.PartyLegalEntity[0].RegistrationName[0]._, 'General Public');
+  assert.equal(inv.InvoiceLine[0].Item[0].CommodityClassification[0].ItemClassificationCode[0]._, '004');
+  assert.equal(inv.LegalMonetaryTotal[0].PayableAmount[0]._, 150);
+  assert.equal(x.warnings.length, 0);
+});
+
+test('self-billed e-Invoice: type 11, the supplier is the seller and the company the buyer', () => {
+  const r = { no: E.selfNo({ no: 'PB-7' }), date: '2026-11-30', tax: 0, items: [{ desc: 'Aluminium coil', qty: 2, price: 500 }] };
+  const sup = { name: 'Guangzhou Metal Co', country: 'China', addr: '1 Road', city: 'Guangzhou' };
+  const x = E.build(r, st, sup, 'ACME SDN BHD', null, { kind: 'self', cls: '034' });
+  const inv = x.doc.Invoice[0], seller = inv.AccountingSupplierParty[0].Party[0], buyer = inv.AccountingCustomerParty[0].Party[0];
+  assert.deepEqual(x.errors, []);
+  assert.equal(inv.ID[0]._, 'SB-PB-7');
+  assert.equal(inv.InvoiceTypeCode[0]._, '11');
+  assert.equal(seller.PartyIdentification[0].ID[0]._, 'EI00000000030');
+  assert.equal(seller.PostalAddress[0].Country[0].IdentificationCode[0]._, 'CHN');
+  assert.equal(buyer.PartyIdentification[0].ID[0]._, st.tin);
+  assert.equal(inv.InvoiceLine[0].Item[0].CommodityClassification[0].ItemClassificationCode[0]._, '034');
+  // a local seller needs their own TIN
+  const y = E.build(r, st, { name: 'Ali Agent', addr: 'x', city: 'KL', state: 'Selangor' }, 'ACME', null, { kind: 'self', cls: '037' });
+  assert.ok(y.errors.some(e => /TIN/.test(e)));
+});
+
+test('foreign-currency invoice: USD amounts, rate, tax also in MYR', () => {
+  const E = require('../einvoice.js');
+  const st = { tin: 'C1', reg: '2020', msic: '46634', addr: '1 Jalan A', city: 'KL', state: 'Selangor', phone: '0123456789', sstno: 'W10-1', einvCls: '022' };
+  const r = { no: 'INV-9', date: '2026-12-01', cust: 'US Co', tax: 8, fc: 'USD', fr: 4.4, items: [{ desc: 'Panels', qty: 2, fp: 100, price: 440 }] };
+  const out = E.build(r, st, { name: 'US Co', tin: 'EI00000000020', idno: 'NA', idtype: 'BRN', addr: '1 Main St', city: 'Austin', country: 'USA' }, 'ME SDN BHD');
+  const inv = out.doc.Invoice[0];
+  assert.equal(inv.DocumentCurrencyCode[0]._, 'USD');
+  assert.equal(inv.TaxCurrencyCode[0]._, 'MYR');
+  assert.equal(inv.TaxExchangeRate[0].CalculationRate[0]._, 4.4);
+  assert.equal(inv.LegalMonetaryTotal[0].PayableAmount[0]._, 216);
+  assert.equal(inv.LegalMonetaryTotal[0].PayableAmount[0].currencyID, 'USD');
+  assert.equal(inv.InvoiceLine[0].Price[0].PriceAmount[0]._, 100);
+  assert.equal(inv.TaxTotal.length, 2);
+  assert.equal(inv.TaxTotal[1].TaxAmount[0]._, 70.4);
+  assert.equal(inv.TaxTotal[1].TaxAmount[0].currencyID, 'MYR');
+  // a ringgit invoice afterwards is unaffected
+  const r2 = E.build({ no: 'INV-10', date: '2026-12-01', cust: 'X', tax: 0, items: [{ desc: 'a', qty: 1, price: 50 }] }, st, {}, 'ME');
+  assert.equal(r2.doc.Invoice[0].DocumentCurrencyCode[0]._, 'MYR');
+  assert.equal(r2.doc.Invoice[0].TaxTotal.length, 1);
+});

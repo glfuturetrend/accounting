@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMNIME — Accounting firm portal (demo)</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0d0f14;--card:#151922;--line:#262c39;--ink:#eef1f6;--mute:#9aa3b5;--acc:#8b5cf6;--acc2:#ec4899;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:inherit}button{font:inherit;cursor:pointer}
+.demo{background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;padding:8px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:600}
+.demo .seg{display:inline-flex;background:rgba(255,255,255,.18);border-radius:999px;padding:3px}
+.demo .seg button{border:0;background:transparent;color:#fff;padding:5px 12px;border-radius:999px;font-weight:600}
+.demo .seg button.on{background:#fff;color:#5b21b6}
+.btn{border:1px solid var(--line);background:#1c2130;color:var(--ink);padding:9px 14px;border-radius:10px;font-weight:600}
+.btn.p{background:linear-gradient(110deg,var(--acc),var(--acc2));border:0;color:#fff;box-shadow:0 6px 20px color-mix(in srgb,var(--acc) 35%,transparent)}
+.btn.s{padding:6px 10px;font-size:13px}
+input,select{width:100%;background:#0f1219;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit}
+label.f{display:block;margin:10px 0}label.f span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px}
+/* log-in */
+.login{min-height:calc(100vh - 40px);display:grid;grid-template-columns:1.1fr 1fr}
+.hero{padding:56px;background:radial-gradient(900px 500px at 10% 10%,color-mix(in srgb,var(--acc) 28%,transparent),transparent 60%),radial-gradient(700px 400px at 90% 90%,color-mix(in srgb,var(--acc2) 22%,transparent),transparent 60%),#0a0c11;display:flex;flex-direction:column;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.06em;font-size:20px}
+.markimg{width:44px;height:44px;object-fit:contain;flex:none}
+.mark{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.hero h1{font-size:42px;line-height:1.1;margin:0 0 14px}.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero ul{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px;color:#cfd5e2}.hero li::before{content:"✓";color:var(--ok);margin-right:10px;font-weight:800}
+.panel{display:grid;place-items:center;padding:30px;background:#11141b}
+.box{width:100%;max-width:380px}.box h2{margin:0 0 4px}.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--acc) 22%,transparent);color:#e9ddff;margin-bottom:14px}
+.powered{font-size:12px;color:var(--mute);margin-top:14px}
+/* portal */
+.top{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 16%,#0d0f14),#0d0f14 60%)}
+.top .who{margin-left:auto;color:var(--mute);font-size:14px}
+.wrap{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 110px)}
+nav{border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:3px}
+nav button{text-align:left;border:0;background:transparent;color:var(--ink);padding:10px 12px;border-radius:9px;font-weight:500}
+nav button.on{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 24%,transparent),transparent);box-shadow:inset 3px 0 0 var(--acc);font-weight:700}
+main{padding:24px 28px;max-width:1150px}
+h1.t{margin:0 0 4px;font-size:28px}.sub{color:var(--mute);margin:0 0 18px}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;position:relative;overflow:hidden}
+.kp .card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.kp small{color:var(--mute);font-size:13px}.kp strong{display:block;font-size:26px;margin-top:4px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;margin:1px 4px 1px 0}
+.pill.r{background:rgba(239,68,68,.15);color:#fca5a5}.pill.w{background:rgba(245,158,11,.15);color:#fcd34d}.pill.g{background:rgba(34,197,94,.15);color:#86efac}.pill.v{background:color-mix(in srgb,var(--acc) 20%,transparent);color:#ddd6fe}
+.note{background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);border-radius:12px;padding:12px 14px;color:#dcd6f5;font-size:14px;margin-bottom:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}.modal[hidden]{display:none}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:460px}
+.swatch{width:30px;height:30px;border-radius:8px;border:2px solid transparent;cursor:pointer}.swatch.on{border-color:#fff}
+.mini{border:1px solid var(--line);border-radius:12px;overflow:hidden}.mini .mh{padding:16px;display:flex;align-items:center;gap:10px;font-weight:800}
+.mini .mb{padding:14px 16px;background:#11141b;font-size:13px;color:var(--mute)}
+@media(max-width:860px){.login{grid-template-columns:1fr}.hero{padding:30px}.wrap{grid-template-columns:1fr}nav{flex-direction:row;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}.kp{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}td:nth-child(3),th:nth-child(3),td:nth-child(4),th:nth-child(4){display:none}}
+</style></head><body>
+<div class="demo">DEMO — accounting firm portal (sample data, nothing is saved)
+ <span class="seg"><button data-mode="omnime" class="on">Mode 1 · OMNIME brand</button><button data-mode="white">Mode 2 · Firm's own brand</button></span>
+ <span class="seg"><button data-screen="login" class="on">Log-in screen</button><button data-screen="portal">Firm portal</button></span>
+</div>
+<div id="app"></div>
+<div class="modal" id="m" hidden><div class="sheet" id="ms"></div></div>
+<script>
+const S={mode:'omnime',screen:'login',tab:'clients',firm:{name:'TAN & PARTNERS',short:'TP',acc:'#0ea5e9',acc2:'#22d3ee',link:'tanpartners.omnime.my'},
+ clients:[
+  {n:'818 PROTRADING SDN BHD',plan:'Silver',owner:'Zac Goh',last:'Today',inv:3,sst:true,late:0},
+  {n:'Cahaya Build Enterprise',plan:'Bronze',owner:'Aminah',last:'Yesterday',inv:0,sst:false,late:2},
+  {n:'Hup Seng Hardware Sdn Bhd',plan:'Gold',owner:'Lim K. H.',last:'3 days ago',inv:12,sst:true,late:0},
+  {n:'Kopitiam Bukit Bintang',plan:'Bronze',owner:'Ah Meng',last:'Today',inv:0,sst:false,late:0},
+  {n:'Lumina Beauty Studio',plan:'Silver',owner:'Jasmine',last:'Today',inv:1,sst:false,late:0},
+  {n:'Mega Facade Works Sdn Bhd',plan:'Gold',owner:'Percy',last:'1 week ago',inv:0,sst:true,late:5},
+  {n:'Nusantara Logistics',plan:'Silver',owner:'Faizal',last:'2 days ago',inv:4,sst:false,late:0}],
+ team:[['Tan Mei Ling','Partner','All clients'],['Kelvin Ong','Senior accountant','6 clients'],['Nur Aisyah','Accounts assistant','3 clients']]};
+const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function brand(){const w=S.mode==='white',f=S.firm;document.documentElement.style.setProperty('--acc',w?f.acc:'#8b5cf6');document.documentElement.style.setProperty('--acc2',w?f.acc2:'#ec4899');
+ return w?{logo:`<div class="mark">${esc(f.short)}</div><span>${esc(f.name)}</span>`,name:f.name,link:f.link}:{logo:`<img class="markimg" src="gl-icon.png" alt="OMNIME"><span>OMNIME</span>`,name:'OMNIME',link:'app.omnime.my'}}
+function login(){const b=brand(),w=S.mode==='white';return `<div class="login"><div class="hero"><div class="logo">${b.logo}</div>
+ <div><h1>${w?'Your books, kept by <em>'+esc(S.firm.name)+'</em>':'Run all your clients’ books in <em>one place</em>'}</h1>
+ <p style="color:#cfd5e2;max-width:520px">${w?'Log in to see your invoices, e-Invoices, payroll and reports. Your accountant sees the same figures, live.':'For accounting firms: every client company, their e-Invoices, SST, payroll and deadlines on one screen.'}</p>
+ <ul><li>e-Invoice straight to LHDN</li><li>Payroll with EPF, SOCSO, EIS and PCB files</li><li>Deadlines and penalties tracked for every client</li></ul></div>
+ <div style="color:var(--mute);font-size:13px">${esc(b.link)}</div></div>
+ <div class="panel"><div class="box"><span class="tag">${w?'Client & staff log-in':'Accounting firm log-in'}</span><h2>Sign in</h2><p style="color:var(--mute);margin:0 0 10px">${w?'Use the email your accountant registered.':'Partner firms only — your clients get their own log-in.'}</p>
+ <label class="f"><span>Email</span><input value="${w?'mei.ling@tanpartners.my':'mei.ling@tanpartners.my'}"></label><label class="f"><span>Password</span><input type="password" value="demo-demo"></label>
+ <button class="btn p" style="width:100%;margin-top:6px" data-go="portal">Sign in</button>${w?'<div class="powered">Powered by OMNIME (can be hidden on request)</div>':''}</div></div></div>`}
+function portal(){const b=brand(),C=S.clients,att=C.filter(c=>c.inv||c.late).length;
+ const tabs=[['clients','👥 Client companies'],['team','🧑‍💼 Firm staff'],['brand','🎨 Branding'],['billing','💳 Plan & billing']];
+ return `<div class="top"><div class="logo" style="font-size:16px">${b.logo}</div><span class="pill v">${S.mode==='white'?'White label':'Partner'}</span><span class="who">Tan Mei Ling · Partner</span></div>
+ <div class="wrap"><nav>${tabs.map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</nav><main>${({clients,team,brandTab,billing}[S.tab==='brand'?'brandTab':S.tab])()}</main></div>`;
+ function clients(){return `<div class="row"><div><h1 class="t">Client companies</h1><p class="sub">Every company your firm looks after. Open one to work in its books.</p></div><span class="sp"></span><button class="btn p" data-add>+ Add client company</button></div>
+  <div class="note">🔒 Clients you add here belong to <b>${esc(S.firm.name)}</b> only. OMNIME head office cannot open their books, and your firm cannot see OMNIME’s own direct customers.</div>
+  <div class="kp"><div class="card"><small>Client companies</small><strong>${C.length} <span style="font-size:14px;color:var(--mute)">of 50 included</span></strong></div><div class="card"><small>Need attention</small><strong style="color:#fca5a5">${att}</strong></div><div class="card"><small>Invoices not yet e-Invoiced</small><strong>${C.reduce((t,c)=>t+c.inv,0)}</strong></div><div class="card"><small>Overdue filings</small><strong style="color:#fcd34d">${C.reduce((t,c)=>t+c.late,0)}</strong></div></div>
+  <div class="card" style="padding:4px 10px"><table><thead><tr><th>Company</th><th>Package</th><th>Owner</th><th>Last activity</th><th>To do</th><th></th></tr></thead><tbody>${C.map((c,i)=>`<tr><td><b>${esc(c.n)}</b></td><td><span class="pill v">${c.plan}</span></td><td>${esc(c.owner)}</td><td>${c.last}</td><td>${c.inv?`<span class="pill w">${c.inv} to e-Invoice</span>`:''}${c.late?`<span class="pill r">${c.late} overdue</span>`:''}${c.sst?'<span class="pill v">SST-02 due 30 Dec</span>':''}${!c.inv&&!c.late&&!c.sst?'<span class="pill g">All good</span>':''}</td><td style="white-space:nowrap"><button class="btn s p" data-open="${i}">Open books</button> <button class="btn s" data-invite="${i}">Invite owner</button></td></tr>`).join('')}</tbody></table></div>`}
+ function team(){return `<h1 class="t">Firm staff</h1><p class="sub">Your accountants and assistants. Choose which clients each one can open.</p><div class="card" style="padding:4px 10px"><table><thead><tr><th>Name</th><th>Role</th><th>Can open</th><th></th></tr></thead><tbody>${S.team.map(t=>`<tr><td><b>${t[0]}</b></td><td>${t[1]}</td><td>${t[2]}</td><td><button class="btn s">Change</button></td></tr>`).join('')}</tbody></table></div><button class="btn p" style="margin-top:14px">+ Add staff log-in</button>`}
+ function brandTab(){const f=S.firm,cols=[['#0ea5e9','#22d3ee'],['#16a34a','#84cc16'],['#dc2626','#f97316'],['#1d4ed8','#6366f1'],['#b8860b','#f5d77a']];
+  return `<h1 class="t">Branding</h1><p class="sub">${S.mode==='white'?'Your clients see your firm’s name, logo and colours — on the log-in page, the portal, invoices and emails.':'You are on the Partner plan: the portal shows OMNIME. Switch to White label to use your own brand.'}</p>
+  <div class="grid2"><div class="card"><label class="f"><span>Firm name</span><input id="fn" value="${esc(f.name)}"></label><label class="f"><span>Short mark (2 letters)</span><input id="fs" maxlength="3" value="${esc(f.short)}"></label>
+  <label class="f"><span>Colours</span><div class="row">${cols.map(c=>`<span class="swatch ${f.acc===c[0]?'on':''}" data-col="${c[0]}|${c[1]}" style="background:linear-gradient(135deg,${c[0]},${c[1]})"></span>`).join('')}</div></label>
+  <label class="f"><span>Your portal address</span><input value="${esc(f.link)}"></label><label class="f"><span>Logo</span><input type="file" disabled title="Demo"></label>
+  <button class="btn p" data-apply>Apply</button></div>
+  <div><p style="color:var(--mute);margin:0 0 8px;font-size:13px">What your clients see</p><div class="mini"><div class="mh" style="background:linear-gradient(90deg,${f.acc},${f.acc2})"><div class="mark" style="background:rgba(255,255,255,.2)">${esc(f.short)}</div>${esc(f.name)}</div><div class="mb">Invoices, e-Invoices and payslips go out under <b style="color:#fff">${esc(f.name)}</b>. Log-in page: ${esc(f.link)}</div></div></div></div>`}
+ function billing(){const w=S.mode==='white',inc=w?150:50,price=w?3500:1500,ex=w?20:25,extra=Math.max(0,C.length-inc);
+  return `<h1 class="t">Plan & billing</h1><p class="sub">One fixed monthly fee for your firm.</p><div class="kp" style="grid-template-columns:repeat(3,1fr)"><div class="card"><small>Plan</small><strong>${w?'White label':'Partner'}</strong></div><div class="card"><small>Monthly fee</small><strong>RM ${price.toLocaleString()}</strong></div><div class="card"><small>Clients included</small><strong>${inc}</strong></div></div>
+  <div class="card"><table><tbody><tr><td>${w?'White label':'Partner'} plan</td><td style="text-align:right">RM ${price.toLocaleString()}.00</td></tr><tr><td>Client companies: ${C.length} of ${inc} included</td><td style="text-align:right">RM 0.00</td></tr><tr><td>Each extra company above ${inc}</td><td style="text-align:right">RM ${ex}.00 / month</td></tr>${w?'<tr><td>One-off set-up (paid)</td><td style="text-align:right">RM 8,000.00</td></tr>':''}<tr><td><b>This month</b></td><td style="text-align:right"><b>RM ${(price+extra*ex).toLocaleString()}.00</b></td></tr></tbody></table></div>`}}
+function render(){document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));document.querySelectorAll('[data-screen]').forEach(b=>b.classList.toggle('on',b.dataset.screen===S.screen));$('#app').innerHTML=S.screen==='login'?login():portal()}
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-col]');if(!t)return;
+ if(t.dataset.mode){S.mode=t.dataset.mode;render()}else if(t.dataset.screen){S.screen=t.dataset.screen;render()}else if(t.dataset.go){S.screen='portal';render()}else if(t.dataset.tab){S.tab=t.dataset.tab;render()}
+ else if(t.dataset.col){const [a,b]=t.dataset.col.split('|');S.firm.acc=a;S.firm.acc2=b;render()}
+ else if('apply' in t.dataset){S.firm.name=$('#fn').value||S.firm.name;S.firm.short=($('#fs').value||S.firm.short).toUpperCase();render()}
+ else if('add' in t.dataset){$('#ms').innerHTML=`<h3 style="margin-top:0">Add client company</h3><label class="f"><span>Company name</span><input id="nc" placeholder="e.g. ABC Trading Sdn Bhd"></label><label class="f"><span>Package</span><select id="np"><option>Bronze</option><option selected>Silver</option><option>Gold</option></select></label><label class="f"><span>Owner’s email (gets their own log-in)</span><input placeholder="owner@company.my"></label><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Cancel</button><button class="btn p" data-save>Add company</button></div>`;$('#m').hidden=false}
+ else if('save' in t.dataset){const n=$('#nc').value.trim();if(n)S.clients.unshift({n,plan:$('#np').value,owner:'—',last:'Just now',inv:0,sst:false,late:0});$('#m').hidden=true;render()}
+ else if('close' in t.dataset){$('#m').hidden=true}
+ else if(t.dataset.open){const c=S.clients[+t.dataset.open];$('#ms').innerHTML=`<h3 style="margin-top:0">${esc(c.n)}</h3><p style="color:var(--mute)">In the real portal this opens the company’s books — sales, e-Invoices, payroll, reports — exactly as the owner sees them, with your firm’s staff name on every change.</p><div class="row" style="justify-content:flex-end"><button class="btn p" data-close>OK</button></div>`;$('#m').hidden=false}
+ else if(t.dataset.invite){const c=S.clients[+t.dataset.invite];$('#ms').innerHTML=`<h3 style="margin-top:0">Invite the owner of ${esc(c.n)}</h3><p style="color:var(--mute)">They get their own log-in (on ${esc(S.mode==='white'?S.firm.link:'app.omnime.my')}) and see only their company.</p><label class="f"><span>Owner’s email</span><input placeholder="owner@company.my"></label><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn p" data-close>Send invite</button></div>`;$('#m').hidden=false}});
+render();
+</script></body></html>
