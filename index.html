@@ -527,7 +527,8 @@ document.addEventListener('change',e=>{if(!e.target||!e.target.closest('#mf'))re
 // A save stopped because someone else changed the record has already told the user; don't treat it as a crash.
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&(r.conflict||r.dup||r.locked))e.preventDefault()});
 async function refreshRec(id){try{const {data}=await sb.from('recs').select('*').eq('id',id);const row=data&&data[0];if(!row)return;const r=fromRow(row),i=R.findIndex(x=>x.id===id);if(i>=0)R[i]=r;else R.push(r);if($('#modal').hidden)render()}catch(e){}}
-async function put(rec,o){if(isClerk()&&rec&&rec.co===co&&!CLW.includes(rec.t)){toast('A Clerk log-in can key in quotations, temporary orders, sales invoices, purchase invoices, petty cash, customers, suppliers, appointments and members only.');throw new Error('clerk')}o=o||{};if(SUSP){toast('Your account is paused — view only. Chat with us on WhatsApp to restore it.');throw new Error('paused')}rec=clean(rec);if(!rec.id)rec.id=uid();
+async function put(rec,o){const rid=await put0(rec,o);try{if(rec&&rec.t==='sale'&&!(o&&o.ic))await icSync(byId(rid))}catch(e){console.warn('bill linking',e)}return rid}
+async function put0(rec,o){if(isClerk()&&rec&&rec.co===co&&!CLW.includes(rec.t)){toast('A Clerk log-in can key in quotations, temporary orders, sales invoices, purchase invoices, petty cash, customers, suppliers, appointments and members only.');throw new Error('clerk')}o=o||{};if(SUSP){toast('Your account is paused — view only. Chat with us on WhatsApp to restore it.');throw new Error('paused')}rec=clean(rec);if(!rec.id)rec.id=uid();
  if(rec.t!=='set'){const le=einvLockErr(byId(rec.id),rec)||lockErr(byId(rec.id),rec);if(le){toast(le);const e=new Error(le);e.locked=true;throw e}}
  else{const old=byId(rec.id)||{};if((old.lockdt||'')!==(rec.lockdt||'')&&!BOSS()){toast('Only an admin can change the lock date');throw new Error('lock')}}
  // Several people can work on one company at once. Before changing a record, check nobody else saved it since
@@ -541,7 +542,22 @@ async function put(rec,o){if(isClerk()&&rec&&rec.co===co&&!CLW.includes(rec.t)){
  const i=R.findIndex(x=>x.id===rec.id);if(i>=0)R[i]=rec;else R.push(rec);render();return rec.id}
 async function del(id){if(isClerk()){toast('A Clerk log-in cannot delete records. Ask your accountant.');return}{const x0=byId(id);if(x0&&x0.t==='item'&&(L('smv').some(m=>m.item===id)||L('bom').some(b=>b.prod===id||(b.comps||[]).some(c=>c.item===id))))return toast('This item has stock movements or is used in a recipe — it can’t be deleted');if(x0&&x0.t==='prj'&&L('drw').some(d=>d.pj===id))return toast('Delete the project’s drawings first');if(x0&&x0.t==='smv'&&x0.src)return toast('This movement was made by a build or project — it can’t be deleted here')}{const le=einvLockErr(byId(id),null)||lockErr(byId(id),null);if(le)return toast(le)}const old0=byId(id);if(old0&&old0.t==='sale'&&old0.no&&L('cn').some(n=>n.inv===old0.no))return toast('This invoice has credit notes — delete the credit notes first');if(old0&&old0.t==='sale'&&old0.no&&L('dn').some(n=>n.inv===old0.no))return toast('This invoice has debit notes — delete the debit notes first');/* uploaded files are kept when a record is deleted, so a document never disappears with it (the change history still points to it) */let error=null;if(navigator.onLine){try{({error}=await sb.from('recs').delete().eq('id',id))}catch(e){error=e}}
  if(!navigator.onLine||(error&&isNet(error))){queue({op:'del',id});R=R.filter(x=>x.id!==id);toast('Offline — the delete will sync when you reconnect');render();return}
- if(error)return toast('Could not delete: '+error.message);R=R.filter(x=>x.id!==id);await cnUnrefund(old0);render()}
+ if(error)return toast('Could not delete: '+error.message);R=R.filter(x=>x.id!==id);await cnUnrefund(old0);if(old0&&old0.t==='sale')await icDrop(old0.id);render()}
+// ---------- Bill linking ----------
+// The customer name on a sales invoice is matched (ignoring Sdn Bhd, punctuation and case) against the other companies in this portal.
+const icTarget=name=>{const n=coNorm(name);if(!n)return null;return cos().find(x=>x!==co&&coNorm(x)===n)||null};
+async function icDrop(saleId){const id='ic-'+saleId,old=R.find(x=>x.id===id);if(!old)return;let error=null;try{({error}=await sb.from('recs').delete().eq('id',id))}catch(e){error=e}if(error){toast('Could not remove the matching purchase invoice in '+old.co+' — please delete '+(old.no||'it')+' there');return}R=R.filter(x=>x.id!==id)}
+async function icSync(sl){if(!sl||sl.t!=='sale'||sl.co!==co)return;const id='ic-'+sl.id,old=R.find(x=>x.id===id),tgt=icTarget(sl.cust);
+ if(old&&old.co!==tgt)await icDrop(sl.id);if(!tgt)return;
+ // A bill keyed in by hand in B for the same invoice number: leave it alone.
+ if(!R.find(x=>x.id===id)&&R.some(x=>x.t==='pur'&&x.co===tgt&&!x.ic&&coNorm(x.sup)===coNorm(co)&&String(x.no||'')===String(sl.no||'')))return;
+ const cur=R.find(x=>x.id===id)||{};
+ const rec=Object.assign({},cur,{id,t:'pur',co:tgt,no:sl.no||'',date:sl.date,fc:sl.fc||'',fr:sl.fr||'',sup:co,terms:sl.terms,tax:sl.tax,
+  items:(sl.items||[]).map(i=>{const o={desc:i.desc,qty:i.qty,unit:i.unit,price:i.price};if(i.tx!==undefined)o.tx=i.tx;return o}),
+  pays:(sl.pays||[]).map(x=>({d:x.d,a:x.a,m:x.m,r:'Paid to '+co+(x.r?' — '+x.r:'')})),
+  note:'Bill linking: created automatically from '+co+' sales invoice '+(sl.no||'')+(sl.note?'\n'+sl.note:''),ic:{co,id:sl.id}});
+ const k=['no','date','fc','fr','sup','terms','tax','items','pays','note'];if(cur.id&&k.every(f=>JSON.stringify(cur[f]??'')===JSON.stringify(rec[f]??'')))return;
+ try{await put(rec,{quiet:true,ic:true,force:true});toast('Bill linking: '+(cur.id?'updated':'created')+' the purchase invoice in '+tgt)}catch(e){toast('Saved here, but bill linking could not '+(cur.id?'update':'create')+' the purchase invoice in '+tgt+(e&&e.message?': '+e.message:''))}}
 async function cnUnrefund(n){if(!n||n.t!=='cn'||n.settle!=='Refund paid to the customer')return;const iv=L('sale').find(x=>x.no===n.inv);if(!iv)return;const ps=(iv.pays||[]).filter(p=>p.r!=='Refund '+n.no);if(ps.length===(iv.pays||[]).length)return;try{await put(Object.assign({},iv,{pays:ps}),{quiet:true})}catch(e){toast('Credit note deleted — please remove the refund line from '+iv.no+' yourself')}}
 
 /* ---------- sign in ---------- */
