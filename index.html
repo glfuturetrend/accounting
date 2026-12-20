@@ -334,7 +334,7 @@ body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=
 </div>
 <div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true"><form id="mf" autocomplete="off"></form></div></div>
 <div id="toast" hidden></div>
-<datalist id="dl-lender">${[...new Set(L('loan').map(l=>l.lender).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="dl-cust"></datalist><datalist id="dl-sup"></datalist><datalist id="dl-unit"><option>pcs</option><option>sheet</option><option>sqft</option><option>m</option><option>roll</option><option>box</option><option>lot</option><option>tube</option></datalist>
+<datalist id="dl-lender"></datalist><datalist id="dl-cust"></datalist><datalist id="dl-sup"></datalist><datalist id="dl-unit"><option>pcs</option><option>sheet</option><option>sqft</option><option>m</option><option>roll</option><option>box</option><option>lot</option><option>tube</option></datalist>
 
 <script>if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location=window.self.location}catch(e){}}</script><script src="config.js"></script>
 <script src="supabase.js"></script>
@@ -413,6 +413,8 @@ const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const sum=(a,f)=>a.reduce((t,x)=>t+num(f(x)),0);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const clean=o=>JSON.parse(JSON.stringify(o||{}));
+// A–Z for name lists (ignores upper/lower case)
+const AZ=(a,b)=>String(a).localeCompare(String(b),'en',{sensitivity:'base',numeric:true});
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const toast=(m)=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3800)};
 
@@ -3869,8 +3871,9 @@ function render(){
  navFilter();if(nq){const q=$('#navq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
  document.title=(view==='dashboard'?'':vName(view)+' · ')+(BOSS()?'OMNIME ACCOUNTING':co+' · OMNIME ACCOUNTING');
  document.body.classList.remove('navopen');$('#navbtn').innerHTML=`<span>☰ Menu</span><b>${esc(vName(view))}</b>`;
- $('#dl-cust').innerHTML=[...new Set([...L('cust').map(c=>c.name),...L('sale').map(s=>s.cust)])].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('');
- $('#dl-sup').innerHTML=[...new Set([...L('sup').map(c=>c.name),...L('pur').map(s=>s.sup)])].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('');
+ $('#dl-cust').innerHTML=[...new Set([...L('cust').map(c=>c.name),...L('sale').map(s=>s.cust)])].filter(Boolean).sort(AZ).map(n=>`<option value="${esc(n)}">`).join('');
+ $('#dl-lender').innerHTML=[...new Set(L('loan').map(l=>l.lender))].filter(Boolean).sort(AZ).map(n=>`<option value="${esc(n)}">`).join('');
+ $('#dl-sup').innerHTML=[...new Set([...L('sup').map(c=>c.name),...L('pur').map(s=>s.sup)])].filter(Boolean).sort(AZ).map(n=>`<option value="${esc(n)}">`).join('');
  const keep=document.activeElement&&document.activeElement.id==='q';
  $('#main').innerHTML=(trialOver()?trialBanner():SUSP?susBanner():trialBanner()+einvBanner())+(locked(view)?upView(view):V[view]());if(SUSP)document.querySelectorAll('#main [data-a]').forEach(x=>{if(!SUS_OK.includes(x.dataset.a))x.classList.add('susoff')});
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
