@@ -19,6 +19,7 @@ label.f{display:block;margin:10px 0}label.f span{display:block;font-size:13px;co
 .login{min-height:calc(100vh - 40px);display:grid;grid-template-columns:1.1fr 1fr}
 .hero{padding:56px;background:radial-gradient(900px 500px at 10% 10%,color-mix(in srgb,var(--acc) 28%,transparent),transparent 60%),radial-gradient(700px 400px at 90% 90%,color-mix(in srgb,var(--acc2) 22%,transparent),transparent 60%),#0a0c11;display:flex;flex-direction:column;justify-content:space-between}
 .logo{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.06em;font-size:20px}
+.markimg{width:44px;height:44px;object-fit:contain;flex:none}
 .mark{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2))}
 .hero h1{font-size:42px;line-height:1.1;margin:0 0 14px}.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero ul{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px;color:#cfd5e2}.hero li::before{content:"✓";color:var(--ok);margin-right:10px;font-weight:800}
@@ -71,7 +72,7 @@ const S={mode:'omnime',screen:'login',tab:'clients',firm:{name:'TAN & PARTNERS',
  team:[['Tan Mei Ling','Partner','All clients'],['Kelvin Ong','Senior accountant','6 clients'],['Nur Aisyah','Accounts assistant','3 clients']]};
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function brand(){const w=S.mode==='white',f=S.firm;document.documentElement.style.setProperty('--acc',w?f.acc:'#8b5cf6');document.documentElement.style.setProperty('--acc2',w?f.acc2:'#ec4899');
- return w?{logo:`<div class="mark">${esc(f.short)}</div><span>${esc(f.name)}</span>`,name:f.name,link:f.link}:{logo:`<div class="mark">O</div><span>OMNIME</span>`,name:'OMNIME',link:'app.omnime.my'}}
+ return w?{logo:`<div class="mark">${esc(f.short)}</div><span>${esc(f.name)}</span>`,name:f.name,link:f.link}:{logo:`<img class="markimg" src="gl-icon.png" alt="OMNIME"><span>OMNIME</span>`,name:'OMNIME',link:'app.omnime.my'}}
 function login(){const b=brand(),w=S.mode==='white';return `<div class="login"><div class="hero"><div class="logo">${b.logo}</div>
  <div><h1>${w?'Your books, kept by <em>'+esc(S.firm.name)+'</em>':'Run all your clients’ books in <em>one place</em>'}</h1>
  <p style="color:#cfd5e2;max-width:520px">${w?'Log in to see your invoices, e-Invoices, payroll and reports. Your accountant sees the same figures, live.':'For accounting firms: every client company, their e-Invoices, SST, payroll and deadlines on one screen.'}</p>
