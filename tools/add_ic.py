@@ -1,4 +1,4 @@
-# Inter-company billing: a sales invoice from company A to another company in the portal (B)
+# Bill linking: a sales invoice from company A to another company in the portal (B)
 # creates the matching purchase invoice in B automatically, and keeps it in step (edits, payments, delete).
 import sys
 p='index.html';s=open(p).read()
