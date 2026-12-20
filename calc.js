@@ -246,13 +246,15 @@
   // Balances for one staff member in one year. leaves: all leave records (any staff); td: today "YYYY-MM-DD".
   function leaveBal(st, leaves, year, td, pol) {
     const sc = pol && pol.scales || {}, tk = sc[st.tier] || TIERS[st.tier] ? st.tier : 'A', t = { al: (sc[tk] && sc[tk].al) || (TIERS[tk] || TIERS.A).al, ml: (sc[tk] && sc[tk].ml) || (TIERS[tk] || TIERS.A).ml }, i = tierIdx(st, year), has = k => st[k] !== undefined && st[k] !== null && st[k] !== '';
-    const al0 = has('al') ? num(st.al) : t.al[i], ml0 = has('ml') ? num(st.ml) : t.ml[i], al = Math.max(al0, LEAVE_MIN.al[i]), ml = Math.max(ml0, LEAVE_MIN.ml[i]), raised = al > al0 || ml > ml0;
+    const al0 = has('al') ? num(st.al) : t.al[i], ml0 = has('ml') ? num(st.ml) : t.ml[i], al = Math.max(al0, LEAVE_MIN.al[i]), ml = Math.max(ml0, LEAVE_MIN.ml[i]), raised = al > al0 || ml > ml0, rA = al > al0, rM = ml > ml0;
     const lv = (leaves || []).filter(l => l.staff === st.name && l.status === 'Approved' && String(l.from).startsWith(String(year)));
     const sumD = a => a.reduce((s, l) => s + num(l.days), 0);
     const tA = sumD(lv.filter(l => l.type === 'Annual')), tM = sumD(lv.filter(l => l.type === 'Medical')), tH = sumD(lv.filter(l => l.type === 'Hospitalisation')), cf = cfOf(st, leaves, year, td, pol);
     const yS = year + '-01-01', yE = year + '-12-31', start = pol && pol.start === 'join' ? (st.join || '') : (st.confirm || ''), from_ = start > yS ? start : yS; // annual leave is earned only from the confirmation date
     let end = String(year) === td.slice(0, 4) ? td : yE; if (st.resign && st.resign < end) end = st.resign;
-    const e = pd(addD(end, 1)), a = pd(from_);
+    // mth 'start' (company policy): a month counts from its first day, so the month in progress is already earned.
+    let endM = end; if (pol && pol.mth === 'start') { const q = pd(end); endM = iso(new Date(q.getFullYear(), q.getMonth() + 1, 0)); if (endM > yE) endM = yE; if (st.resign && st.resign < endM) endM = st.resign; }
+    const e = pd(addD(endM, 1)), a = pol && pol.mth === 'start' ? pd(String(from_).slice(0, 8) + '01') : pd(from_);
     const months = !start || end < from_ ? 0 : Math.max(0, Math.min(12, (e.getFullYear() - a.getFullYear()) * 12 + (e.getMonth() - a.getMonth()) - (e.getDate() < a.getDate() ? 1 : 0)));
     let confirmed = !!st.confirm && st.confirm <= td, earned = !start || start > end ? 0 : Math.floor(al * months / 12 * 2) / 2;
     const mlE = (st.join || yS) > end ? 0 : ml; // medical leave from the first day of work
@@ -267,7 +269,7 @@
       else earned = al;
       confirmed = true; if (!(st.resign && st.resign <= td)) status = 'Full year from start date';
     }
-    return { al, ml, raised, cf, tA, tM, tH, months, earned, mlE, status, confirmed, aBal: r2(earned + cf - tA), mBal: r2(mlE - tM),
+    return { al, ml, raised, rA, rM, cf, tA, tM, tH, months, earned, mlE, status, confirmed, aBal: r2(earned + cf - tA), mBal: r2(mlE - tM),
       hBal: (st.join || yS) > end ? 0 : r2(LEAVE_MIN.hosp - tM - tH), unpaid: sumD(lv.filter(l => l.type === 'Unpaid')) };
   }
 
