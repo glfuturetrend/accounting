@@ -2265,6 +2265,8 @@ function bankMatch(x){const amt=Math.abs(x.a),ds=x.desc.toUpperCase(),eq=v=>Math
  const hit=byNo||(byAmt.length===1?byAmt[0]:null);
  if(hit)return {k:'pur',id:hit.p.id,txt:'Supplier payment for bill '+(hit.p.no||'')+' · '+(hit.p.sup||'')+' · balance RM '+fm(hit.c.bal)};
  return {k:'exp',txt:'Not in the books yet'}}
+// If the statement is outside the From / To period at the top, widen the period so its lines show.
+const bankFit=()=>{const ds=bankLines().map(x=>x.d).filter(Boolean).sort();if(!ds.length)return;let ch=false;if(from&&ds[0]<from){from=ds[0].slice(0,8)+'01';ch=true}if(to&&ds[ds.length-1]>to){to=ds[ds.length-1];ch=true}if(ch)setTimeout(()=>toast('Period changed to '+fmD(from)+' – '+fmD(to)+' to show the whole statement'),1200)};
 V.bank=()=>{const can=canKey()&&!isClerk();
  if(!BANK.rows.length)return head('Bank Statement Match','',false)+`<div class="card" style="max-width:720px"><p style="margin-top:0"><b>Upload your bank statement</b> and see in seconds which lines are already in your books — and record the rest in one tap.</p>
  <ol class="mute" style="margin:0 0 12px;padding-left:20px"><li>In your bank's internet banking (Maybank2u, CIMB Clicks, Public Bank, RHB, Hong Leong…), download the account statement — the <b>PDF</b> as it comes from the bank is fine, or <b>CSV</b> (Excel: <i>Save As → CSV</i>).</li><li>Upload it here. Nothing is saved until you press a button.</li></ol>
@@ -2284,11 +2286,11 @@ document.addEventListener('change',async e=>{const x=e.target;
   if(/\.xlsx?$/i.test(f.name))return toast('Please save the statement as CSV first (Excel: File → Save As → CSV)');
   if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){toast('Reading the PDF statement…');let r;try{r=await bankPdf(f)}catch(err){return toast(err&&err.message==='pw'?'This PDF has a password — open it, print / save it as a new PDF without a password, and upload that':'Could not read this PDF. Download the CSV from your bank instead.')}
    if(!r.rows.length)return toast('No transactions found in this PDF — it may be a scanned picture. Download the CSV from your bank instead.');
-   BANK={name:f.name,cols:['Date','Description','Amount (RM)','Balance (RM)'],rows:r.rows,map:{date:0,desc:1,dr:-1,cr:-1,amt:2},pdf:r};render();return toast(`${r.rows.length} transactions read from the PDF`+(r.check?` · ${r.check}`:''))}
+   BANK={name:f.name,cols:['Date','Description','Amount (RM)','Balance (RM)'],rows:r.rows,map:{date:0,desc:1,dr:-1,cr:-1,amt:2},pdf:r};bankFit();render();return toast(`${r.rows.length} transactions read from the PDF`+(r.check?` · ${r.check}`:''))}
   const all=bankParseCSV(await f.text());if(all.length<2)return toast('No rows found in that file');
   let hi=all.findIndex(r=>r.some(c=>/date|tarikh/i.test(c))&&r.length>=3);if(hi<0)hi=0;
   BANK={name:f.name,cols:all[hi].map(c=>String(c).trim()),rows:all.slice(hi+1),map:null};BANK.map=bankGuess();
-  if(!bankLines().length)toast('Rows loaded — please choose the right columns');render()}
+  if(!bankLines().length)toast('Rows loaded — please choose the right columns');else bankFit();render()}
  else if(x.id==='bkacc'){BANK.acc=x.value;render()}
   else if(x.dataset&&x.dataset.bkmap){BANK.map[x.dataset.bkmap]=+x.value;if(x.dataset.bkmap==='amt'&&+x.value>=0){BANK.map.dr=-1;BANK.map.cr=-1}render()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||!/^bk(pay|exp|clear)$/.test(b.dataset.a))return;const a=b.dataset.a;
@@ -3464,9 +3466,11 @@ async function bankPdf(file){const lib=await pdfLib();let doc;try{doc=await lib.
  const pages=[];for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent();pages.push(tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],w:i.width||0,s:i.str})))}
  return bankPdfParse(pages)}
 // pages: [[{x,y,w,s}]] → {rows:[[isoDate,desc,amount,balance]], check}
+// Some banks (e.g. OCBC) write one amount as separate pieces: "1" "." "00" or "250" "," "000". Join pieces that sit right next to each other.
+const numFrag=(a,b)=>/^[\d,]+$/.test(a)&&/^(\.\d{0,2}|,\d{0,3}|\.|,)$/.test(b)||/^[\d,]*\.$/.test(a)&&/^\d{1,2}$/.test(b)||/^[\d]*,$/.test(a)&&/^\d{3}$/.test(b);
 function bankPdfParse(pages){const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12},P2=n=>String(n).padStart(2,'0');
  const lines=[];pages.forEach((its,pi)=>{const g=[];its.slice().sort((a,b)=>b.y-a.y||a.x-b.x).forEach(it=>{let l=g.find(z=>Math.abs(z.y-it.y)<=2.5);if(!l)g.push(l={y:it.y,p:pi,its:[]});l.its.push(it)});
-  g.forEach(l=>{l.its.sort((a,b)=>a.x-b.x);const tk=[];l.its.forEach(it=>{const last=tk[tk.length-1];if(last&&it.x-(last.x+last.w)<2.2&&!/^[\d,.]+[+-]?$/.test(it.s.trim()))  {last.s+=it.s;last.w=it.x+it.w-last.x}else tk.push({x:it.x,w:it.w,s:it.s})});l.tk=tk.map(t=>({x:t.x,w:t.w,s:t.s.trim()})).filter(t=>t.s);l.text=l.tk.map(t=>t.s).join(' ')});lines.push(...g)});
+  g.forEach(l=>{l.its.sort((a,b)=>a.x-b.x);const tk=[];l.its.forEach(it=>{const last=tk[tk.length-1];if(last&&it.x-(last.x+last.w)<2.2&&(!/^[\d,.]+[+-]?$/.test(it.s.trim())||numFrag(last.s,it.s.trim())))  {last.s+=it.s;last.w=it.x+it.w-last.x}else tk.push({x:it.x,w:it.w,s:it.s})});l.tk=tk.map(t=>({x:t.x,w:t.w,s:t.s.trim()})).filter(t=>t.s);l.text=l.tk.map(t=>t.s).join(' ')});lines.push(...g)});
  const all=lines.map(l=>l.text).join('\n');let yr=null;{const m=all.match(/(?:statement\s*date|tarikh\s*penyata|date)\D{0,20}(\d{1,2})[\/\-. ](\d{1,2}|[A-Za-z]{3})[A-Za-z]*[\/\-. ](\d{2,4})/i)||all.match(/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.](20\d{2})\b/);if(m)yr=+(m[3]||m[1]);if(yr&&yr<100)yr+=2000}
  const DT=/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$|^(\d{1,2})[\s\-]?([A-Za-z]{3})[A-Za-z]*(?:[\s\-,]+(\d{2,4}))?$/;
  const dateOf=(a,b,c)=>{const toks=[a,b,c].filter(Boolean).join(' ');let m=toks.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/);if(m){let y=+m[3];if(y<100)y+=2000;return {iso:y+'-'+P2(m[2])+'-'+P2(m[1]),n:1}}
@@ -3481,7 +3485,7 @@ function bankPdfParse(pages){const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:
  const rows=[];let cur=null,byBal=0,checked=0;
  for(const l of lines){const tk=l.tk;if(!tk.length)continue;const d=dateOf(tk[0].s,tk[1]&&tk[1].s,tk[2]&&tk[2].s);const amts=tk.map((t,i)=>({t,i})).filter(z=>AM.test(z.t.s)&&z.i>0);
   if(/(beginning|opening|brought\s*forward|b\/f|baki\s*(mula|awal|dibawa))/i.test(l.text)){if(amts.length)prev=val(amts[amts.length-1].t.s).n;cur=null;continue}
-  if(/(ending|closing|carried\s*forward|c\/f|baki\s*(akhir|dibawa\s*ke\s*hadapan)|total\s*(debit|credit)|jumlah)/i.test(l.text)){cur=null;continue}
+  if(/(ending|closing|carried\s*forward|c\/f|baki\s*(akhir|dibawa\s*ke\s*hadapan)|total\s*(debit|credit|withdrawals?|deposits?)|transaction\s*summary|jumlah)/i.test(l.text)){cur=null;continue}
   if(d&&amts.length){const descT=tk.slice(d.n).filter(t=>!amts.some(z=>z.t===t)).map(t=>t.s).join(' ').trim();let amt=null,bal=null,sign=0;
    const A=amts.map(z=>({...val(z.t.s),x:z.t.x+z.t.w/2}));
    if(A.length>=2){bal=A[A.length-1].n;amt=Math.abs(A[A.length-2].n);sign=A[A.length-2].mk}else{amt=Math.abs(A[0].n);sign=A[0].mk}
