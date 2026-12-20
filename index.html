@@ -3876,12 +3876,12 @@ const AT=(d,o)=>{d.autoTable(Object.assign({theme:'grid',styles:{fontSize:8.5,ce
 let LOGO=null,MKSIGN=false;const fmtStamp=t=>{const z=v=>String(v).padStart(2,"0");return t.getFullYear()+"-"+z(t.getMonth()+1)+"-"+z(t.getDate())+" "+z(t.getHours())+":"+z(t.getMinutes())};fetch('gl-logo-print.png?v=2').then(r=>r.ok?r.blob():Promise.reject()).then(b=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b)})).then(u=>LOGO=u).catch(()=>{});
 const totals=(d,y,pairs)=>{pairs.forEach(([k,v,b])=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(b?10.5:9);d.text(k,150,y,{align:'right'});d.text(v,196,y,{align:'right'});y+=b?6:5});d.setFont('helvetica','normal');return y};
 const block=(d,y,label,lines)=>{d.setFontSize(8);d.setTextColor(110);d.text(label,14,y);d.setTextColor(0);d.setFontSize(10);d.setFont('helvetica','bold');d.text(String(lines[0]||''),14,y+5);d.setFont('helvetica','normal');d.setFontSize(9);let yy=y+10;lines.slice(1).filter(Boolean).forEach(l=>d.splitTextToSize(String(l),110).forEach(x=>{d.text(x,14,yy);yy+=4.3}));return yy+2};
-const itemsBody=it=>(it||[]).map((i,k)=>[k+1,i.desc||'',i.cat||'',String(i.qty)+(i.unit?' '+i.unit:''),fm(num(i.price)),fm(num(i.qty)*num(i.price))]);
-const itemsCols={0:{cellWidth:8},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}};
+const itemsBody=it=>(it||[]).map((i,k)=>[k+1,i.desc||'',i.cat||'',String(i.qty),i.unit||'',fm(num(i.price)),fm(num(i.qty)*num(i.price))]);
+const itemsCols={0:{cellWidth:8},3:{halign:'right'},4:{halign:'center'},5:{halign:'right'},6:{halign:'right'}};
 const PDF={
   po:r=>{const c=cnc(r),su=L('sup').find(x=>x.name===r.sup)||{};return mk('Purchase Order '+r.no+' '+r.sup,'PURCHASE ORDER',[['PO no.',r.no],['Date',r.date],['Deliver by',r.deliver||'']],(d,y)=>{
     y=block(d,y,'SUPPLIER',[r.sup,su.addr,[su.phone,su.email].filter(Boolean).join('   ')]);if(r.addr)y=block(d,y,'DELIVER TO',[r.addr]);
-    y=AT(d,{startY:y,head:[['#','Description','Category','Qty','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
+    y=AT(d,{startY:y,head:[['#','Description','Category','Qty','UOM','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
     y=totals(d,y,[['Subtotal',fm(c.sub)],...SST.pdfRows(r,fm),['Total ('+CURL()+')',fm(c.tot),1],...FXROWS()]);
     d.setFontSize(9);d.text(d.splitTextToSize((r.note?'Notes: '+r.note+'\n':'')+'Please quote this PO number on your delivery order and invoice.',182),14,y+6)})},
  stat:r=>mk('Statutory payment '+r.agency+' '+r.month,'STATUTORY PAYMENT VOUCHER',[['Payroll month',r.month||''],['Paid to',r.agency||''],['Date',r.date||'']],(d,y)=>{y=AT(d,{startY:y,head:[['Paid to','Payroll month','Method','Reference','Amount ('+CURL()+')']],body:[[r.agency||'',r.month||'',r.method||'',r.ref||'',fm(num(r.amt))]],columnStyles:{4:{halign:'right'}}})+8;totals(d,y,[['Total ('+CURL()+')',fm(num(r.amt)),1]])}),
@@ -3889,13 +3889,13 @@ const PDF={
  appt:r=>mk('Appointment '+(r.no||'')+' '+r.cust,'APPOINTMENT',[['Booking no.',r.no||''],['Date',r.date||''],['Time',r.time||''],['Status',r.status||'']],(d,y)=>{y=AT(d,{startY:y,head:[['Customer','Phone','Service','Therapist','Minutes','Price ('+CURL()+')']],body:[[r.cust||'',r.phone||'',r.service||'',r.staff||'',String(num(r.mins)||''),fm(num(r.price))]],columnStyles:{5:{halign:'right'}}})+8;totals(d,y,[['Price ('+CURL()+')',fm(num(r.price))],['Deposit ('+CURL()+')',fm(num(r.deposit))],['Balance ('+CURL()+')',fm(r2(num(r.price)-num(r.deposit))),1]])}),
  quo:r=>{const c=cnc(r),cu=L('cust').find(x=>x.name===r.cust)||{},vu=addD(r.date,num(r.valid)||30);return mk('Quotation '+r.no+' '+r.cust,'QUOTATION',[['Quotation no.',r.no],['Date',r.date],['Valid until',vu]],(d,y)=>{
    y=block(d,y,'QUOTATION FOR',[r.cust,cu.addr,[cu.phone,cu.email].filter(Boolean).join('   ')]);
-   y=AT(d,{startY:y,head:[['#','Description','Category','Qty','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
+   y=AT(d,{startY:y,head:[['#','Description','Category','Qty','UOM','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
    y=totals(d,y,[['Subtotal',fm(c.sub)],...SST.pdfRows(r,fm,(L('cust').find(x=>x.name===r.cust)||{}).sstno),['Total ('+CURL()+')',fm(c.tot),1],...FXROWS()]);
    d.setFontSize(9);const nl=d.splitTextToSize((r.note?'Notes: '+r.note+'\n':'')+'This quotation is valid until '+vu+'. Prices are in '+(FXP?FXP.fc:'Ringgit Malaysia')+'.',182);d.text(nl,14,y+6)})},
  dn:r=>{const c=cnc(r),cu=L('cust').find(x=>x.name===r.cust)||{},iv=L('sale').find(x=>x.no===r.inv);return mk('Debit Note '+r.no+' '+r.cust,'DEBIT NOTE',[['Debit note no.',r.no],['Date',r.date],['For invoice',r.inv||''],['Invoice date',iv?iv.date:'']],(d,y)=>{
    y=block(d,y,'BILL TO',[r.cust,cu.addr,[cu.phone,cu.email].filter(Boolean).join('   ')]);
    d.setFontSize(9.5);d.text('Reason: '+(r.reason||''),14,y);y+=6;
-   y=AT(d,{startY:y,head:[['#','Description','Category','Qty','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
+   y=AT(d,{startY:y,head:[['#','Description','Category','Qty','UOM','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
    y=totals(d,y,[['Subtotal',fm(c.sub)],...SST.pdfRows(r,fm,(L('cust').find(x=>x.name===r.cust)||{}).sstno),['Total charged ('+CURL()+')',fm(c.tot),1],...FXROWS()]);
    d.setFontSize(9);d.text(d.splitTextToSize('This amount is added to invoice '+(r.inv||'')+'.'+(r.note?'  Notes: '+r.note:''),182),14,y+6)})},
  tdo:r=>{const cu=L('cust').find(x=>x.name===r.cust)||{};return mk('DO '+r.no+' '+r.cust,'DELIVERY ORDER',[['DO no.',r.no],['Date',r.date],['Delivery by',r.ship||'']],(d,y)=>{
@@ -3906,20 +3906,20 @@ const PDF={
  cn:r=>{const c=cnc(r),cu=L('cust').find(x=>x.name===r.cust)||{},iv=L('sale').find(x=>x.no===r.inv);return mk('Credit Note '+r.no+' '+r.cust,'CREDIT NOTE',[['Credit note no.',r.no],['Date',r.date],['For invoice',r.inv||''],['Invoice date',iv?iv.date:'']],(d,y)=>{
    y=block(d,y,'CREDIT TO',[r.cust,cu.addr,[cu.phone,cu.email].filter(Boolean).join('   ')]);
    d.setFontSize(9.5);d.text('Reason: '+(r.reason||''),14,y);y+=6;
-   y=AT(d,{startY:y,head:[['#','Description','Category','Qty','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
+   y=AT(d,{startY:y,head:[['#','Description','Category','Qty','UOM','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
    y=totals(d,y,[['Subtotal',fm(c.sub)],...SST.pdfRows(r,fm,(L('cust').find(x=>x.name===r.cust)||{}).sstno),['Total credited ('+CURL()+')',fm(c.tot),1],...FXROWS()]);
    d.setFontSize(9);d.text(d.splitTextToSize((r.settle==='Refund paid to the customer'?'This amount has been refunded to you by '+(r.refm||'bank transfer')+'.':'This amount has been deducted from invoice '+(r.inv||'')+'.')+(r.note?'  Notes: '+r.note:''),182),14,y+6)})},
- sale:r=>{if(r.cancelled){const cu=L('cust').find(x=>x.name===r.cust)||{};return mk('Invoice '+r.no+' CANCELLED','CANCELLED INVOICE',[['Invoice no.',r.no],['Date',r.date],['Cancelled on',r.cxDate||'']],(d,y)=>{y=block(d,y,'BILL TO',[r.cust,cu.addr]);y=AT(d,{startY:y,head:[['#','Description','Category','Qty','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.cxItems),columnStyles:itemsCols})+8;d.setFontSize(11);d.setTextColor(200,30,30);d.setFont('helvetica','bold');d.text('THIS INVOICE IS CANCELLED — NOTHING IS PAYABLE.',14,y);d.setFont('helvetica','normal');d.setTextColor(0);d.setFontSize(9);d.text(d.splitTextToSize('Reason: '+(r.cxReason||''),182),14,y+6)})}
+ sale:r=>{if(r.cancelled){const cu=L('cust').find(x=>x.name===r.cust)||{};return mk('Invoice '+r.no+' CANCELLED','CANCELLED INVOICE',[['Invoice no.',r.no],['Date',r.date],['Cancelled on',r.cxDate||'']],(d,y)=>{y=block(d,y,'BILL TO',[r.cust,cu.addr]);y=AT(d,{startY:y,head:[['#','Description','Category','Qty','UOM','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.cxItems),columnStyles:itemsCols})+8;d.setFontSize(11);d.setTextColor(200,30,30);d.setFont('helvetica','bold');d.text('THIS INVOICE IS CANCELLED — NOTHING IS PAYABLE.',14,y);d.setFont('helvetica','normal');d.setTextColor(0);d.setFontSize(9);d.text(d.splitTextToSize('Reason: '+(r.cxReason||''),182),14,y+6)})}
   const c=sc(r),cu=L('cust').find(x=>x.name===r.cust)||{};return mk('Invoice '+r.no+' '+r.cust,'INVOICE',[['Invoice no.',r.no],['Date',r.date],['Terms',num(r.terms)+' days'],['Due date',c.due],['Salesperson',r.sp||'']],(d,y)=>{
   y=block(d,y,'BILL TO',[r.cust,cu.addr,[cu.phone,cu.email].filter(Boolean).join('   ')]);
-  y=AT(d,{startY:y,head:[['#','Description','Category','Qty','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
+  y=AT(d,{startY:y,head:[['#','Description','Category','Qty','UOM','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
   y=totals(d,y,[['Subtotal',fm(c.sub)],...SST.pdfRows(r,fm,(L('cust').find(x=>x.name===r.cust)||{}).sstno),['Total ('+CURL()+')',fm(c.tot),1],...FXROWS(),...(c.cr?[['Credit notes',fm(c.cr)]]:[]),['Paid',fm(c.paid)],['Balance due ('+CURL()+')',fm(c.bal),1]]);
   if((r.pays||[]).length)y=AT(d,{startY:y+4,head:[['Payment date','Method','Reference','Amount ('+CURL()+')']],body:r.pays.map(p=>[p.d,p.m||'Bank transfer',p.r||'',fm(p.a)]),columnStyles:{3:{halign:'right'}},tableWidth:130})+4;
   if(r.note){const nl=d.splitTextToSize('Notes: '+r.note,182);d.setFontSize(9);d.text(nl,14,y+6);y+=6+nl.length*4}
   einvQr(d,y+6,r)})},
  pur:r=>{MKATT=r.att||null;const c=pc(r),su=L('sup').find(x=>x.name===r.sup)||{};return mk('Purchase '+r.no+' '+r.sup,'PURCHASE INVOICE',[['Supplier inv.',r.no],['Date',r.date],['Terms',num(r.terms)+' days'],['Due date',c.due],['For job',r.sale||'General / stock']],(d,y)=>{
   y=block(d,y,'SUPPLIER',[r.sup,su.addr,[su.phone,su.email].filter(Boolean).join('   ')]);
-  y=AT(d,{startY:y,head:[['#','Description','Category','Qty','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
+  y=AT(d,{startY:y,head:[['#','Description','Category','Qty','UOM','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
   y=totals(d,y,[['Subtotal',fm(c.sub)],...SST.pdfRows(r,fm,(L('cust').find(x=>x.name===r.cust)||{}).sstno),['Total ('+CURL()+')',fm(c.tot),1],...FXROWS(),['Paid',fm(c.paid)],['Balance owing ('+CURL()+')',fm(c.bal),1]]);
   if((r.pays||[]).length)y=AT(d,{startY:y+4,head:[['Payment date','Reference','Amount ('+CURL()+')']],body:r.pays.map(p=>[p.d,p.r||'',fm(p.a)]),columnStyles:{2:{halign:'right'}},tableWidth:110})+2;docNote(d,y+8,r)})},
  exp:r=>(MKATT=r.att||null,mk('Voucher '+r.no,'PAYMENT VOUCHER',[['Voucher no.',r.no],['Date',r.date],['Paid by',r.method||'']],(d,y)=>{y=AT(d,{startY:y,head:[['Paid to','Category','Description','Amount (RM)']],body:[[r.payee||'',r.cat||'',r.desc||'',fm(num(r.amt))]],columnStyles:{3:{halign:'right'}}})+8;totals(d,y,[['Total (RM)',fm(num(r.amt)),1]]);docNote(d,y+12,r)})),
@@ -3937,7 +3937,7 @@ const PDF={
 };
 PDF.so=r=>{const c=cnc(r),cu=L('cust').find(x=>x.name===r.cust)||{};return mk('Sales Order '+r.no+' '+r.cust,'SALES ORDER',[['Sales order no.',r.no],['Date',r.date],...(r.cpo?[['Your PO no.',r.cpo]]:[]),...(r.dlv?[['Deliver by',r.dlv]]:[])],(d,y)=>{
    y=block(d,y,'ORDER FROM',[r.cust,cu.addr,[cu.phone,cu.email].filter(Boolean).join('   ')]);
-   y=AT(d,{startY:y,head:[['#','Description','Category','Qty','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
+   y=AT(d,{startY:y,head:[['#','Description','Category','Qty','UOM','Unit price ('+CURL()+')','Amount ('+CURL()+')']],body:itemsBody(r.items),columnStyles:itemsCols})+7;
    y=totals(d,y,[['Subtotal',fm(c.sub)],...SST.pdfRows(r,fm,cu.sstno),['Total ('+CURL()+')',fm(c.tot),1],...FXROWS()]);
    d.setFontSize(9);d.text(d.splitTextToSize((r.note?'Notes: '+r.note+'\n':'')+'Thank you for your order. This is not a tax invoice.',182),14,y+6)})};
 FXDOCS.forEach(t=>{const o=PDF[t];if(!o)return;PDF[t]=r=>{if(!r||!r.fc||!num(r.fr)||r._fxv)return o(r);FXP=r;let out;try{out=o(fxView(r))}catch(e){FXP=null;throw e}return Promise.resolve(out).finally(()=>{FXP=null})}});
