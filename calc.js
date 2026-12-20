@@ -246,7 +246,9 @@
   // Balances for one staff member in one year. leaves: all leave records (any staff); td: today "YYYY-MM-DD".
   function leaveBal(st, leaves, year, td, pol) {
     const sc = pol && pol.scales || {}, tk = sc[st.tier] || TIERS[st.tier] ? st.tier : 'A', t = { al: (sc[tk] && sc[tk].al) || (TIERS[tk] || TIERS.A).al, ml: (sc[tk] && sc[tk].ml) || (TIERS[tk] || TIERS.A).ml }, i = tierIdx(st, year), has = k => st[k] !== undefined && st[k] !== null && st[k] !== '';
-    const al0 = has('al') ? num(st.al) : t.al[i], ml0 = has('ml') ? num(st.ml) : t.ml[i], al = Math.max(al0, LEAVE_MIN.al[i]), ml = Math.max(ml0, LEAVE_MIN.ml[i]), raised = al > al0 || ml > ml0, rA = al > al0, rM = ml > ml0;
+    const yv = k => { const o = st[k + 'y']; return o && typeof o === 'object' && o[String(year)] !== undefined && o[String(year)] !== null && o[String(year)] !== '' ? num(o[String(year)]) : null; }; // own number for this year only (aly / mly); next year the scale applies again
+    const ya = yv('al'), ym = yv('ml');
+    const al0 = ya !== null ? ya : has('al') ? num(st.al) : t.al[i], ml0 = ym !== null ? ym : has('ml') ? num(st.ml) : t.ml[i], al = Math.max(al0, LEAVE_MIN.al[i]), ml = Math.max(ml0, LEAVE_MIN.ml[i]), raised = al > al0 || ml > ml0, rA = al > al0, rM = ml > ml0;
     const lv = (leaves || []).filter(l => l.staff === st.name && l.status === 'Approved' && String(l.from).startsWith(String(year)));
     const sumD = a => a.reduce((s, l) => s + num(l.days), 0);
     const tA = sumD(lv.filter(l => l.type === 'Annual')), tM = sumD(lv.filter(l => l.type === 'Medical')), tH = sumD(lv.filter(l => l.type === 'Hospitalisation')), cf = cfOf(st, leaves, year, td, pol);
