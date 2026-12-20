@@ -558,7 +558,7 @@ async function icSync(sl){if(!sl||sl.t!=='sale'||sl.co!==co)return;const id='ic-
   pays:(sl.pays||[]).map(x=>({d:x.d,a:x.a,m:x.m,r:'Paid to '+co+(x.r?' — '+x.r:'')})),
   note:'Bill linking: created automatically from '+co+' sales invoice '+(sl.no||'')+(sl.note?'\n'+sl.note:''),ic:{co,id:sl.id}});
  const k=['no','date','fc','fr','sup','terms','tax','items','pays','note'];if(cur.id&&k.every(f=>JSON.stringify(cur[f]??'')===JSON.stringify(rec[f]??'')))return;
- try{await put(rec,{quiet:true,ic:true,force:true});toast('Bill linking: '+(cur.id?'updated':'created')+' the purchase invoice in '+tgt)}catch(e){toast('Saved here, but bill linking could not '+(cur.id?'update':'create')+' the purchase invoice in '+tgt+'+(e&&e.message?': '+e.message:''))}}
+ try{await put(rec,{quiet:true,ic:true,force:true});toast('Bill linking: '+(cur.id?'updated':'created')+' the purchase invoice in '+tgt)}catch(e){toast('Saved here, but bill linking could not '+(cur.id?'update':'create')+' the purchase invoice in '+tgt+(e&&e.message?': '+e.message:''))}}
 async function cnUnrefund(n){if(!n||n.t!=='cn'||n.settle!=='Refund paid to the customer')return;const iv=L('sale').find(x=>x.no===n.inv);if(!iv)return;const ps=(iv.pays||[]).filter(p=>p.r!=='Refund '+n.no);if(ps.length===(iv.pays||[]).length)return;try{await put(Object.assign({},iv,{pays:ps}),{quiet:true})}catch(e){toast('Credit note deleted — please remove the refund line from '+iv.no+' yourself')}}
 
 /* ---------- sign in ---------- */
