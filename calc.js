@@ -215,7 +215,8 @@
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const addD = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso(d); };
   const dayDiff = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);
-  function tierIdx(st, year) { if (!st.join) return 0; const y = (new Date(year, 0, 1) - pd(st.join)) / (365.25 * 864e5); return serviceIdx(y); }
+  // Years of service: as at 1 January (default), or by 31 December when the policy says svc 'end' — staff then move up in the year they reach 2 / 5 years.
+  function tierIdx(st, year, pol) { if (!st.join) return 0; const at = pol && pol.svc === 'end' ? new Date(year, 11, 31) : new Date(year, 0, 1); const y = (at - pd(st.join)) / (365.25 * 864e5); return serviceIdx(y); }
   // Days of leave between two dates. Sundays and public holidays (list or "YYYY-MM-DD, …" text) don't count;
   // Saturday counts half a day only when halfSat is true (or halfSat is a number: 0, 0.5 or 1 day).
   function leaveDays(f, t, type, ph, halfSat) {
@@ -245,7 +246,7 @@
   }
   // Balances for one staff member in one year. leaves: all leave records (any staff); td: today "YYYY-MM-DD".
   function leaveBal(st, leaves, year, td, pol) {
-    const sc = pol && pol.scales || {}, tk = sc[st.tier] || TIERS[st.tier] ? st.tier : 'A', t = { al: (sc[tk] && sc[tk].al) || (TIERS[tk] || TIERS.A).al, ml: (sc[tk] && sc[tk].ml) || (TIERS[tk] || TIERS.A).ml }, i = tierIdx(st, year), has = k => st[k] !== undefined && st[k] !== null && st[k] !== '';
+    const sc = pol && pol.scales || {}, tk = sc[st.tier] || TIERS[st.tier] ? st.tier : 'A', t = { al: (sc[tk] && sc[tk].al) || (TIERS[tk] || TIERS.A).al, ml: (sc[tk] && sc[tk].ml) || (TIERS[tk] || TIERS.A).ml }, i = tierIdx(st, year, pol), has = k => st[k] !== undefined && st[k] !== null && st[k] !== '';
     const yv = k => { const o = st[k + 'y']; return o && typeof o === 'object' && o[String(year)] !== undefined && o[String(year)] !== null && o[String(year)] !== '' ? num(o[String(year)]) : null; }; // own number for this year only (aly / mly); next year the scale applies again
     const ya = yv('al'), ym = yv('ml');
     const al0 = ya !== null ? ya : has('al') ? num(st.al) : t.al[i], ml0 = ym !== null ? ym : has('ml') ? num(st.ml) : t.ml[i], al = Math.max(al0, LEAVE_MIN.al[i]), ml = Math.max(ml0, LEAVE_MIN.ml[i]), raised = al > al0 || ml > ml0, rA = al > al0, rM = ml > ml0;
