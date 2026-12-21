@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>My claims</title>
+<link rel="icon" href="gl-icon.png?v=2">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#141517);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#d4d6da,#2d3036);--soft:light-dark(#f4f5f6,#23262a);--acc:light-dark(#7C3AED,#8B5CF6);--good:light-dark(#0b7a3b,#4fd08a);--bad:light-dark(#c0261b,#ff7d70);--warn:light-dark(#9a5b00,#ffb547)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:#111214;color:#fff;padding:18px}
+header .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header img{height:34px}header h1{font-size:20px;margin:0;line-height:1.2}header p{margin:0;color:#b9bdc3;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+h2{font-size:18px;margin:0 0 10px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.bals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bal{background:var(--soft);border-radius:12px;padding:12px;text-align:center}
+.bal b{display:block;font-size:26px;line-height:1.1}.bal span{font-size:13px;color:var(--mute)}
+.bal small{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-top:10px}
+input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%;color:var(--ink);font-size:16px}
+textarea{min-height:80px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff;width:100%;margin-top:14px}
+.btn.s{min-height:34px;padding:4px 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:wait}
+.days{margin-top:10px;font-size:15px}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+.ok{color:var(--good)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}
+.list li:first-child{border-top:0}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:600;background:var(--soft)}
+.pill.g{color:var(--good)}.pill.r{color:var(--bad)}.pill.w{color:var(--warn)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111214;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw}
+.tot{font-size:15px;margin-top:6px}
+</style></head>
+<body>
+<header><div class="in"><img src="gl-icon.png?v=2" alt=""><div><h1>My claims</h1><p id="who">Loading…</p></div></div></header>
+<main>
+ <div id="bad" class="card" hidden><h2>This link doesn’t work</h2><p id="badt" class="mute"></p></div>
+ <div id="app" hidden>
+  <div class="card"><h2>Summary</h2>
+   <div class="bals">
+    <div class="bal"><b id="sP">–</b><span>Waiting approval</span></div>
+    <div class="bal"><b id="sA">–</b><span>Approved, not paid</span></div>
+    <div class="bal"><b id="sD">–</b><span>Paid (this year)</span></div>
+   </div>
+  </div>
+  <form class="card" id="f"><h2>New claim</h2>
+   <div class="row"><label>Receipt date<input name="date" type="date" required></label><label>Amount (RM)<input name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00"></label></div>
+   <label>Claim type<select name="type" id="ctype"></select></label>
+   <label>Description<textarea name="desc" maxlength="500" placeholder="e.g. Petrol to customer site, parking at hospital"></textarea></label>
+   <div style="margin-top:10px"><span class="small"><b>Receipt</b> (photo or PDF)</span>
+    <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn s" id="dcam">📷 Take photo</button><button type="button" class="btn s" id="dfile">📄 Upload photo / PDF</button></div>
+    <input type="file" id="fcam" accept="image/*" capture="environment" hidden><input type="file" id="ffile" accept="image/jpeg,image/png,image/heic,image/webp,application/pdf" hidden>
+    <div class="small" id="docname" style="margin-top:6px"></div></div>
+   <div class="err" id="ferr"></div>
+   <button class="btn p" type="submit" id="go">Send claim</button>
+  </form>
+  <div class="card"><h2>My claims</h2><ul class="list" id="mine"></ul></div>
+  <p class="small mute" style="text-align:center;margin-top:18px">This link is personal to you. Bookmark it, and don’t share it.</p>
+ </div>
+</main>
+<div id="toast" hidden></div>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+(()=>{'use strict';
+const C=window.GL_CONFIG||window.CONFIG||{};const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmD=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return d||'';const [y,m,dd]=d.split('-');return +dd+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+' '+y};
+const RM=v=>'RM '+(Number(v)||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,4000)};
+const msg=e=>String((e&&(e.message||e.error_description))||e||'').replace(/^.*?ERROR:\s*/,'')||'Something went wrong. Please try again.';
+const key=(new URLSearchParams(location.hash.slice(1))).get('k')||'';
+const bad=t=>{$('#who').textContent='';$('#badt').textContent=t;$('#bad').hidden=false;$('#app').hidden=true};
+if(!C.supabaseUrl||!window.supabase)return bad('The page could not load. Please refresh.');
+if(key.length<32)return bad('Please open the full link your employer sent you.');
+const sb=supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}});
+const DEFT=['Medical','Dental','Optical','Safety shoes','Accommodation','Travel / mileage','Parking & toll','Meals','Phone & internet','Materials & supplies','Entertainment','Others'];
+let D=null,DOC=null;
+async function load(){
+ const {data,error}=await sb.rpc('gl_staff_claim',{k:key});
+ if(error||!data)return bad(error?msg(error):'This claim link is not valid any more.');
+ D=data;$('#who').textContent=(D.staff.name||'')+' · '+D.company;
+ const ts=(D.types&&D.types.length?D.types:DEFT),sel=$('#ctype'),cur=sel.value;sel.innerHTML=ts.map(t=>`<option>${esc(t)}</option>`).join('');if(cur&&ts.includes(cur))sel.value=cur;
+ const f=$('#f');f.date.max=D.today;if(!f.date.value)f.date.value=D.today;
+ const L=D.claims||[],y=D.today.slice(0,4),s=(a)=>a.reduce((t,c)=>t+(Number(c.amt)||0),0),paid=c=>!!(c.paidDate||c.paidIn);
+ $('#sP').textContent=RM(s(L.filter(c=>c.status==='Pending')));$('#sA').textContent=RM(s(L.filter(c=>c.status==='Approved'&&!paid(c))));$('#sD').textContent=RM(s(L.filter(c=>c.status==='Approved'&&paid(c)&&String(c.date).startsWith(y))));
+ $('#mine').innerHTML=L.length?L.map(c=>{const st=c.status==='Approved'?(paid(c)?'<span class="pill g">Paid</span>':'<span class="pill g">Approved</span>'):c.status==='Rejected'?'<span class="pill r">Rejected</span>':'<span class="pill w">Waiting</span>';
+  return `<li><div><b>${esc(c.type)}</b> · ${esc(RM(c.amt))}<br><span class="small mute">${esc(fmD(c.date))}${c.desc?' · '+esc(c.desc):''}${c.doc?'<br>📎 '+esc(c.doc):''}${c.paidIn?'<br>Paid with '+esc(c.paidIn)+' salary':c.paidDate?'<br>Paid on '+esc(fmD(c.paidDate)):''}</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${st}${c.status==='Pending'&&c.via==='Staff link'?`<button type="button" class="btn s" data-add="${esc(c.id)}">${c.doc?'Change receipt':'Add receipt'}</button><button type="button" class="btn s" data-x="${esc(c.id)}">Withdraw</button>`:''}</div></li>`}).join(''):'<li class="mute">No claims yet.</li>';
+ $('#app').hidden=false;$('#bad').hidden=true}
+async function shrink(file){if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size<700e3)return file;try{const u=URL.createObjectURL(file);const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});const k=Math.min(1,2000/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.82));return b?new File([b],(file.name||'receipt').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file}catch(e){return file}}
+async function pickDoc(file){if(!file)return;if(file.type==='image/heic'||/\.heic$/i.test(file.name))return toast('This photo format (HEIC) cannot be sent. Please use “Take photo”, or choose a JPG or PDF.');
+ if(!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type))return toast('Please choose a photo (JPG / PNG) or a PDF');file=await shrink(file);if(file.size>10*1024*1024)return toast('The file is larger than 10 MB');
+ DOC=file;$('#docname').innerHTML='📎 '+esc(file.name||'photo')+' <button type="button" class="btn s" id="docrm">Remove</button>'}
+$('#dcam').addEventListener('click',()=>$('#fcam').click());$('#dfile').addEventListener('click',()=>$('#ffile').click());
+['#fcam','#ffile'].forEach(id=>$(id).addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';pickDoc(f)}));
+$('#docname').addEventListener('click',e=>{if(e.target.id==='docrm'){DOC=null;$('#docname').textContent=''}});
+const rnd=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(x=>(x%36).toString(36)).join('')};
+async function sendDoc(cid,file){const ext=file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg';const path=D.company+'/'+cid+'/rc-'+rnd()+'.'+ext;
+ const {error:e1}=await sb.storage.from('receipts').upload(path,file,{contentType:file.type,upsert:false});if(e1)throw e1;
+ const {error:e2}=await sb.rpc('gl_staff_claim_doc',{k:key,cid,p:path,fname:file.name||('receipt.'+ext),ftype:file.type,fsize:file.size});if(e2)throw e2}
+let ADDTO=null;const fadd=document.createElement('input');fadd.type='file';fadd.accept='image/*,application/pdf';fadd.hidden=true;document.body.append(fadd);
+fadd.addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!ADDTO)return;DOC=null;await pickDoc(f);const file=DOC;DOC=null;$('#docname').textContent='';if(!file)return;
+ toast('Sending…');try{await sendDoc(ADDTO,file);toast('Receipt added ✓')}catch(x){toast('Could not send the receipt: '+msg(x))}load()});
+$('#f').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,amt=Math.round((Number(f.amt.value)||0)*100)/100;$('#ferr').textContent='';
+ if(!f.date.value)return $('#ferr').textContent='Enter the receipt date.';if(!(amt>0))return $('#ferr').textContent='Enter the amount.';
+ if(D.lock&&f.date.value<=D.lock)return $('#ferr').textContent='That month is closed in the books (up to '+fmD(D.lock)+'). Use a later date or ask your employer.';
+ if(!DOC&&!confirm('Send without a receipt? Your employer may need it to approve.'))return;
+ $('#go').disabled=true;const {data:nid,error}=await sb.rpc('gl_staff_claim_apply',{k:key,cdate:f.date.value,ctype:f.type.value,descr:f.desc.value.trim(),amt});
+ if(error){$('#go').disabled=false;return $('#ferr').textContent=msg(error)}
+ let dmsg='';if(DOC&&nid){try{await sendDoc(nid,DOC)}catch(x){dmsg=' But the receipt could not be sent ('+msg(x)+') — press “Add receipt” on the claim below to try again.'}}
+ $('#go').disabled=false;DOC=null;$('#docname').textContent='';const keepT=f.type.value;f.reset();f.type.value=keepT;f.date.value=D.today;toast('Sent ✓ Your employer will approve it.'+dmsg);if(dmsg)$('#ferr').textContent=dmsg.trim();load()});
+$('#mine').addEventListener('click',async e=>{const ad=e.target.closest('[data-add]');if(ad){ADDTO=ad.dataset.add;fadd.click();return}const b=e.target.closest('[data-x]');if(!b)return;if(!confirm('Withdraw this claim?'))return;
+ b.disabled=true;const {error}=await sb.rpc('gl_staff_claim_cancel',{k:key,cid:b.dataset.x});if(error){b.disabled=false;return toast(msg(error))}toast('Withdrawn');load()});
+window.addEventListener('hashchange',()=>location.reload());
+load().catch(e=>bad(msg(e)));
+})();
+</script>
+</body></html>
