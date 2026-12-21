@@ -4139,7 +4139,7 @@ const PDF={
  leave:r=>{const st=staffBy(r.staff)||{},b=bal(st,String(r.from).slice(0,4));return mk('Leave '+r.staff+' '+r.from,'LEAVE APPLICATION',[['Employee',r.staff],['Status',r.status]],(d,y)=>{
   y=AT(d,{startY:y,head:[['Leave type','From','To','Days','Reason']],body:[[r.type,r.from,r.to,String(r.days),r.reason||'']]})+6;
   AT(d,{startY:y,head:[['Balance '+String(r.from).slice(0,4),'Entitled','Carried fwd','Taken (approved)','Balance']],body:[['Annual (earned to date)',b.earned,b.cf,b.tA,b.aBal],['Medical',b.mlE,'-',b.tM,b.mBal]].map(x=>x.map(String))})})},
- claim:r=>{const c=cover(r);return mk('Claim '+r.staff+' '+r.date,'CLAIM',[['Claimed by',r.staff],['Date',r.date],['Status',r.status],r.paidDate?['Paid',dmy(r.paidDate)+' · '+(r.paidMethod||'')]:['Paid in payroll',r.paidIn||'Not yet']],(d,y)=>{
+ claim:r=>{MKATT=r.att||null;const c=cover(r);return mk('Claim '+r.staff+' '+r.date,'CLAIM',[['Claimed by',r.staff],['Date',r.date],['Status',r.status],...(r.sale||r.cust?[['For job',[r.sale,r.cust].filter(Boolean).join(' · ')]]:[]),r.paidDate?['Paid',dmy(r.paidDate)+' · '+(r.paidMethod||'')]:['Paid in payroll',r.paidIn||'Not yet']],(d,y)=>{
   y=AT(d,{startY:y,head:[['Type','Description','Nights','Amount (RM)']],body:[[r.type,r.desc||'',num(r.nights)?String(num(r.nights)):'-',fm(num(r.amt))]],columnStyles:{3:{halign:'right'}}})+7;
   y=totals(d,y,[['Total claim (RM)',fm(num(r.amt)),1]]);d.setFontSize(9);if(r.link)d.text('Receipt: '+r.link,14,y+9)})},
 };
