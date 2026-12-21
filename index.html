@@ -339,7 +339,7 @@ body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=
 
 <script>if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location=window.self.location}catch(e){}}</script><script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="calc.js?v=20261217a"></script>
+<script src="calc.js?v=20261221lv"></script>
 <script src="qrcode.js"></script>
 <script src="stmtmatch.js?v=1"></script>
 <script src="sst.js?v=1"></script>
@@ -1035,6 +1035,7 @@ async function saveForm(){const v=vals();const t=F.t;let autoNo='';if(t==='staff
  if((t==='staff'||t==='cust'||t==='sup')&&!v.name)return need('name','Name is required');
  if(t==='idate'){if(!v.title)v.title=v.kind;if(!/^\d{4}-\d{2}-\d{2}$/.test(v.date||''))return toast('Enter the due date');if(F.rec.done&&v.date>=today())v.done=false}
  if(t==='leave'&&!v.days)v.days=leaveDays(v.staff,v.from,v.to,v.type);
+ if(t==='leave'&&v.type==='Annual'&&!['Rejected','Cancelled'].includes(v.status)){const st=staffBy(v.staff);if(st){const a=GLCalc.annualLeft(st,L('leave'),v,today(),LVP());if(num(v.days)>a.avail)return toast(`Not enough annual leave: ${v.staff} can take ${Math.max(0,a.avail)} day${a.avail===1?'':'s'} (balance ${a.bal}${a.pend?', '+a.pend+' waiting for approval':''}), not ${num(v.days)}.`)}}
  if(t==='leave'&&v.status!=='Rejected'&&L('leave').some(x=>x.id!==v.id&&x.staff===v.staff&&x.type===v.type&&x.from===v.from&&x.to===v.to&&x.status!=='Rejected'))return toast(v.staff+' already has '+v.type.toLowerCase()+' leave on these dates');
  if(t==='stat'){if(!(num(v.amt)>0))return toast('Enter the amount paid');if(!v.month)return toast('Choose the payroll month')}
  if(t==='loan'){if(!v.lender)return toast('Enter the director / lender name');if(v.kind===LKBACK){const due=loanCalc('9999-12-31',v.lender).due-(F.rec&&F.rec.id&&F.rec.lender===v.lender?num(F.rec.amt)*(F.rec.kind===LKBACK?-1:LKD.includes(F.rec.kind)?1:0):0);if(num(v.amt)>due+0.005)return toast(`Paid back is more than the ${RM(due)} ${v.lender} owes the company`)}if(!(num(v.amt)>0))return toast('Enter the amount');if(v.kind===LKOUT){const bal=loanCalc('9999-12-31',v.lender).bal+(F.rec&&F.rec.id&&F.rec.kind===LKOUT?num(F.rec.amt):0)-(F.rec&&F.rec.id&&(F.rec.kind===LKIN||F.rec.kind===LKOPEN)&&F.rec.lender===v.lender?num(F.rec.amt):0);if(num(v.amt)>bal+0.005)return toast(`Repayment is more than the ${RM(bal)} owed to ${v.lender}`)}if(!v.no){v.no=nextNo('loan','LN',v.date);autoNo='LN'}if(L('loan').some(x=>x.no===v.no&&x.id!==v.id))return toast('Ref number already used')}
