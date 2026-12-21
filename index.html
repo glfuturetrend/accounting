@@ -824,6 +824,8 @@ function plCalc0(f,t){
  const rdT=r2(sum(S,s=>num(s.rnd))-sum(L('cn').filter(n=>n.date>=f&&n.date<=t),n=>num(n.rnd))+sum(L('dn').filter(n=>n.date>=f&&n.date<=t),n=>num(n.rnd)));if(Math.abs(rdT)>0.004)rev['Rounding adjustment']=rdT;
  const revT=sum(Object.values(rev),x=>x);
  const CAPB=faCap(),PB=L('pur').filter(p=>!p.ob&&p.date>=f&&p.date<=t&&!CAPB.bills.has(p.id)),cogs=sum(PB.filter(p=>!p.ecat),p=>pc(p).tot),PE=PB.filter(p=>p.ecat);
+ // Cost of goods by item category, like revenue: each bill's total (with SST / rounding) is shared over its lines.
+ const cogsBy={};PB.filter(p=>!p.ecat).forEach(p=>{const T=pc(p).tot,it=(p.items||[]).filter(i=>lineAmt(i)),ls=sum(it,i=>lineAmt(i));if(!it.length||!ls){cogsBy.Other=r2((cogsBy.Other||0)+T);return}let left=T;it.forEach((i,n)=>{const k=i.cat||'Other',a=n===it.length-1?left:r2(T*lineAmt(i)/ls);left=r2(left-a);cogsBy[k]=r2((cogsBy[k]||0)+a)})});
  const dv=DRV(),trans=sum(S.filter(s=>!dv||s.ship!==dv),s=>s.trans);
  const E=L('exp').filter(e=>eD(e)>=f&&eD(e)<=t&&e.cat!=='SST paid to Customs'&&!CAPB.exps.has(e.id)),ex={};
  E.forEach(e=>{const k=e.cat||'Other';ex[k]=(ex[k]||0)+num(e.amt)});
@@ -833,7 +835,7 @@ function plCalc0(f,t){
  const sal=sum(PY,p=>p.gross+p.ot+p.bonus),stat=sum(PY,p=>p.epfR+p.socR+p.eisR);
  const cl=sum(L('claim').filter(c=>c.status==='Approved'&&c.date>=f&&c.date<=t),c=>c.amt);
  const FP=faPeriod(f,t),gp=revT-cogs,net=gp-trans-exT-sal-stat-cl-FP.dep+FP.gains;
- return {rev,revT,cogs,gp,trans,ex,exT,sal,stat,cl,net,dep:FP.dep,faGain:FP.gains,latiff:DRV()?S.filter(s=>s.ship===DRV()).length:0,n:S.length}}
+ return {rev,revT,cogs,cogsBy,gp,trans,ex,exT,sal,stat,cl,net,dep:FP.dep,faGain:FP.gains,latiff:DRV()?S.filter(s=>s.ship===DRV()).length:0,n:S.length}}
 // An expense counts in profit on its invoice / bill date and leaves cash or bank on its payment date. SST paid to Customs only clears the liability.
 const eD=e=>e.cat==='SST paid to Customs'?e.date:(e.invDate||e.date);
 // Payment date of an expense; blank = not paid yet (owed), so it sorts after every real date.
@@ -1464,7 +1466,9 @@ const clPolCard=()=>{const p=CLP(),set=!!(sets().clp&&sets().clp.types),lim=p.ty
 V.claims=()=>{const rows=filt(L('claim').filter(c=>inP(c.date))).sort((a,b)=>String(b.date).localeCompare(a.date));
  const cols=[{h:'Date',cl:()=>'nw',v:r=>r.date},{h:'Staff',v:r=>r.staff,x:r=>go('payroll',r.staff)},{h:'Type',v:r=>r.type},{h:'Description',v:r=>r.desc},{h:'Amount',n:1,sum:1,v:r=>r.amt},{h:'Limit',v:r=>climit(r)?cover(r).txt:'',x:r=>{const l=climit(r);if(!l)return '<small class="mute">no limit</small>';const c=cover(r);return `<small class="${c.ok?'mute':'r'}">${esc(l.label)}${c.ok?'':' · over'}</small>`}},{h:'Status',v:r=>r.status,x:r=>`<span class="pill ${r.status==='Approved'?'g':r.status==='Rejected'?'r':'w'}">${esc(r.status)}</span>`},{h:'Paid in payroll',v:r=>r.paidIn||'',x:r=>r.paidIn?go('payroll',r.staff,r.paidIn):'<span class="mute">not yet</span>'},{h:'',v:()=>'',x:r=>acts(r,r.status==='Pending'?`<button class="btn s" data-a="approve" data-id="${esc(r.id)}">Approve</button>`:'')}];
  return listView('Staff claims','claim',rows,cols,clPolCard())};
-function plRows(p){const r=[['Revenue','','h']];Object.entries(p.rev).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>r.push(['  '+k,v]));r.push(['Total revenue',p.revT,'t'],['Cost of goods (purchase invoices)',-p.cogs],['Gross profit',p.gp,'t'],['Operating expenses','','h'],['  External transport / delivery',-p.trans]);
+// Cost-of-goods lines; anything added later (stock, journals, exchange) shows as its own line so the lines add up to the total.
+const cogsLines=p=>{const L0=Object.entries(p.cogsBy||{}).filter(([,v])=>Math.abs(v)>0.004).sort((a,b)=>b[1]-a[1]),d=r2(num(p.cogs)-sum(L0,x=>x[1]));if(Math.abs(d)>0.004)L0.push([L0.length?'Stock and other adjustments':'Purchases',d]);return L0};
+function plRows(p){const r=[['Revenue','','h']];Object.entries(p.rev).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>r.push(['  '+k,v]));r.push(['Total revenue',p.revT,'t'],['Cost of goods','','h']);cogsLines(p).forEach(([k,v])=>r.push(['  '+k,-v]));r.push(['Total cost of goods',-p.cogs,'t'],['Gross profit',p.gp,'t'],['Operating expenses','','h'],['  External transport / delivery',-p.trans]);
  Object.entries(p.ex).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>r.push(['  '+k,-v]));r.push(['  Salaries, allowances & OT',-p.sal],['  Employer EPF, SOCSO & EIS',-p.stat],['  Staff claims',-p.cl],...(p.dep?[['  Depreciation of fixed assets',-p.dep]]:[]),['Total expenses',-(p.trans+p.exT+p.sal+p.stat+p.cl+(p.dep||0)),'t'],...(p.faGain?[['Gain / (loss) on sale of fixed assets',p.faGain]]:[]),...(p.fx?[['Exchange gain / (loss) on foreign invoices',p.fx]]:[]),['Net profit',p.net,'t']);return r}
 const stmt=rows=>`<div class="tw" style="max-width:760px"><table>${rows.map(([l,v,s])=>`<tr class="${s==='h'?'hh':s==='t'?'tot':''}"><td style="${String(l).startsWith('  ')?'padding-left:22px':''}">${esc(String(l).trim())}</td><td class="num ${num(v)<0&&s==='t'?'r':''}">${v===''?'':fm(num(v))}</td></tr>`).join('')}</table></div>`;
 V.pl=()=>{const p=plCalc(from,to);return head('Profit & loss',`<button class="btn" data-a="plpdf">PDF</button>`,false)+`<p class="mute" style="margin-top:-8px">${fmD(from)} to ${fmD(to)}${p.revT&&Math.abs(p.net/p.revT)<=1?' · net margin '+pct(p.net/p.revT):''}</p>`+stmt(plRows(p))+`<p class="note">${DRV()?`${esc(DRV())} made ${p.latiff} deliveries this period (job costing charges ${RM(DRVC())} each; the driver’s pay is already in salaries, so it is not counted twice here). `:''}SST collected is a liability, not revenue — see Balance Sheet.</p>`};
@@ -2591,7 +2595,7 @@ async function apCollect(opt) {
   }
   const pl = (name, v, inc) => { v = r2(v); if (Math.abs(v) < 0.005) return; const pos = inc ? -v : v; tb.push({ acc: name, type: inc ? 'Profit & loss · income' : 'Profit & loss · expense', dr: pos > 0 ? Math.abs(v) : '', cr: pos < 0 ? Math.abs(v) : '' }); };
   Object.entries(p.rev).sort((a, b2) => b2[1] - a[1]).forEach(([k, v]) => pl('Sales — ' + k, v, true));
-  pl('Cost of goods (purchase invoices)', p.cogs); pl('External transport / delivery', p.trans);
+  cogsLines(p).forEach(([k, v]) => pl('Cost of goods — ' + k, v)); pl('External transport / delivery', p.trans);
   Object.entries(p.ex).sort((a, b2) => b2[1] - a[1]).forEach(([k, v]) => pl('Expense — ' + k, v));
   pl('Salaries, allowances & OT', p.sal); pl('Employer EPF, SOCSO & EIS', p.stat); pl('Staff claims', p.cl); pl('Depreciation of fixed assets', p.dep || 0); pl('Gain on sale of fixed assets', p.faGain || 0, true);
   const tDr = r2(tb.reduce((t, x) => t + (Number(x.dr) || 0), 0)), tCr = r2(tb.reduce((t, x) => t + (Number(x.cr) || 0), 0));
@@ -3904,7 +3908,7 @@ function consolIC(c,sel){const me=coNorm(c),G=new Map(sel.filter(x=>x!==c).map(x
 function consolCalc(sel){const keep=co,kcf=CCF,per={};CCF=null;try{sel.forEach(c=>{co=c;const p=plCalc(from,to),b=bsCalc(to);per[c]={pl:plRows(p),bs:bsRows(b),ic:consolIC(c,sel),ok:Math.abs(b.assets-b.liab-b.eq)<0.01}})}finally{co=keep;CCF=kcf}
  const merge=k=>{const M=[];sel.forEach(c=>{let at=-1;per[c][k].forEach(([l,v,st])=>{const i=M.findIndex(m=>m.l===l);if(i>=0){at=i;return}M.splice(at+1,0,{l,st});at=at+1})});return M};
  const ic={sales:r2(sum(sel,c=>per[c].ic.sales)),pur:r2(sum(sel,c=>per[c].ic.pur)),ar:r2(sum(sel,c=>per[c].ic.ar)),ap:r2(sum(sel,c=>per[c].ic.ap))};
- const elPL={'Total revenue':-ic.sales,'Cost of goods (purchase invoices)':ic.pur,'Gross profit':r2(ic.pur-ic.sales),'Net profit':r2(ic.pur-ic.sales)},elBS={'  Trade receivables':-ic.ar,'Total assets':-ic.ar,'  Trade payables':-ic.ap,'Total liabilities':-ic.ap,'Liabilities + equity':-ic.ap};
+ const elPL={'Total revenue':-ic.sales,'Total cost of goods':ic.pur,'Gross profit':r2(ic.pur-ic.sales),'Net profit':r2(ic.pur-ic.sales)},elBS={'  Trade receivables':-ic.ar,'Total assets':-ic.ar,'  Trade payables':-ic.ap,'Total liabilities':-ic.ap,'Liabilities + equity':-ic.ap};
  const val=(c,k,l)=>{const r=per[c][k].find(x=>x[0]===l);return r&&r[1]!==''?num(r[1]):r?'':0};
  const build=(k,el)=>merge(k).map(m=>{const vs=sel.map(c=>val(c,k,m.l)),hd=m.st==='h',e=hd?'':(el[m.l]||0),tot=hd?'':r2(sum(vs,v=>num(v))+num(e));return {...m,vs:vs.map(v=>hd?'':v),e,tot}});
  return {per,ic,pl:build('pl',elPL),bs:build('bs',elBS)}}
