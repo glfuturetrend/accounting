@@ -120,6 +120,7 @@ APB.pdf = function (rep, pack, env) {
   for (let i = 1; i <= n; i++) {
     d.setPage(i);
     if (env.logo) { try { d.saveGraphicsState(); d.setGState(new d.GState({ opacity: 0.06 })); const ww = rep.land ? 150 : 120, wh = ww * 213 / 434; d.addImage(env.logo, 'PNG', (W - ww) / 2, (H - wh) / 2, ww, wh); d.restoreGraphicsState(); } catch (e) { } }
+    if (env.nobrand) { if (n > 1) { d.setFont('helvetica', 'normal'); d.setFontSize(7.5); d.setTextColor(110); d.text('Page ' + i + ' of ' + n, W - 14, H - 9.5, { align: 'right' }); d.setTextColor(0); } continue; }
     d.setDrawColor(220); d.setLineWidth(0.2); d.line(14, H - 14, W - 14, H - 14);
     d.setFont('helvetica', 'normal'); d.setFontSize(7.5); d.setTextColor(110);
     d.text(pdfTxt((pack.label || 'Audit pack ' + pack.id) + ' - generated ' + pack.stamp + ' by ' + pack.by + ' - OMNIME ACCOUNTING'), 14, H - 9.5);

@@ -640,7 +640,7 @@ const paySetCard=()=>{const s=sets(),m=cdMiss(co).filter(x=>PSETK.includes(x[0])
 const cdMiss=c=>{const s=R.find(r=>r.t==='set'&&r.co===c)||{};return CDREQ(s).filter(([k])=>!String(s[k]==null?'':s[k]).trim())};
 const BKS=()=>{const s=sets();return {on:s.bk_on==='true',slug:s.bk_slug||'',title:s.bk_title||'',svcs:Array.isArray(s.bk_services)?s.bk_services:[],staff:Array.isArray(s.bk_staff)?s.bk_staff:[],open:s.bk_open||'10:00',close:s.bk_close||'19:00',days:s.bk_days||'1,2,3,4,5,6',step:s.bk_step||'30',note:s.bk_note||'',cancelh:s.bk_cancelh||'2',mfee:r2(num(s.mb_fee)),mmonths:Math.round(num(s.mb_months))||12,foc:Array.isArray(s.mb_foc)?s.mb_foc:[],focn:Math.round(num(s.mb_focn))||0}};
 const BKURL=slug=>location.origin+location.pathname.replace(/[^/]*$/,'')+'book.html?b='+encodeURIComponent(slug);
-const brandOn=()=>!(((COMP.find(x=>x.name===co)||{}).perms)||{}).nobrand;
+const brandOn=()=>planOf(co)!=='vip';
 const PLANS=[['bronze','Bronze','Software Starter · RM 39 / month · 2 users'],['silver','Silver','Software Business · RM 89 / month · 5 users'],['gold','Gold','Advisory + software · from RM 199 / month'],['platinum','Platinum','Accounting + software, we key in · from RM 450 / month'],['diamond','Diamond','Platinum + priority team · custom price'],['vip','Supreme VIP','Everything included · by invitation']];
 const PLAN_USERS={bronze:2,silver:5,gold:5,platinum:5,diamond:10,vip:0};
 const TIER={bronze:{ic:'🥉',acc:'#a0561c',top:'linear-gradient(90deg,#2b1a0f,#141517 70%)',hi:'#e0a46e',msg:'Your books, invoices and reports — all in one place.',perks:['Quotations, invoices and credit notes','Purchases and expenses with receipts','Profit & loss, balance sheet and aging']},
@@ -1306,7 +1306,7 @@ async function meRun(ym){if(onTrial())return toast(TRIAL_NODL);if(SUSP)return to
  try{say('Collecting the figures…');const pack=await apCollect({from:f,to:t,withDocs:false});pack.label='Month end '+ym;
   const want=['Profit and Loss','Balance Sheet','Customer Aging','Supplier Aging'],reps=want.map(w=>pack.reports.find(r=>r.title===w)).filter(Boolean);
   say('Making the PDF…');const PL=await loadPdfLib(),out=await PL.PDFDocument.create();
-  for(const rep of reps){const src=await PL.PDFDocument.load(APB.pdf(rep,pack,{jsPDF:window.jspdf.jsPDF,logo:LOGO}));(await out.copyPages(src,src.getPageIndices())).forEach(pg=>out.addPage(pg))}
+  for(const rep of reps){const src=await PL.PDFDocument.load(APB.pdf(rep,pack,{jsPDF:window.jspdf.jsPDF,logo:brandOn()?LOGO:null,nobrand:!brandOn()}));(await out.copyPages(src,src.getPageIndices())).forEach(pg=>out.addPage(pg))}
   await saveFile(fn(co)+' Month end '+ym+'.pdf',new Blob([await out.save()],{type:'application/pdf'}));
   try{await sb.from('gl_exports').insert({co,kind:'month_end',period_from:f,period_to:t,records:reps.reduce((n,r)=>n+r.rows.length,0),files:1,sha256:''})}catch(_){}
   if(relock){const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid()),lockdt:t,mend:Object.assign({},MEND(),{[ym]:{at:today(),by:myEmail()}})});await put(v,{quiet:true,monthEnd:true});toast(mn+' closed · locked up to '+fmD(t))}
@@ -2049,7 +2049,7 @@ function admBox(i){const c=COMP[i];if(!c)return;ADMI=i;F={t:'admco'};const pm=c.
  <label class="f"><span>Stock add-on</span><select name="stock">${[['','Off'],['basic','Basic'],['con','Construction']].map(([k,l])=>`<option value="${k}" ${STK(c.name)===k?'selected':''}>${l}</option>`).join('')}</select></label>
  <label class="f"><span>Delivery orders (DO)</span><select name="tdo"><option value="1">On</option><option value="0" ${pm.tdo===false?'selected':''}>Off</option></select></label>
  <label class="f"><span>Appointments &amp; online booking</span><select name="appt"><option value="0">Off</option><option value="1" ${c.appt?'selected':''}>On</option></select></label></div>
- <div class="f full" style="margin-top:8px"><span>The client can</span><div style="display:grid;gap:6px;margin-top:4px">${[['pdf','Download PDFs',pm.pdf],['wa','Send by WhatsApp',pm.wa],['mail','Send by email',pm.mail],['brand','Show the OMNIME Technologies logo in the PDF footer',!pm.nobrand]].map(([k,l,on])=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="${k}" ${on?'checked':''} style="width:auto"> ${l}</label>`).join('')}</div></div>
+ <div class="f full" style="margin-top:8px"><span>The client can</span><div style="display:grid;gap:6px;margin-top:4px">${[['pdf','Download PDFs',pm.pdf],['wa','Send by WhatsApp',pm.wa],['mail','Send by email',pm.mail],].map(([k,l,on])=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="${k}" ${on?'checked':''} style="width:auto"> ${l}</label>`).join('')}</div></div>
  <h4 style="margin:14px 0 6px">Who can sign in <small class="mute">${log.length}${mx?' of '+mx:''} users</small></h4>
  ${log.map(a=>`<div class="rowa" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${esc(a.email)} <select class="accrole" data-e="${esc(a.email)}" data-c="${esc(c.name)}" aria-label="Role" style="width:auto;padding:4px 8px;margin-left:6px">${ROLES.map(([k,n])=>`<option value="${k}" ${a.role===k?'selected':''}>${n}</option>`).join('')}</select></span><button type="button" class="btn s" data-a="delacc" data-e="${esc(a.email)}" data-c="${esc(c.name)}">Remove</button></div>`).join('')||'<p class="mute">Nobody yet.</p>'}
  <div class="rowa" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><input id="ae${i}" type="email" placeholder="customer@email.com" style="width:230px" aria-label="Email"><select id="ar${i}" style="width:130px" aria-label="Access">${ROLES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><button type="button" class="btn s" data-a="addacc" data-i="${i}">Add log-in</button></div>
@@ -2058,7 +2058,7 @@ function admBox(i){const c=COMP[i];if(!c)return;ADMI=i;F={t:'admco'};const pm=c.
 async function admSave(){const c=COMP[ADMI];if(!c)return;const e=$('#mf').elements,pm=Object.assign({},c.perms||{});
  if(e.plan.value)pm.plan=e.plan.value;else delete pm.plan;if(e.stock.value)pm.stock=e.stock.value;else delete pm.stock;
  if(e.tdo.value==='0')pm.tdo=false;else delete pm.tdo;
- ['pdf','wa','mail'].forEach(k=>{if(e[k].checked)pm[k]=true;else delete pm[k]});if(e.brand.checked)delete pm.nobrand;else pm.nobrand=true;
+ ['pdf','wa','mail'].forEach(k=>{if(e[k].checked)pm[k]=true;else delete pm[k]});delete pm.nobrand;
  const {error}=await sb.from('companies').update({perms:pm}).eq('name',c.name);if(error)return toast('Could not save: '+error.message);c.perms=pm;
  const ap=e.appt.value==='1';if(ap!==!!c.appt){const {error:e2}=await sb.from('companies').update({appt:ap}).eq('name',c.name);if(e2)return toast(/appt/.test(e2.message)?'Saved, but run the appointments switch SQL in Supabase first':'Saved, but appointments could not change: '+e2.message);c.appt=ap}
  closeM();toast(c.name+' saved');render()}
@@ -2659,7 +2659,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  try{say('Collecting the figures…');await new Promise(r=>setTimeout(r,30));
   const withDocs=!!($('#apdocs')||{}).checked;
   const pack=await apCollect({from,to,withDocs,onDoc:async(n,t)=>say('Adding supporting documents '+n+' / '+t+'…')});
-  const res=await APB.build(pack,{jsPDF:window.jspdf.jsPDF,logo:LOGO},async(m,i,n)=>{say(m+' ('+(i+1)+' of '+n+')');await new Promise(r=>setTimeout(r,0))});
+  const res=await APB.build(pack,{jsPDF:window.jspdf.jsPDF,logo:brandOn()?LOGO:null,nobrand:!brandOn()},async(m,i,n)=>{say(m+' ('+(i+1)+' of '+n+')');await new Promise(r=>setTimeout(r,0))});
   const nrec=pack.reports.reduce((t,r)=>t+r.rows.length,0);
   {const list=[];res.files.forEach((f,i)=>{const m=/^(PDF|Excel)\/(\d\d) (.*)\.(pdf|xlsx)$/.exec(f.name);if(!m)return;let r=list.find(x=>x.n===m[2]);if(!r){r={n:m[2],t:m[3],p:-1,x:-1};list.push(r)}if(m[1]==='PDF')r.p=i;else r.x=i});list.sort((a,b)=>a.n.localeCompare(b.n));AP_LAST={co,files:res.files,list,msg:''}}
   try{await sb.from('gl_exports').insert({co,kind:'audit_pack',period_from:from,period_to:to,records:nrec,files:res.files.length,sha256:res.manHash})}catch(_){}
@@ -4037,15 +4037,16 @@ async function mk(fname,title,meta,build){if(!perm('pdf')&&!(MKOUT&&MKOUT.allow)
   d.addPage();d.setFont('helvetica','bold');d.setFontSize(11);d.text('Supporting document: '+(att.name||''),14,16);const mw=182,mh=248,k=Math.min(mw/img.width,mh/img.height),iw=img.width*k,ih=img.height*k;const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);d.setDrawColor(220);d.setLineWidth(0.2);d.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',14+(mw-iw)/2,22+(mh-ih)/2,iw,ih);d.rect(14+(mw-iw)/2,22+(mh-ih)/2,iw,ih)}}catch(e){toast('Supporting document could not be added to the PDF (HEIC photos are not supported — use JPG/PNG/PDF)')}}
  const n=d.getNumberOfPages(),genBy='Generated by '+(myEmail()||'unknown user')+' on '+fmtStamp(new Date());for(let i=1;i<=n;i++){d.setPage(i);
   if(brandOn()&&LOGO){try{d.saveGraphicsState();d.setGState(new d.GState({opacity:0.07}));const ww=130,wh=ww*213/434;d.addImage(LOGO,'PNG',(W-ww)/2,(297-wh)/2,ww,wh);d.restoreGraphicsState()}catch(e){}}
+  const br=brandOn();if(!br){if(n+extraPg>1){d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(120);d.text('Page '+i+' of '+(n+extraPg),W-14,287.5,{align:'right'});d.setTextColor(0)}continue}
   d.setDrawColor(220);d.setLineWidth(0.2);d.line(14,276,W-14,276);
-  let tx=14;const br=brandOn();if(br&&LOGO){try{d.addImage(LOGO,'PNG',14,278,22,10.8);tx=39}catch(e){}}
+  let tx=14;if(br&&LOGO){try{d.addImage(LOGO,'PNG',14,278,22,10.8);tx=39}catch(e){}}
   d.setFont('helvetica','bold');d.setFontSize(8.5);d.setTextColor(40);if(br)d.text('Report generated by OMNIME TECHNOLOGIES SDN BHD',tx,283);
   d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(120);if(MKSIGN)d.text(genBy,tx,287.5);else{d.text('Computer-generated document. No signature required.',tx,287.5);d.text(genBy,tx,291.5)}d.text('Page '+i+' of '+(n+extraPg),W-14,287.5,{align:'right'});d.setTextColor(0)}
  let out=d.output('blob');if(attPdf){try{const PL=await loadPdfLib();const doc=await PL.PDFDocument.load(await out.arrayBuffer());const src=await PL.PDFDocument.load(attPdf,{ignoreEncryption:true});const font=await doc.embedFont(PL.StandardFonts.HelveticaBold),f2=await doc.embedFont(PL.StandardFonts.Helvetica);const A4=[595.28,841.89],mm=v=>v*72/25.4;
   const emb=await doc.embedPdf(attPdf,src.getPageIndices());const tot=doc.getPageCount()+emb.length;emb.forEach((ep,i)=>{const pg=doc.addPage(A4);const bx=mm(14),by=mm(24),bw=A4[0]-2*bx,bh=A4[1]-mm(22)-by;const k=Math.min(bw/ep.width,bh/ep.height),w=ep.width*k,h=ep.height*k;
    pg.drawText('Supporting document: '+String(att.name||'').replace(/[^\x20-\x7E]/g,'')+(emb.length>1?'  ('+(i+1)+'/'+emb.length+')':''),{x:bx,y:A4[1]-mm(16),size:11,font});
    pg.drawPage(ep,{x:bx+(bw-w)/2,y:by+(bh-h)/2,width:w,height:h});pg.drawRectangle({x:bx+(bw-w)/2,y:by+(bh-h)/2,width:w,height:h,borderColor:PL.rgb(.86,.86,.86),borderWidth:.6});
-   pg.drawLine({start:{x:bx,y:mm(21)},end:{x:A4[0]-bx,y:mm(21)},thickness:.5,color:PL.rgb(.86,.86,.86)});if(brandOn())pg.drawText('Report generated by OMNIME TECHNOLOGIES SDN BHD',{x:bx,y:mm(14),size:8.5,font,color:PL.rgb(.16,.16,.16)});pg.drawText('Page '+(doc.getPageCount())+' of '+tot,{x:A4[0]-bx-60,y:mm(9.5),size:7.5,font:f2,color:PL.rgb(.47,.47,.47)})});out=new Blob([await doc.save()],{type:'application/pdf'})}catch(e){toast('The supporting PDF could not be merged: '+e.message)}}
+   if(brandOn()){pg.drawLine({start:{x:bx,y:mm(21)},end:{x:A4[0]-bx,y:mm(21)},thickness:.5,color:PL.rgb(.86,.86,.86)});pg.drawText('Report generated by OMNIME TECHNOLOGIES SDN BHD',{x:bx,y:mm(14),size:8.5,font,color:PL.rgb(.16,.16,.16)})}pg.drawText('Page '+(doc.getPageCount())+' of '+tot,{x:A4[0]-bx-60,y:mm(9.5),size:7.5,font:f2,color:PL.rgb(.47,.47,.47)})});out=new Blob([await doc.save()],{type:'application/pdf'})}catch(e){toast('The supporting PDF could not be merged: '+e.message)}}
  if(MKOUT){MKOUT.name=fn(fname)+'.pdf';MKOUT.blob=out;return}
  await saveFile(fn(fname)+'.pdf',out)}
 const AT=(d,o)=>{d.autoTable(Object.assign({theme:'grid',styles:{fontSize:8.5,cellPadding:1.8,lineColor:[210,212,216]},headStyles:{fillColor:[20,21,23],textColor:255,fontStyle:'bold'},margin:{left:14,right:14,bottom:26}},o));return d.lastAutoTable.finalY};
@@ -4701,7 +4702,7 @@ let INSTALLP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();
 addEventListener('appinstalled',()=>{INSTALLP=null;const b=document.getElementById('installbtn');if(b)b.hidden=true;try{toast('OMNIME is installed — open it from your home screen')}catch(e){}});
 document.addEventListener('click',async e=>{if(e.target&&e.target.id==='installbtn'&&INSTALLP){INSTALLP.prompt();try{await INSTALLP.userChoice}catch(_){}INSTALLP=null;e.target.hidden=true}});
 </script>
-<script src="auditpack.js?v=3"></script>
+<script src="auditpack.js?v=4"></script>
 <script defer src="jspdf.umd.min.js"></script>
 <script defer src="jspdf.plugin.autotable.min.js"></script>
 </body></html>
