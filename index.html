@@ -1266,7 +1266,7 @@ async function rptRun(ids,year){if(!ED())return toast('View-only access');let ma
  toast(made?`${made} entr${made===1?'y':'ies'} created`+(stop?' — stopped: '+stop:''):stop?'Not created: '+stop:'Nothing is due');render()}
 const ED=()=>myRole(co)==='editor';
 // Supplier payments / customer receipts: one row per PV / OR number (a payment for several bills is one row).
-function payList(k){const pur=k==='pur',G={};L(k).forEach(x=>(x.pays||[]).forEach((q,i)=>{if(!inP(q.d||x.date))return;const key=q.no||('#'+x.id+':'+i),g=G[key]||(G[key]={no:q.no||'',d:q.d||x.date,party:pur?x.sup:x.cust,m:q.m||'',bk:q.bk,r:q.r||'',a:0,docs:[]});g.a=r2(g.a+num(q.a));g.docs.push(x.no||'')}));
+function payList(k){const pur=k==='pur',G={};L(k).forEach(x=>(x.pays||[]).forEach((q,i)=>{if(!inP(q.d||x.date))return;const key=q.no||('#'+x.id+':'+i),g=G[key]||(G[key]={no:q.no||'',d:q.d||x.date,party:pur?x.sup:x.cust,m:q.m||'',bk:q.bk,r:q.r||'',a:0,docs:[]});g.a=r2(g.a+num(q.a));g.docs.push((x.no||'')+(num(q.a)<0?` (credit used ${fm(-num(q.a))})`:''))}));
  const rows=filt(Object.values(G)).sort((a,b)=>String(b.d).localeCompare(a.d)||String(b.no).localeCompare(a.no,undefined,{numeric:true}));
  const cols=[{h:pur?'PV no.':'OR no.',cl:()=>'nw',v:g=>g.no,x:g=>g.no?esc(g.no):'<span class="mute">no number</span>'},{h:'Date',cl:()=>'nw',v:g=>g.d},{h:pur?'Supplier':'Customer',v:g=>g.party,x:g=>go(pur?'ap':'ar',g.party)},{h:pur?'Bills paid':'Invoices paid',v:g=>g.docs.join(', ')},{h:'Method',v:g=>g.m+(!isCash(g.m)&&multiBk()?' · '+bkName(bkOf(g.bk)):'')},{h:'Reference',v:g=>g.r},{h:'Amount',n:1,sum:1,v:g=>g.a},
   {h:'',v:()=>'',x:g=>g.no?`<div class="rowa">${canKey()?`<button class="btn s" data-a="mpedit" data-t="${k}" data-no="${esc(g.no)}">Edit</button>`:''}<button class="btn s" data-a="pvpdf" data-t="${k}" data-no="${esc(g.no)}">🖨 ${pur?'Voucher':'Receipt'}</button></div>`:''}];
@@ -4097,12 +4097,17 @@ const block=(d,y,label,lines)=>{d.setFontSize(8);d.setTextColor(110);d.text(labe
 const itemsBody=it=>(it||[]).map((i,k)=>[k+1,i.desc||'',i.cat||'',String(i.qty),i.unit||'',fm(num(i.price)),fm(num(i.qty)*num(i.price))]);
 const itemsCols={0:{cellWidth:8},3:{halign:'right'},4:{halign:'center'},5:{halign:'right'},6:{halign:'right'}};
 // Payment voucher (PV) / official receipt (OR) for one payment number — covers every bill / invoice paid under that number.
-function payDocPdf(k,no){const pur=k==='pur',rows=[];L(k).forEach(x=>(x.pays||[]).forEach(q=>{if(q.no===no)rows.push({x,q})}));if(!rows.length)return toast('No payment with no. '+no);
+function payDocPdf(k,no){const pur=k==='pur',rows=[];L(k).forEach(x=>(x.pays||[]).forEach((q,i)=>{if(q.no===no)rows.push({x,q,i})}));if(!rows.length)return toast('No payment with no. '+no);
  rows.sort((a,b)=>String(a.x.date).localeCompare(b.x.date)||byNo(a.x,b.x));const q0=rows[0].q,party=[...new Set(rows.map(o=>pur?o.x.sup:o.x.cust).filter(Boolean))].join(', '),tot=r2(sum(rows,o=>o.q.a)),refs=[...new Set(rows.map(o=>o.q.r).filter(Boolean))].join(', ');
  const how=(q0.m||'Bank transfer')+(!isCash(q0.m)&&multiBk()?' — '+bkName(bkOf(q0.bk)):'');
  return mk((pur?'Payment voucher ':'Official receipt ')+no,pur?'PAYMENT VOUCHER':'OFFICIAL RECEIPT',[[pur?'Voucher no.':'Receipt no.',no],['Date',q0.d||''],[pur?'Paid to':'Received from',party],[pur?'Paid by':'Received by',how],...(refs?[['Reference',refs]]:[])],(d,y)=>{
-  y=AT(d,{startY:y,head:[[pur?'Supplier bill no.':'Invoice no.',pur?'Bill date':'Invoice date',pur?'Bill total':'Invoice total','Amount paid ('+CURL()+')']],body:rows.map(o=>[o.x.no||'',o.x.date||'',fm((pur?pc(o.x):sc(o.x)).tot),fm(o.q.a)]),columnStyles:{2:{halign:'right'},3:{halign:'right'}}})+8;
-  y=totals(d,y,[['Total '+(pur?'paid':'received')+' ('+CURL()+')',fm(tot),1]]);
+  // Credit from an earlier overpayment is a minus line on the overpaid bill; extra paid now stays as credit on the bill it was put on.
+  const P=rows.filter(o=>o.q.a>0),N=rows.filter(o=>o.q.a<0),ov=o=>{const c=pur?pc(o.x):sc(o.x),upto=r2(sum(o.x.pays.slice(0,o.i+1),q=>q.a)-c.tot+r2(c.paid-sum(o.x.pays,q=>q.a)));return upto>0.004?r2(Math.min(upto,o.q.a)):0},dl=pur?'bill':'invoice';
+  y=AT(d,{startY:y,head:[[pur?'Supplier bill no.':'Invoice no.',pur?'Bill date':'Invoice date','Details','Amount ('+CURL()+')']],
+   body:[...P.map(o=>{const v=ov(o);return [o.x.no||'',o.x.date||'',dl[0].toUpperCase()+dl.slice(1)+' total '+fm((pur?pc(o.x):sc(o.x)).tot)+(v?` — includes ${fm(v)} overpaid, kept as credit`:''),fm(o.q.a)]}),
+    ...N.map(o=>[o.x.no||'',o.x.date||'','Less: credit used (earlier overpayment on this '+dl+')','('+fm(-o.q.a)+')'])],columnStyles:{3:{halign:'right'}}})+8;
+  const sp=r2(sum(P,o=>o.q.a)),sn=r2(-sum(N,o=>o.q.a));
+  y=totals(d,y,[...(sn?[[pur?'Bills knocked off':'Invoices knocked off',fm(sp)],['Less: credit used','('+fm(sn)+')']]:[]),['Total '+(pur?'paid':'received')+' ('+CURL()+')',fm(tot),1]]);
   y+=24;d.setFontSize(9);d.setTextColor(60);(pur?['Prepared by','Approved by','Received by']:['Received by','Customer']).forEach((t,i,a)=>{const w=pur?52:70,gap=(182-w*a.length)/(a.length-1),x=14+i*(w+gap);d.line(x,y,x+w,y);d.text(t,x,y+5)});d.setTextColor(0)})}
 const PDF={
   po:r=>{const c=cnc(r),su=L('sup').find(x=>x.name===r.sup)||{};return mk('Purchase Order '+r.no+' '+r.sup,'PURCHASE ORDER',[['PO no.',r.no],['Date',r.date],['Deliver by',r.deliver||'']],(d,y)=>{
