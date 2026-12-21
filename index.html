@@ -899,6 +899,8 @@ function alerts(){const out=[],a=today();{const cx=L('appt').filter(x=>x.cancelB
 /* ---------- forms ---------- */
 const STAFF_OPTS=()=>L('staff').map(s=>s.name);
 const SALE_OPTS=()=>['',...L('sale').slice().sort((a,b)=>String(b.date).localeCompare(a.date)).map(s=>s.no)];
+// Recurring entries: create a whole year of entries at once, or one at a time as each date comes.
+const RPTY='Create a full year now (e.g. 12 monthly entries)',RPT1='Create one at a time, when each date comes';
 // Mark a purchase invoice or expense as having no supporting document on purpose: it is no longer flagged as missing.
 const NODOC0='No — I have / will attach a document',NODOC1='Yes — there is no supporting document';
 // Each sales document has its own Rounding choice; Company Setup only sets which one new documents start with.
@@ -922,7 +924,7 @@ const DEF={
  pur:{title:'Purchase invoice',f:[['no','Supplier invoice no.'],['date','Date','date'],['fc','Currency (blank = RM)','select',FXCURS],['fr','Exchange rate: RM for 1 unit (Bank Negara, filled in)','number'],['sup','Supplier','text','dl-sup'],['ecat','Expense category (none = cost of goods)','select',()=>['',...ECAT().filter(c=>c!=='SST paid to Customs')]],['terms','Credit terms (days)','number'],['sale','Linked to sales invoice (job)','select',SALE_OPTS],['tax','SST %','number'],['cc','Department / project','select',CCOPTS],['cc','Department / project','select',CCOPTS],['cc','Department / project','select',CCOPTS],['items','Items','items'],['r5','Rounding','select',R5O],['acc','Account code (optional, e.g. from AutoCount)'],['note','Notes','textarea'],['att','Supplier invoice file (photo or PDF, max 8 MB)','file'],['nodoc','No supporting document?','select',[NODOC0,NODOC1]],['link','Or a Google Drive link','text']],d:()=>({date:today(),terms:30,tax:0,items:[{qty:1}]})},
  loan:{title:'Director loan',f:[['no','Ref no. (blank = auto)'],['date','Date','date'],['lender','Director / lender (director, shareholder or other)','text','dl-lender'],['kind','Type','select',LKINDS],['amt','Amount (RM)','number'],['method','Received / paid by','select',PMETH],['bk','Bank account (not for cash)','bank'],['desc','Description'],['link','Document link','text']],d:()=>({date:today(),kind:LKIN,method:'Bank transfer'})},
  stat:{title:'Statutory payment',f:[['month','Payroll month','month'],['agency','Paid to','select',AGENCIES],['amt','Amount (RM)','number'],['date','Payment date','date'],['method','Paid by','select',PMETH],['bk','Bank account (not for cash)','bank'],['ref','Reference / receipt no.']],d:()=>({month:to.slice(0,7),agency:'EPF',date:today(),method:'Bank transfer'})},
- rpt:{title:'Recurring entry',f:[['name','Name (e.g. Office rent)'],['every','Repeats','select',['Every month','Every 3 months','Every 6 months','Every year']],['next','Next date','date'],['until','Stop after (blank = no end)','date'],['on','Active','select',['Yes','Paused']]],d:()=>({every:'Every month',on:'Yes'})},
+ rpt:{title:'Recurring entry',f:[['name','Name (e.g. Office rent)'],['every','Repeats','select',['Every month','Every 3 months','Every 6 months','Every year']],['next','Next date','date'],['until','Stop after (blank = no end)','date'],['on','Active','select',['Yes','Paused']],['make','When saved','select',[RPTY,RPT1]]],d:()=>({every:'Every month',on:'Yes',make:RPTY})},
  exp:{title:'Expense',f:[['no','Voucher no. (blank = auto)'],['sinv','Supplier’s invoice / bill no. (if any)'],['invDate','Invoice / bill date','date'],['date','Payment date (leave blank if not paid yet)','date'],['cat','Category','select',ECAT],['cc','Department / project','select',CCOPTS],['payee','Paid to (supplier)','text','dl-sup'],['desc','Description'],['amt','Amount (RM)','number'],['r5','Rounding','select',R5O],['method','Paid by','select',PMETH],['bk','Bank account (not for cash)','bank'],['att','Supporting document (photo or PDF, max 8 MB)','file'],['nodoc','No supporting document?','select',[NODOC0,NODOC1]],['link','Or a Google Drive link','text']],d:()=>({invDate:today(),date:today(),cat:'Other',method:'Bank transfer'})},
  pay:{title:'Payroll',f:[['month','Month','month'],['staff','Staff','select',STAFF_OPTS],['basic','Basic salary (RM)','number'],['allow','Allowance (RM)','number'],['ot','Overtime pay (RM) — no EPF; SOCSO & EIS from Dec 2026','number'],['bonus','Bonus (RM) — EPF and PCB, no SOCSO / EIS','number'],['unpaid','Unpaid leave days','number'],['pcbMode','PCB / MTD','select',['Auto','Manual']],['pcb','PCB / MTD (RM)','number'],['claims','Claims reimbursed (RM)','number'],['note','Notes','textarea']],d:()=>({month:to.slice(0,7),pcbMode:'Auto'})},
  leave:{title:'Leave application',f:[['staff','Staff','select',STAFF_OPTS],['type','Leave type','select',LTYPES],['from','From','date'],['to','To','date'],['days','Days (auto: working days; maternity & paternity count every day)','number'],['status','Status','select',LSTAT],['reason','Reason','textarea'],['att','Supporting document (MC / hospital letter)','file']],d:()=>({type:'Annual',from:today(),to:today(),status:'Pending'})},
@@ -1064,7 +1066,8 @@ async function saveForm(){const v=vals();const t=F.t;let autoNo='';if(t==='staff
  if(DEF[t].f.some(f=>f[2]==='file')){const fi=$('#mf [name=attf]');const old=F.rec.att;if(!v.id)v.id=uid();
   if(fi&&fi.files&&fi.files[0]){try{toast('Uploading file…');v.att=await uploadAtt(v,fi.files[0])}catch(e){return toast(e.message)}}
   if(old&&old.path&&(!v.att||v.att.path!==old.path))v.prevAtt=[].concat(F.rec.prevAtt||[],[old]).slice(-10)}  /* a replaced or removed file is kept in storage and listed in prevAtt */
- for(let tries=0;;tries++){try{await put(v,{quiet:!!autoNo,inForm:true,force:!!F.force});break}catch(e){
+ const isNew=!(F.rec&&F.rec.id);let rid;
+ for(let tries=0;;tries++){try{rid=await put(v,{quiet:!!autoNo,inForm:true,force:!!F.force});break}catch(e){
   if(e&&e.conflict){F.force=true;const fx=$('#mf .conflict')||document.createElement('div');fx.className='card conflict';fx.style.cssText='border-left:4px solid #d33;margin:0 0 12px';fx.innerHTML=`<b class="r">Not saved — someone else changed this at ${new Date(e.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}.</b><br><small>Press <b>Save</b> again to replace their version with yours, or <b>Cancel</b> and open it again to see their changes.</small>`;$('#mf h3').after(fx);return}
   // Someone else took this number a moment ago: fetch the latest numbers and take the next one.
   if(e&&e.dup&&autoNo&&tries<3){await loadCo(co,true);v.no=nextNo(t,autoNo,v.date);continue}
@@ -1081,7 +1084,8 @@ async function saveForm(){const v=vals();const t=F.t;let autoNo='';if(t==='staff
  if(cnRefund){const iv=byId(cnRefund.iv.id)||cnRefund.iv;try{await put(Object.assign({},iv,{pays:[...(iv.pays||[]),{d:v.date,a:-cnRefund.amt,m:v.refm||'Bank transfer',r:'Refund '+v.no}]}),{quiet:true})}catch(e){toast('Credit note saved, but the refund could not be added to '+iv.no+': '+e.message);return}}
  if(svcPay&&isCard(svcPay.m)){const sv2=L('sale').find(x=>x.no===v.no)||v;const rate=cardRate(svcPay.m);if(rate&&sv2.id)await cardFee(sv2,sv2.pays[0],r2(svcPay.a*rate/100))}
  if(t==='pur'&&v.sup&&!L('sup').some(c=>c.name===v.sup))await put({t:'sup',co,name:v.sup,terms:v.terms});
- closeM();toast(DEF[t].title+' saved')}
+ closeM();toast(DEF[t].title+' saved');
+ if(t==='rpt'&&isNew&&v.make===RPTY&&rid)await rptRun([rid],true)}
 function closeM(){$('#modal').hidden=true;F=null}
 function confirmBox(msg,fn){F={t:'confirm',fn};$('#mf').innerHTML=`<h3>${esc(msg)}</h3><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="yes">Yes, continue</button></div>`;$('#modal').hidden=false}
 // Payment numbers: PV-YY-NNNN for payments to suppliers (same series as expense vouchers), OR-YY-NNNN for receipts from customers.
@@ -1241,9 +1245,11 @@ const rptAmt=r=>r.src==='exp'?num(r.tpl&&r.tpl.amt):cnc(r.tpl||{}).tot;
 function rptOpen(src){const t=clean(src),tpl={};const keep=t.t==='exp'?['cat','payee','desc','amt','method','link']:['cust','terms','paym','sp','ship','trans','tax','items','note'];keep.forEach(k=>{if(t[k]!=null)tpl[k]=k==='items'?JSON.parse(JSON.stringify(t[k])):t[k]});
  openForm('rpt',{src:t.t,tpl,name:t.t==='exp'?(t.payee||t.desc||t.cat||''):(t.cust||''),next:rptStep((t.t==='exp'?eD(t):t.date)||today(),'Every month',+((t.t==='exp'?eD(t):t.date)||today()).slice(8,10))});
  const fx=$('#fx');if(fx)fx.innerHTML=`<p class="note">Copies ${t.t==='exp'?'expense':'sales invoice'} <b>${esc(t.no||'')}</b> (${RM(t.t==='exp'?num(t.amt):cnc(t).tot)}${t.t==='exp'?' to '+esc(t.payee||t.cat||''):' for '+esc(t.cust||'')}) on each date. A new number is given each time; a sales invoice starts unpaid. The day of the month is kept (31st becomes the last day in shorter months).</p>`}
-async function rptRun(ids){if(!ED())return toast('View-only access');let made=0,stop='';
- for(const id of ids){let r=byId(id);if(!r||!rptDue(r))continue;let next=r.next,n=0;
-  while(next<=today()&&(!r.until||next<=r.until)&&n<24){const rec=Object.assign({},JSON.parse(JSON.stringify(r.tpl||{})),{t:r.src,co,date:next,rpt:r.id});
+async function rptRun(ids,year){if(!ED())return toast('View-only access');let made=0,stop='';
+ for(const id of ids){let r=byId(id);if(!r||(!year&&!rptDue(r))||(year&&r.on==='Paused'))continue;let next=r.next,n=0;
+  // year: every date in the 12 months from the next date (12 monthly, 4 quarterly, 2 half-yearly, 1 yearly), future dates included.
+  const end=year?rptStep(r.next,'Every year',+r.next.slice(8,10)):'';
+  while((year?next<end:next<=today())&&(!r.until||next<=r.until)&&n<24){const rec=Object.assign({},JSON.parse(JSON.stringify(r.tpl||{})),{t:r.src,co,date:next,rpt:r.id});
    if(r.src==='sale'){rec.pays=[];rec.no=nextNo('sale','INV',next)}else{rec.no=nextNo('exp','PV',next);rec.invDate=next}
    try{await put(rec,{quiet:true})}catch(e){stop=e.message||'could not save';break}
    made++;n++;next=rptStep(next,r.every,r.day)}
@@ -1253,7 +1259,7 @@ async function rptRun(ids){if(!ED())return toast('View-only access');let made=0,
 const ED=()=>myRole(co)==='editor';
 V.recurring=()=>{const rows=filt(L('rpt')).sort((a,b)=>String(a.next).localeCompare(b.next)),due=rows.filter(rptDue);
  const cols=[{h:'Name',v:r=>r.name,x:r=>`<button class="lk" data-a="edit" data-id="${esc(r.id)}">${esc(r.name||'(no name)')}</button><br><small class="mute">${r.src==='exp'?'Expense':'Sales invoice'}${r.src==='exp'?' · '+esc(r.tpl&&r.tpl.cat||''):' · '+esc(r.tpl&&r.tpl.cust||'')}</small>`},{h:'Repeats',v:r=>r.every},{h:'Next date',cl:r=>rptDue(r)?'r':'',v:r=>r.on==='Paused'?'Paused':r.until&&r.next>r.until?'Finished':r.next},{h:'Stop after',v:r=>r.until||'—'},{h:'Amount',n:1,v:r=>rptAmt(r)},{h:'Made so far',n:1,v:r=>L(r.src).filter(x=>x.rpt===r.id).length,x:r=>String(L(r.src).filter(x=>x.rpt===r.id).length)},
-  {h:'',v:()=>'',x:r=>`<div class="rowa">${rptDue(r)?`<button class="btn s p" data-a="rptrun" data-id="${esc(r.id)}">Create now</button>`:''}<button class="btn s" data-a="edit" data-id="${esc(r.id)}">Edit</button><button class="btn s" data-a="del" data-id="${esc(r.id)}" title="Delete">✕</button></div>`}];
+  {h:'',v:()=>'',x:r=>`<div class="rowa">${rptDue(r)?`<button class="btn s p" data-a="rptrun" data-id="${esc(r.id)}">Create now</button>`:''}${r.on!=='Paused'&&(!r.until||r.next<=r.until)?`<button class="btn s" data-a="rptyear" data-id="${esc(r.id)}" title="Create every entry for the next 12 months now">Create 1 year</button>`:''}<button class="btn s" data-a="edit" data-id="${esc(r.id)}">Edit</button><button class="btn s" data-a="del" data-id="${esc(r.id)}" title="Delete">✕</button></div>`}];
  CUR={cols,rows,title:'Recurring Entries'};
  return head('Recurring Entries',due.length?`<button class="btn p" data-a="rptall">Create all due (${due.length})</button>`:'')+`<p class="note">Monthly rent, subscriptions, retainer invoices… To add one, press <b>Repeat</b> next to an expense (Expenses) or a sales invoice (Sales Invoices). When a date comes, the dashboard reminds you and you press <b>Create now</b> — nothing is made without you.</p>`+tbl(cols,rows,{empty:'No recurring entries yet. Press “Repeat” next to an expense or a sales invoice to add one.'})};
 V.dnotes=()=>{const rows=filt(L('dn').filter(s=>inP(s.date))).sort(byNo);
@@ -4558,6 +4564,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='obloan'){const od=sets().obDate;openForm('loan',{kind:b.dataset.k==='@dloan'?LKOPDR:LKOPEN,date:od?FA.dayBefore(od):today(),method:'Bank transfer'})}
  else if(a==='expay'&&r){openForm('exp',Object.assign(clean(r),{date:today()}));const d=document.querySelector('#mf [name=date]');if(d){d.focus();d.select&&d.select()}}
  else if(a==='rptrun'&&r)await rptRun([r.id]);
+ else if(a==='rptyear'&&r)await rptRun([r.id],true);
  else if(a==='rptall')await rptRun(L('rpt').filter(rptDue).map(x=>x.id));
  else if(a==='sfpdf')await sfPdf(b.dataset.k);
  else if(a==='sfcsv')sfCsv(b.dataset.k);
