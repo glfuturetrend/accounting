@@ -475,7 +475,7 @@ async function loadAll(){setStatus('Loading…');await loadMeta();
  SUSP=!ADMIN&&(isSus(myEmail())||trialOver());
  // Company settings for every company (small), then only the selected company's records.
  R=(await fetchRecs(q=>q.eq('t','set'))).map(fromRow);LOADED.clear();
- if(cos().length&&!cos().includes(co))co=cos()[0];
+ if(cos().length&&!cos().includes(co)){const pc=COMP.filter(c=>!(BOSS()&&firmCo(c))).map(c=>c.name);co=pc[0]||cos()[0]};
  if(co)await loadCo(co);mode='db';setStatus(qStatus());render()}
 const LOADED=new Set();
 async function fetchRecs(where){let all=[],o=0;for(;;){const {data,error}=await where(sb.from('recs').select('id,co,t,data')).order('id').range(o,o+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;o+=1000}return all}
@@ -615,6 +615,8 @@ function boot(){
 /* ---------- lookups & calculations ---------- */
 const lockName=()=>'';
 const cos=()=>COMP.map(c=>c.name);
+// Company picker: the admin does not see accounting-firm companies (open them from the Accounting Firm page).
+const pickCos=()=>COMP.filter(c=>c.name===co||!(BOSS()&&firmCo(c))).map(c=>c.name);
 let CCF=null;const CCT=new Set(['sale','cn','dn','pur','exp','pay','claim']),CCU=new Set(['fa','jv','loan']);
 const ccOf=r=>r.t==='pay'?((R.find(x=>x.t==='staff'&&x.co===r.co&&x.name===r.staff)||{}).cc||''):r.t==='claim'?(r.cc||(R.find(x=>x.t==='staff'&&x.co===r.co&&x.name===r.staff)||{}).cc||''):(r.cc||'');
 const CCL=()=>{const x=sets().cc;return Array.isArray(x)?x.filter(Boolean):[]},CCOPTS=()=>['',...CCL()];
@@ -3852,7 +3854,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset)retu
  if(t.dataset.a==='firmsel'){FIRMSEL=t.value;render()}
  if(t.dataset.a==='firmrole'){const f=myFirm();const {error}=await sb.rpc('gl_firm_set_staff',{f:f.id,em:t.dataset.e,r:t.value});if(error)return toast('Could not change: '+error.message);toast('Role changed');await refreshMeta()}});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-a^="firm"]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.a,f=myFirm();
- if(a==='firmopen'){e.preventDefault();const c=b.dataset.c,sel=$('#co');if(sel&&[...sel.options].some(o=>o.value===c)){sel.value=c;sel.dispatchEvent(new Event('change'));go('dashboard')}else toast('Refresh the page to open this client')}
+ if(a==='firmopen'){e.preventDefault();const c=b.dataset.c,sel=$('#co');if(sel&&cos().includes(c)){if(![...sel.options].some(o=>o.value===c))sel.add(new Option(c,c));sel.value=c;sel.dispatchEvent(new Event('change'));go('dashboard')}else toast('Refresh the page to open this client')}
  else if(a==='firmaddc'){const n=$('#fcnew').value.trim().toUpperCase().replace(/\s+/g,' ');if(!n)return toast('Enter the company name');b.disabled=true;const {error}=await sb.rpc('gl_firm_add_client',{f:f.id,c:n});b.disabled=false;if(error)return toast('Could not add: '+error.message);toast(n+' added');await refreshMeta()}
  else if(a==='firmadds'){const em=$('#fsnew').value.trim();if(!em)return toast('Enter their email');const {error}=await sb.rpc('gl_firm_set_staff',{f:f.id,em,r:$('#fsrole').value});if(error)return toast('Could not add: '+error.message);toast(em+' added');await refreshMeta()}
  else if(a==='firmrm'){if(!confirm('Remove '+b.dataset.e+'? They lose access to all the firm’s clients.'))return;const {error}=await sb.rpc('gl_firm_remove_staff',{f:f.id,em:b.dataset.e});if(error)return toast('Could not remove: '+error.message);toast('Removed');await refreshMeta()}
@@ -3880,10 +3882,10 @@ function render(){
  if(!cos().length){$('#nav').innerHTML='';$('#from').value=from;$('#to').value=to;$('#bname').textContent='OMNIME ACCOUNTING';
   $('#main').innerHTML=BOSS()?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():trialStartCard()?trialStartCard()+'<p class="note" style="max-width:560px">Prefer us to set it up for you? <a href="'+waLink()+'" target="_blank" rel="noopener">Chat with us on WhatsApp</a>.</p>':'<div class="card" style="max-width:560px"><h1 style="font-size:26px">Welcome to OMNIME ACCOUNTING</h1><p class="mute">Your account ('+esc(ME&&ME.email)+') is created, but it isn’t linked to a company yet. Message OMNIME TECHNOLOGIES SDN BHD on WhatsApp and we’ll set up your company and activate your access.</p><a class="wabtn" href="'+waLink()+'" target="_blank" rel="noopener">'+WA_ICON+' Chat with us on WhatsApp</a><p class="note">Or call 010-356 8678 · acc.omnify@gmail.com</p></div>';if(!waShown&&META_OK&&!BOSS()&&myTrial()){waShown=true;waPopup()}return}
  if(!cos().includes(co))co=cos()[0];
- if(mode==='db'&&!LOADED.has(co)){$('#co').innerHTML=cos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');$('#main').innerHTML='<p class="mute" style="padding:20px">Loading '+esc(co)+'…</p>';
+ if(mode==='db'&&!LOADED.has(co)){$('#co').innerHTML=pickCos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');$('#main').innerHTML='<p class="mute" style="padding:20px">Loading '+esc(co)+'…</p>';
   if(!loadCo.p){const c=co;loadCo.p=loadCo(c).then(()=>{if(c===co)live()}).catch(e=>setStatus('Could not load '+c+': '+(e.message||e))).finally(()=>{loadCo.p=null;if(LOADED.has(co))render()})}return}
  document.body.classList.toggle('ro',!canKey());document.body.classList.toggle('clerk',isClerk());document.body.classList.toggle('sus',SUSP);document.body.classList.toggle('nopdf',!perm('pdf'));document.body.classList.toggle('nowa',!perm('wa'));document.body.classList.toggle('nomail',!perm('mail'));tierApply();
- $('#co').innerHTML=cos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');
+ $('#co').innerHTML=pickCos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');
  $('#from').value=from;$('#to').value=to;
  $('#bname').textContent=BOSS()?'OMNIME ACCOUNTING':co;
  const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)&&okV(h)?h:'dashboard';
