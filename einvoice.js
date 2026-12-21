@@ -88,8 +88,8 @@
       const qty = num(i.qty) || 1, price = fc && i.fp != null ? num(i.fp) : fc ? num(i.price) / fxRate : num(i.price), amt = r2(qty * price), t = lineOf(i), tax = r2(amt * t.rate / 100);
       return { n: n + 1, desc: i.desc || 'Item', qty, unit: i.unit, price, amt, tax, rate: t.rate, type: t.type, kind: t.kind, why: t.kind === 'exempt' ? 'Service tax exemption (' + t.exRate + '%)' + (cu.sstno ? ' - buyer SST no. ' + cu.sstno : '') : '' };
     });
-    const sub = r2(lines.reduce((t, l) => t + l.amt, 0)), tax = r2(lines.reduce((t, l) => t + l.tax, 0)), tot = r2(sub + tax);
-    if (c && !fc && Math.abs(r2(c.tot) - tot) > 0.01) warnings.push(`Line-by-line rounding gives a total of RM ${tot.toFixed(2)}, against RM ${r2(c.tot).toFixed(2)} on the invoice.`);
+    const sub = r2(lines.reduce((t, l) => t + l.amt, 0)), tax = r2(lines.reduce((t, l) => t + l.tax, 0)), tot = r2(sub + tax), rnd = fc ? 0 : r2(num(r.rnd));
+    if (c && !fc && Math.abs(r2(c.tot) - r2(tot + rnd)) > 0.01) warnings.push(`Line-by-line rounding gives a total of RM ${tot.toFixed(2)}, against RM ${r2(c.tot).toFixed(2)} on the invoice.`);
 
     const taxCat = (type, why) => [Object.assign({ ID: T(type) }, why ? { TaxExemptionReason: T(why) } : {}, { TaxScheme: [{ ID: [{ _: 'OTH', schemeID: 'UN/ECE 5153', schemeAgencyID: '6' }] }] })];
     // One tax subtotal per SST type and rate.
@@ -118,7 +118,7 @@
       AccountingCustomerParty: [{ Party: [buyer] }],
       TaxTotal: [{ TaxAmount: A(tax), TaxSubtotal: (subs.length ? subs : [{ type: tt, rate, why: '', base: sub, tax }]).map(g => ({ TaxableAmount: A(g.base), TaxAmount: A(g.tax), Percent: [{ _: g.rate }], TaxCategory: taxCat(g.type, g.why) })) }]
         .concat(fc ? [{ TaxAmount: A(tax * fxRate, 'MYR'), TaxSubtotal: (subs.length ? subs : [{ type: tt, rate, why: '', base: sub, tax }]).map(g => ({ TaxableAmount: A(g.base * fxRate, 'MYR'), TaxAmount: A(g.tax * fxRate, 'MYR'), Percent: [{ _: g.rate }], TaxCategory: taxCat(g.type, g.why) })) }] : []),
-      LegalMonetaryTotal: [{ LineExtensionAmount: A(sub), TaxExclusiveAmount: A(sub), TaxInclusiveAmount: A(tot), PayableAmount: A(tot) }],
+      LegalMonetaryTotal: [{ LineExtensionAmount: A(sub), TaxExclusiveAmount: A(sub), TaxInclusiveAmount: A(tot), ...(rnd ? { PayableRoundingAmount: A(rnd) } : {}), PayableAmount: A(r2(tot + rnd)) }],
       InvoiceLine: lines.map(l => ({
         ID: T(l.n), InvoicedQuantity: [{ _: l.qty, unitCode: 'C62' }], LineExtensionAmount: A(l.amt),
         TaxTotal: [{ TaxAmount: A(l.tax), TaxSubtotal: [{ TaxableAmount: A(l.amt), TaxAmount: A(l.tax), Percent: [{ _: l.rate }], TaxCategory: taxCat(l.type, l.why) }] }],
