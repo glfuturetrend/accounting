@@ -3756,11 +3756,13 @@ const FROLES=[['owner','Owner'],['accountant','Accountant'],['clerk','Clerk']],f
 // Firm's own brand (white label): replaces the OMNIME name and logo in the header for the firm's staff.
 function firmBrand(){const f=!ADMIN&&FIRMS.find(x=>FSTAFF.some(s=>s.firm_id===x.id&&s.email.toLowerCase()===myEmail()));const own=f&&f.mode==='own'&&f.brand_name;const bn=$('#bname'),im=$('#top .brand img');if(!bn)return;
  bn.textContent=own?f.brand_name:'OMNIME ACCOUNTING';if(im){im.src=own&&f.brand_logo?f.brand_logo:'gl-icon.png?v=2';im.alt=own?f.brand_name+' logo':'OMNIME Technologies logo'}document.title=own?f.brand_name:document.title}
-V.firm=()=>{const f=myFirm();
+let FIRMDET=false;// admin: show one firm's staff page instead of the list of firms
+V.firm=()=>{if(ADMIN&&!FIRMS.some(fStaff)&&!FIRMDET)return head('Accounting Firms','',false)+firmsAdmin();
+ const f=myFirm();
  if(!f)return head('Accounting Firm','')+(ADMIN?firmNewCard():'<div class="card">Your log-in is not linked to an accounting firm yet. Chat with OMNIME on WhatsApp to set it up.</div>');
  const r=fRole(f),cl=FCLI.filter(x=>x.firm_id===f.id),st=FSTAFF.filter(x=>x.firm_id===f.id),n=cl.length,pk=fPkg(f),full=pk&&n>=num(f.max_clients),nx=pk&&FPKG.find(x=>x.n>pk.n);
  const pick=FIRMS.length>1?`<label class="f" style="max-width:320px"><span>Firm</span><select data-a="firmsel">${FIRMS.map(x=>`<option value="${esc(x.id)}" ${x.id===f.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:'';
- return head(esc(f.name),'')+pick+`
+ return head(esc(f.name),'')+(ADMIN&&!fStaff(f)?'<p style="margin-top:-8px"><button class="lk" data-a="firmlist">← All firms</button></p>':pick)+`
  <div class="kp"><div class="card"><small>Package</small><strong>${pk?'Up to '+pk.n+' companies':'Not set'}</strong></div><div class="card"><small>Companies used</small><strong>${n}${pk?' <span class="mute" style="font-size:.6em">of '+pk.n+'</span>':''}</strong></div><div class="card"><small>Paid until</small><strong>${fUntil(f)?esc(fmD(fUntil(f))):'—'}</strong></div><div class="card"><small>Monthly</small><strong>${pk?'RM '+fm(pk.mo):'—'}</strong></div><div class="card"><small>Pay yearly (${FIRMYR*100}% off) / year</small><strong>${pk?'RM '+fm(pk.mo*12*(1-FIRMYR)):'—'}</strong></div></div>
  ${full?`<div class="card" style="border-color:#F59E0B"><b>Your package is full (${n} of ${pk.n} companies).</b> ${nx?`To add more clients, move up to <b>Up to ${nx.n} companies</b> — RM ${fm(nx.mo)} a month (RM ${fm(nx.mo*12*(1-FIRMYR))} a year paid yearly). Chat with OMNIME on WhatsApp to upgrade.`:'Chat with OMNIME on WhatsApp for a bigger package.'}</div>`:''}
  <div class="card"><h3 style="margin-top:0">Clients</h3>${n?`<div class="tw"><table><thead><tr><th>Company</th><th>Added</th><th></th></tr></thead><tbody>${cl.map(c=>`<tr><td>${esc(c.company)}</td><td>${fmD(String(c.added_at||'').slice(0,10))}</td><td class="n"><div class="rowa" style="justify-content:flex-end">${fStaff(f)&&(r==='owner'||r==='accountant')?`<button class="btn" data-a="firmacc" data-c="${esc(c.company)}">Log-ins</button>`:''}${fStaff(f)?`<button class="btn" data-a="firmopen" data-c="${esc(c.company)}">Open</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">No clients yet.</p>'}
@@ -3814,7 +3816,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
   if(pm&&!q('pfrom'))return toast('Enter the date the payment starts');if(q('mode')==='own'&&!q('bn'))return toast('Enter the white-label brand name');
   b.disabled=true;const {error}=await sb.from('firms').update({max_clients:mx,paid_from:q('pfrom')||null,paid_months:pm,mode:q('mode'),brand_name:q('bn')||null,brand_logo:q('bl')||null}).eq('id',id);b.disabled=false;if(error)return toast('Could not save: '+error.message);
   $('#modal').hidden=true;toast('Saved');await refreshMeta();return}
- if(a==='firmsetup'){FIRMSEL=b.dataset.f;location.hash='#firm';render();return}
+ if(a==='firmsetup'){FIRMSEL=b.dataset.f;FIRMDET=true;location.hash='#firm';render();return}
+ if(a==='firmlist'){FIRMDET=false;render();return}
  if(a==='firmopen'){e.preventDefault();if(!fStaff(f))return toast('Only the firm’s own staff can open its clients');const c=b.dataset.c,sel=$('#co');if(sel&&cos().includes(c)){if(![...sel.options].some(o=>o.value===c))sel.add(new Option(c,c));sel.value=c;sel.dispatchEvent(new Event('change'));go('dashboard')}else toast('Refresh the page to open this client')}
  else if(a==='firmaddc'){const n=$('#fcnew').value.trim().toUpperCase().replace(/\s+/g,' ');if(!n)return toast('Enter the company name');b.disabled=true;const {error}=await sb.rpc('gl_firm_add_client',{f:f.id,c:n});b.disabled=false;if(error)return toast('Could not add: '+error.message);toast(n+' added');await refreshMeta()}
  else if(a==='firmadds'){const em=$('#fsnew').value.trim();if(!em)return toast('Enter their email');const {error}=await sb.rpc('gl_firm_set_staff',{f:f.id,em,r:$('#fsrole').value});if(error)return toast('Could not add: '+error.message);toast(em+' added');await refreshMeta()}
@@ -3849,7 +3852,7 @@ function render(){
  $('#co').innerHTML=pickCos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');
  $('#from').value=from;$('#to').value=to;
  $('#bname').textContent=BOSS()?'OMNIME ACCOUNTING':co;
- const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)&&okV(h)?h:'dashboard';
+ const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)&&okV(h)?h:'dashboard';if(view!=='firm')FIRMDET=false;
  const al=alerts().length;
  const navA=v=>v[0]==='-'?'<div class="sep"></div>':`<a href="#${v[0]}" class="${v[0]===(NAVAL[view]||view)?'on':''}">${v[1]}${locked(v[0])?' 🔒':BOSS()&&planOf(co)==='bronze'&&BIZV.includes(v[0])?' <small class="pill" title="Not in Bronze — the client sees a lock">Silver+</small>':''}${v[0]==='dashboard'&&al&&!isClerk()?`<b>${al}</b>`:''}${v[0]==='leave'&&PEND&&PEND.length?`<b title="Leave waiting for approval, all companies">${PEND.length}</b>`:''}</a>`;
  const grp=([g,ic,nm,ks])=>{const its=ks.map(k=>VIEWS.find(v=>v[0]===k)).filter(v=>v&&okV(v[0]));if(!its.length)return '';const on=its.some(v=>v[0]===(NAVAL[view]||view)),bd=g==='staff'&&PEND&&PEND.length?`<b>${PEND.length}</b>`:'';return `<details class="ng${g==='admin'?' navadm':''}" data-g="${g}" ${on||NAVO.includes(g)||g==='firmg'&&!ADMIN?'open':''}><summary><span>${ic} ${nm}</span>${bd?`<span class="gb">${bd}</span>`:''}</summary>${its.map(navA).join('')}</details>`};
