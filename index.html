@@ -3914,7 +3914,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.clas
 let NAVQ='';
 function navFilter(){const n=$('#nav');if(!n)return;const q=NAVQ.trim().toLowerCase();let any=false;
  n.querySelectorAll('a').forEach(a=>{const m=!q||a.textContent.toLowerCase().includes(q);a.hidden=!m;if(m)any=true});
- n.querySelectorAll('details.ng').forEach(d=>{const vis=[...d.querySelectorAll('a')].some(a=>!a.hidden);d.hidden=!!q&&!vis;const want=q?(vis||d.open):!!(d.dataset.g&&(NAVO.includes(d.dataset.g)||d.querySelector('a.on')));if(d.open!==want){d.dataset.prog='1';d.open=want}});
+ n.querySelectorAll('details.ng').forEach(d=>{const vis=[...d.querySelectorAll('a')].some(a=>!a.hidden);d.hidden=!!q&&!vis;const want=q?(vis||d.open):!!(d.dataset.g&&(NAVO.includes(d.dataset.g)||d.dataset.g==='firmg'&&!ADMIN||d.querySelector('a.on')));if(d.open!==want){d.dataset.prog='1';d.open=want}});
  const no=n.querySelector('.navnone');if(no)no.hidden=!q||any}
 document.addEventListener('input',e=>{if(e.target.id==='navq'){NAVQ=e.target.value;navFilter()}});
 document.addEventListener('keydown',e=>{if(e.target.id==='navq'){if(e.key==='Enter'){e.preventDefault();const a=[...document.querySelectorAll('#nav a')].find(x=>!x.hidden);if(a){NAVQ='';location.hash=a.getAttribute('href')}}else if(e.key==='Escape'){NAVQ='';e.target.value='';navFilter()}}});
@@ -3933,9 +3933,9 @@ function render(){
  const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)&&okV(h)?h:'dashboard';
  const al=alerts().length;
  const navA=v=>v[0]==='-'?'<div class="sep"></div>':`<a href="#${v[0]}" class="${v[0]===(NAVAL[view]||view)?'on':''}">${v[1]}${locked(v[0])?' 🔒':BOSS()&&planOf(co)==='bronze'&&BIZV.includes(v[0])?' <small class="pill" title="Not in Bronze — the client sees a lock">Silver+</small>':''}${v[0]==='dashboard'&&al&&!isClerk()?`<b>${al}</b>`:''}${v[0]==='leave'&&PEND&&PEND.length?`<b title="Leave waiting for approval, all companies">${PEND.length}</b>`:''}</a>`;
- const grp=([g,ic,nm,ks])=>{const its=ks.map(k=>VIEWS.find(v=>v[0]===k)).filter(v=>v&&okV(v[0]));if(!its.length)return '';const on=its.some(v=>v[0]===(NAVAL[view]||view)),bd=g==='staff'&&PEND&&PEND.length?`<b>${PEND.length}</b>`:'';return `<details class="ng${g==='admin'?' navadm':''}" data-g="${g}" ${on||NAVO.includes(g)?'open':''}><summary><span>${ic} ${nm}</span>${bd?`<span class="gb">${bd}</span>`:''}</summary>${its.map(navA).join('')}</details>`};
+ const grp=([g,ic,nm,ks])=>{const its=ks.map(k=>VIEWS.find(v=>v[0]===k)).filter(v=>v&&okV(v[0]));if(!its.length)return '';const on=its.some(v=>v[0]===(NAVAL[view]||view)),bd=g==='staff'&&PEND&&PEND.length?`<b>${PEND.length}</b>`:'';return `<details class="ng${g==='admin'?' navadm':''}" data-g="${g}" ${on||NAVO.includes(g)||g==='firmg'&&!ADMIN?'open':''}><summary><span>${ic} ${nm}</span>${bd?`<span class="gb">${bd}</span>`:''}</summary>${its.map(navA).join('')}</details>`};
  const nq=document.activeElement&&document.activeElement.id==='navq';
- $('#nav').innerHTML=`<input id="navq" type="search" placeholder="🔍 Find a page…" aria-label="Find a page" autocomplete="off" value="${esc(NAVQ)}">`+(BOSS()?grp(NAVG[0]):'')+navA(['dashboard','🏠 Dashboard'])+NAVG.slice(1).map(grp).join('')+'<div class="navnone" hidden>No page found</div>';
+ $('#nav').innerHTML=`<input id="navq" type="search" placeholder="🔍 Find a page…" aria-label="Find a page" autocomplete="off" value="${esc(NAVQ)}">`+(BOSS()||FIRMS.some(fStaff)?grp(NAVG[0]):'')+navA(['dashboard','🏠 Dashboard'])+NAVG.slice(1).map(grp).join('')+'<div class="navnone" hidden>No page found</div>';
  navFilter();if(nq){const q=$('#navq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
  document.title=(view==='dashboard'?'':vName(view)+' · ')+(BOSS()?'OMNIME ACCOUNTING':co+' · OMNIME ACCOUNTING');
  document.body.classList.remove('navopen');$('#navbtn').innerHTML=`<span>☰ Menu</span><b>${esc(vName(view))}</b>`;
