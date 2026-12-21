@@ -276,7 +276,17 @@
       hBal: (st.join || yS) > end ? 0 : r2(LEAVE_MIN.hosp - tM - tH), unpaid: sumD(lv.filter(l => l.type === 'Unpaid')) };
   }
 
+  // Annual leave a staff member can still apply for: the balance earned by the leave's start date
+  // (or today, if later), less other annual leave still waiting for approval in the same year.
+  function annualLeft(st, leaves, rec, td, pol) {
+    const from = String(rec.from || td), yr = from.slice(0, 4), at = from > td ? from : td;
+    const others = (leaves || []).filter(l => !(rec.id && l.id === rec.id));
+    const b = leaveBal(st, others, +yr, at, pol);
+    const pend = r2(others.filter(l => l.staff === st.name && l.type === 'Annual' && (l.status || 'Pending') === 'Pending' && String(l.from).startsWith(yr)).reduce((s, l) => s + num(l.days), 0));
+    return { avail: r2(b.aBal - pend), bal: b.aBal, pend };
+  }
+
   const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
-    PCB_CATS, pcb, nextDocNo, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, cfOf, CF_BASE, cfMaxOf };
+    PCB_CATS, pcb, nextDocNo, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;
 })(typeof self !== 'undefined' ? self : this);

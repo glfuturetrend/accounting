@@ -73,7 +73,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <div id="toast" hidden></div>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="calc.js?v=20261217a"></script>
+<script src="calc.js?v=20261221lv"></script>
 <script>
 (()=>{'use strict';
 const C=window.GL_CONFIG||window.CONFIG||{};const $=s=>document.querySelector(s);
@@ -105,7 +105,9 @@ async function load(){
  const L=(D.leave||[]).slice().sort((p,q)=>String(q.from).localeCompare(p.from));
  $('#mine').innerHTML=L.length?L.map(l=>`<li><div><b>${esc(l.type)}</b> · ${esc(l.days)} day${+l.days===1?'':'s'}<br><span class="small mute">${esc(fmD(l.from))}${l.to&&l.to!==l.from?' – '+esc(fmD(l.to)):''}${l.reason?' · '+esc(l.reason):''}${l.doc?'<br>📎 '+esc(l.doc):''}</span></div><div style="text-align:right"><span class="pill ${l.status==='Approved'?'g':l.status==='Rejected'?'r':'w'}">${esc(l.status)}</span>${l.status==='Pending'&&DOCT.includes(l.type)&&l.via==='Staff link'?`<br><button class="btn s" data-add="${esc(l.id)}" type="button" style="margin-top:4px">${l.doc?'Add another MC':'Add MC'}</button>`:''}${l.status==='Pending'?`<br><button class="btn s" data-x="${esc(l.id)}" type="button" style="margin-top:4px">Withdraw</button>`:''}</div></li>`).join(''):'<li class="mute">No applications yet.</li>';
  $('#app').hidden=false;$('#bad').hidden=true}
-$('#f').addEventListener('input',showDays);
+function lvWarn(){const f=$('#f'),n=daysNow();if(!D||f.type.value!=='Annual'||!f.from.value||!f.to.value||!(n>0))return;const a=GLCalc.annualLeft(D.staff,D.leave,{from:f.from.value},D.today,POL());
+ if(n>a.avail)$('#days').insertAdjacentHTML('beforeend',`<br><span class="err">Not enough annual leave — you can apply for ${Math.max(0,a.avail)} day${a.avail===1?'':'s'}${a.pend?' ('+a.pend+' waiting for approval)':''}.</span>`)}
+$('#f').addEventListener('input',()=>{showDays();lvWarn()});
 async function shrink(file){if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size<700e3)return file;try{const u=URL.createObjectURL(file);const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});const k=Math.min(1,2000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85));return b&&b.size<file.size?new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file}catch(e){return file}}
 async function pickDoc(file){if(!file)return;if(file.type==='image/heic'||/\.heic$/i.test(file.name))return toast('This photo format (HEIC) cannot be sent. Please use “Take photo”, or choose a JPG or PDF.');
  if(!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type))return toast('Please choose a photo (JPG / PNG) or a PDF');file=await shrink(file);if(file.size>10*1024*1024)return toast('The file is larger than 10 MB');
@@ -120,10 +122,11 @@ async function sendDoc(lid,file){const ext=file.type==='application/pdf'?'pdf':f
 let ADDTO=null;const fadd=document.createElement('input');fadd.type='file';fadd.accept='image/*,application/pdf';fadd.hidden=true;document.body.append(fadd);
 fadd.addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!ADDTO)return;DOC=null;await pickDoc(f);const file=DOC;DOC=null;$('#docname').textContent='';if(!file)return;
  toast('Sending…');try{await sendDoc(ADDTO,file);toast('Document added ✓')}catch(x){toast('Could not send the document: '+msg(x))}load()});
-$('#f').from.addEventListener('change',e=>{const t=$('#f').to;if(!t.value||t.value<e.target.value)t.value=e.target.value;showDays()});
+$('#f').from.addEventListener('change',e=>{const t=$('#f').to;if(!t.value||t.value<e.target.value)t.value=e.target.value;showDays();lvWarn()});
 $('#f').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,n=daysNow();$('#ferr').textContent='';
  if(!f.from.value||!f.to.value||f.to.value<f.from.value)return $('#ferr').textContent='Check the dates.';
  if(!(n>0))return $('#ferr').textContent='Those dates have no working days.';
+ if(f.type.value==='Annual'){const a=GLCalc.annualLeft(D.staff,D.leave,{from:f.from.value},D.today,POL());if(n>a.avail)return $('#ferr').textContent=`Not enough annual leave. You can apply for ${Math.max(0,a.avail)} day${a.avail===1?'':'s'} (balance ${a.bal}${a.pend?', '+a.pend+' waiting for approval':''}) — this is ${n}.`}
  $('#go').disabled=true;const {data:nid,error}=await sb.rpc('gl_staff_leave_apply',{k:key,ltype:f.type.value,dfrom:f.from.value,dto:f.to.value,days:n,reason:f.reason.value.trim()});
  if(error){$('#go').disabled=false;return $('#ferr').textContent=msg(error)}
  let dmsg='';if(DOC&&nid&&DOCT.includes(f.type.value)){$('#go').disabled=true;try{await sendDoc(nid,DOC)}catch(x){dmsg=' But the document could not be sent ('+msg(x)+') — press “Add MC” on the application below to try again.'}$('#go').disabled=false}
