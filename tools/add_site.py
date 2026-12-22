@@ -139,18 +139,13 @@ SITE = r"""<div id="site" hidden>
    <ul><li>Your firm is on <b>Supreme VIP</b>; every client company gets the <b>Diamond</b> feature set</li><li>Add clients and staff, set Owner, Accountant or Clerk roles</li><li>Bill linking between your clients, e-Invoice and payroll for each one</li><li>Your own name and logo on the portal with white-label</li></ul>
    <div class="sctas" style="margin-top:22px"><a class="sbtn p" href="__WA__" target="_blank" rel="noopener">Talk to us</a><a class="sbtn g" href="preview-firm.html">See the firm demo</a></div>
   </div>
-  <div>
-   <table class="st"><thead><tr><th>Package</th><th class="n">Per month</th><th class="n">Per company</th></tr></thead><tbody>
-    <tr><td>Up to 10 companies</td><td class="n">RM 590</td><td class="n">RM 59</td></tr>
-    <tr><td>Up to 20 companies</td><td class="n">RM 980</td><td class="n">RM 49</td></tr>
-    <tr><td>Up to 30 companies</td><td class="n">RM 1,170</td><td class="n">RM 39</td></tr>
-    <tr><td>Up to 50 companies</td><td class="n">RM 1,450</td><td class="n">RM 29</td></tr>
-    <tr><td>Up to 100 companies</td><td class="n">RM 1,900</td><td class="n">RM 19</td></tr>
-    <tr><td>Up to 150 companies</td><td class="n">RM 2,250</td><td class="n">RM 15</td></tr>
-    <tr><td>Up to 200 companies</td><td class="n">RM 2,400</td><td class="n">RM 12</td></tr>
-    <tr><td>Up to 300 companies</td><td class="n">RM 3,000</td><td class="n">RM 10</td></tr>
-   </tbody></table>
-   <p class="snote" style="color:#a9adb4">Pay for a year in advance and get 20% off. Above 300 companies: ask us for a quote.</p>
+  <div class="spanel">
+   <h4>Firm packages</h4>
+   <p style="margin:0 0 14px;color:#d4d6da;line-height:1.55">Priced by how many client companies your firm looks after — the more companies, the lower the price per company. Pay for a year in advance for a further discount.</p>
+   <div class="srow"><span>Firm dashboard &amp; staff roles</span><b>Included</b></div>
+   <div class="srow"><span>Diamond features for every client</span><b>Included</b></div>
+   <div class="srow"><span>White-label (your name &amp; logo)</span><b>Included</b></div>
+   <div class="sctas" style="margin-top:18px"><a class="sbtn p" href="__WA__" target="_blank" rel="noopener">Ask for a firm quote</a></div>
   </div>
  </div></section>
 
