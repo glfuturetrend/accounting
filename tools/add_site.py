@@ -155,7 +155,7 @@ SITE = r"""<div id="site" hidden>
  </div></section>
 
  <footer class="sf"><div class="sw">
-  <span>© 2026 <b>OMNIME TECHNOLOGIES SDN BHD</b></span>
+  <span>© 2026 <b>OMNIME TECH SDN BHD</b></span>
   <span><a href="__WA__" target="_blank" rel="noopener">010-356 8678</a> · <a href="mailto:acc.omnify@gmail.com">acc.omnify@gmail.com</a> · <a href="guides.html">Guides</a> · <a href="demo-stock.html">Stock demo</a></span>
  </div></footer>
 </div>
