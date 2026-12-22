@@ -19,7 +19,8 @@ CSS = r"""
 #site .snav .sw{display:flex;align-items:center;gap:18px;height:64px}
 #site .sbrand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.06em}
 #site .sbrand img{width:34px;height:34px}
-#site .slinks{display:flex;gap:20px;margin-left:auto;font-size:14px;color:#c9ccd1}
+#site nav.slinks{display:flex;flex-direction:row;align-items:center;gap:20px;margin-left:auto;font-size:14px;color:#c9ccd1;border:0;padding:0;position:static;align-self:center}
+#site nav.slinks a{display:inline;padding:0;min-height:0;border-radius:0;font-weight:500;background:none;box-shadow:none}
 #site .slinks a:hover{color:#fff}
 #site .sbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:11px 18px;font:600 15px Geist,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 #site .sbtn.p{background:linear-gradient(120deg,var(--v),var(--pk));color:#fff}
@@ -72,7 +73,7 @@ CSS = r"""
 #site footer.sf .sw{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 #site footer.sf a:hover{color:#fff}
 @media (max-width:980px){#site .sprice{grid-template-columns:repeat(2,1fr)}#site .sgrid{grid-template-columns:1fr 1fr}}
-@media (max-width:760px){#site .shero .sw,#site .sfirm{grid-template-columns:1fr}#site .slinks{display:none}#site .sgrid{grid-template-columns:1fr}#site .shero{padding:56px 0 64px}#site .scta{padding:28px}}
+@media (max-width:760px){#site .shero .sw,#site .sfirm{grid-template-columns:1fr}#site nav.slinks{display:none}#site .sgrid{grid-template-columns:1fr}#site .shero{padding:56px 0 64px}#site .scta{padding:28px}}
 @media (max-width:480px){#site .sprice{grid-template-columns:1fr}}
 .aback{display:inline-block;margin-bottom:14px;font-size:14px;color:#6b7078;text-decoration:none}
 .aback:hover{color:#141517}
