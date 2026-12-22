@@ -83,7 +83,7 @@ WA = 'https://wa.me/60103568678?text=' + 'Hi%20OMNIME%2C%20I%27d%20like%20to%20k
 SITE = r"""<div id="site" hidden>
  <header class="snav"><div class="sw">
   <a class="sbrand" href="#" data-site="top"><img src="gl-icon.png?v=2" alt="" width="34" height="34">OMNIME</a>
-  <nav class="slinks"><a href="#" data-site="features">Features</a><a href="#" data-site="pricing">Pricing</a><a href="#" data-site="firms">For firms &amp; freelancers</a><a href="guides.html">Guides</a><a href="#" data-site="contact">Contact</a></nav>
+  <nav class="slinks"><a href="#" data-site="features">Features</a><a href="#" data-site="pricing">Pricing</a><a href="#" data-site="firms">For firms &amp; freelancers</a><a href="#" data-site="contact">Contact</a></nav>
   <button type="button" class="sbtn p" data-site="login">Log in</button>
  </div></header>
 
@@ -156,7 +156,7 @@ SITE = r"""<div id="site" hidden>
 
  <footer class="sf"><div class="sw">
   <span>© 2026 <b>OMNIME TECH SDN BHD</b></span>
-  <span><a href="__WA__" target="_blank" rel="noopener">010-356 8678</a> · <a href="mailto:acc.omnify@gmail.com">acc.omnify@gmail.com</a> · <a href="guides.html">Guides</a> · <a href="demo-stock.html">Stock demo</a></span>
+  <span><a href="__WA__" target="_blank" rel="noopener">010-356 8678</a> · <a href="mailto:acc.omnify@gmail.com">acc.omnify@gmail.com</a> · <a href="demo-stock.html">Stock demo</a></span>
  </div></footer>
 </div>
 """.replace('__WA__', WA)
