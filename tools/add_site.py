@@ -83,7 +83,7 @@ WA = 'https://wa.me/60103568678?text=' + 'Hi%20OMNIME%2C%20I%27d%20like%20to%20k
 SITE = r"""<div id="site" hidden>
  <header class="snav"><div class="sw">
   <a class="sbrand" href="#" data-site="top"><img src="gl-icon.png?v=2" alt="" width="34" height="34">OMNIME</a>
-  <nav class="slinks"><a href="#" data-site="features">Features</a><a href="#" data-site="pricing">Pricing</a><a href="#" data-site="firms">For accounting firms</a><a href="guides.html">Guides</a><a href="#" data-site="contact">Contact</a></nav>
+  <nav class="slinks"><a href="#" data-site="features">Features</a><a href="#" data-site="pricing">Pricing</a><a href="#" data-site="firms">For firms &amp; freelancers</a><a href="guides.html">Guides</a><a href="#" data-site="contact">Contact</a></nav>
   <button type="button" class="sbtn p" data-site="login">Log in</button>
  </div></header>
 
@@ -133,19 +133,19 @@ SITE = r"""<div id="site" hidden>
 
  <section class="ss sdark" id="s-firms"><div class="sw sfirm">
   <div>
-   <span class="skick">For accounting firms</span>
+   <span class="skick">For accounting firms and freelancers</span>
    <h2 class="sh2">All your clients. One portal.</h2>
-   <p class="ssub">Run every client's books from one firm dashboard — under the OMNIME brand or your own (white-label).</p>
-   <ul><li>Your firm is on <b>Supreme VIP</b>; every client company gets the <b>Diamond</b> feature set</li><li>Add clients and staff, set Owner, Accountant or Clerk roles</li><li>Bill linking between your clients, e-Invoice and payroll for each one</li><li>Your own name and logo on the portal with white-label<span data-promo-until="2026-12-31"> — free for 151 companies and above until 31 Dec 2026</span></li></ul>
+   <p class="ssub">For accounting firms and freelance accountants: run every client's books from one dashboard, under the OMNIME brand or your own (white-label).</p>
+   <ul><li>Your own company is on <b>Supreme VIP</b>; every client company gets the <b>Diamond</b> feature set</li><li>Add clients and staff, set Owner, Accountant or Clerk roles</li><li>Bill linking between your clients, e-Invoice and payroll for each one</li><li>Your own name and logo on the portal with white-label<span data-promo-until="2026-12-31"> — free for 151 companies and above until 31 Dec 2026</span></li></ul>
    <div class="sctas" style="margin-top:22px"><a class="sbtn p" href="__WA__" target="_blank" rel="noopener">Talk to us</a><a class="sbtn g" href="preview-firm.html">See the firm demo</a></div>
   </div>
   <div class="spanel">
-   <h4>Firm packages</h4>
-   <p style="margin:0 0 14px;color:#d4d6da;line-height:1.55">Priced by how many client companies your firm looks after — the more companies, the lower the price per company. Pay for a year in advance for a further discount.</p>
+   <h4>Packages for firms and freelancers</h4>
+   <p style="margin:0 0 14px;color:#d4d6da;line-height:1.55">Priced by how many client companies you look after — the more companies, the lower the price per company. Pay for a year in advance for a further discount.</p>
    <div class="srow"><span>Firm dashboard &amp; staff roles</span><b>Included</b></div>
    <div class="srow"><span>Diamond features for every client</span><b>Included</b></div>
    <div class="srow"><span>White-label (your name &amp; logo)</span><b data-promo-until="2026-12-31" data-after="Add-on">Free from 151 companies until 31 Dec 2026</b></div>
-   <div class="sctas" style="margin-top:18px"><a class="sbtn p" href="__WA__" target="_blank" rel="noopener">Ask for a firm quote</a></div>
+   <div class="sctas" style="margin-top:18px"><a class="sbtn p" href="__WA__" target="_blank" rel="noopener">Ask for a quote</a></div>
   </div>
  </div></section>
 

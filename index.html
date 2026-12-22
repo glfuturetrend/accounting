@@ -382,7 +382,7 @@ body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=
 <div id="site" hidden>
  <header class="snav"><div class="sw">
   <a class="sbrand" href="#" data-site="top"><img src="gl-icon.png?v=2" alt="" width="34" height="34">OMNIME</a>
-  <nav class="slinks"><a href="#" data-site="features">Features</a><a href="#" data-site="pricing">Pricing</a><a href="#" data-site="firms">For accounting firms</a><a href="guides.html">Guides</a><a href="#" data-site="contact">Contact</a></nav>
+  <nav class="slinks"><a href="#" data-site="features">Features</a><a href="#" data-site="pricing">Pricing</a><a href="#" data-site="firms">For firms &amp; freelancers</a><a href="guides.html">Guides</a><a href="#" data-site="contact">Contact</a></nav>
   <button type="button" class="sbtn p" data-site="login">Log in</button>
  </div></header>
 
@@ -433,19 +433,19 @@ body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=
 
  <section class="ss sdark" id="s-firms"><div class="sw sfirm">
   <div>
-   <span class="skick">For accounting firms</span>
+   <span class="skick">For accounting firms and freelancers</span>
    <h2 class="sh2">All your clients. One portal.</h2>
-   <p class="ssub">Run every client's books from one firm dashboard — under the OMNIME brand or your own (white-label).</p>
-   <ul><li>Your firm is on <b>Supreme VIP</b>; every client company gets the <b>Diamond</b> feature set</li><li>Add clients and staff, set Owner, Accountant or Clerk roles</li><li>Bill linking between your clients, e-Invoice and payroll for each one</li><li>Your own name and logo on the portal with white-label<span data-promo-until="2026-12-31"> — free for 151 companies and above until 31 Dec 2026</span></li></ul>
+   <p class="ssub">For accounting firms and freelance accountants: run every client's books from one dashboard, under the OMNIME brand or your own (white-label).</p>
+   <ul><li>Your own company is on <b>Supreme VIP</b>; every client company gets the <b>Diamond</b> feature set</li><li>Add clients and staff, set Owner, Accountant or Clerk roles</li><li>Bill linking between your clients, e-Invoice and payroll for each one</li><li>Your own name and logo on the portal with white-label<span data-promo-until="2026-12-31"> — free for 151 companies and above until 31 Dec 2026</span></li></ul>
    <div class="sctas" style="margin-top:22px"><a class="sbtn p" href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20to%20know%20more%20about%20OMNIME%20ACCOUNTING" target="_blank" rel="noopener">Talk to us</a><a class="sbtn g" href="preview-firm.html">See the firm demo</a></div>
   </div>
   <div class="spanel">
-   <h4>Firm packages</h4>
-   <p style="margin:0 0 14px;color:#d4d6da;line-height:1.55">Priced by how many client companies your firm looks after — the more companies, the lower the price per company. Pay for a year in advance for a further discount.</p>
+   <h4>Packages for firms and freelancers</h4>
+   <p style="margin:0 0 14px;color:#d4d6da;line-height:1.55">Priced by how many client companies you look after — the more companies, the lower the price per company. Pay for a year in advance for a further discount.</p>
    <div class="srow"><span>Firm dashboard &amp; staff roles</span><b>Included</b></div>
    <div class="srow"><span>Diamond features for every client</span><b>Included</b></div>
    <div class="srow"><span>White-label (your name &amp; logo)</span><b data-promo-until="2026-12-31" data-after="Add-on">Free from 151 companies until 31 Dec 2026</b></div>
-   <div class="sctas" style="margin-top:18px"><a class="sbtn p" href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20to%20know%20more%20about%20OMNIME%20ACCOUNTING" target="_blank" rel="noopener">Ask for a firm quote</a></div>
+   <div class="sctas" style="margin-top:18px"><a class="sbtn p" href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20to%20know%20more%20about%20OMNIME%20ACCOUNTING" target="_blank" rel="noopener">Ask for a quote</a></div>
   </div>
  </div></section>
 
@@ -4081,7 +4081,7 @@ V.firm=()=>{if(ADMIN&&!FIRMS.some(fStaff)&&!FIRMDET)return head('Accounting Firm
  <div class="card"><h3 style="margin-top:0">Staff</h3><div class="tw"><table><thead><tr><th>Email</th><th>Role</th><th></th></tr></thead><tbody>${st.map(x=>`<tr><td>${esc(x.email)}</td><td>${r==='owner'?`<select data-a="firmrole" data-e="${esc(x.email)}">${FROLES.map(([k,l])=>`<option value="${k}" ${x.role===k?'selected':''}>${l}</option>`).join('')}</select>`:fRoleName(x.role)}</td><td class="n">${r==='owner'&&x.email.toLowerCase()!==myEmail()?`<button class="btn" data-a="firmrm" data-e="${esc(x.email)}">Remove</button>`:''}</td></tr>`).join('')}</tbody></table></div>
  ${r==='owner'?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:end"><label class="f" style="flex:1;min-width:220px"><span>Add staff (their log-in email)</span><input id="fsnew" type="email" placeholder="name@firm.my"></label><label class="f"><span>Role</span><select id="fsrole">${FROLES.map(([k,l])=>`<option value="${k}" ${k==='accountant'?'selected':''}>${l}</option>`).join('')}</select></label><button class="btn p" data-a="firmadds">Add staff</button></div><p class="note">Owner and Accountant can open and key in every client; Clerk keys in sales and purchases only. New staff sign up with this email on the log-in screen.</p>`:''}</div>
  <div class="card"><h3 style="margin-top:0">Brand</h3><p>${f.mode==='own'?`Your own brand: <b>${esc(f.brand_name||'(name not set)')}</b> — shown to your staff instead of OMNIME.`:'OMNIME brand.'} To change it, chat with OMNIME on WhatsApp.</p></div>
- <div class="card"><h3 style="margin-top:0">Packages</h3><div class="tw" style="max-width:600px"><table><thead><tr><th>Package</th><th class="n">RM / month</th><th class="n">RM / year (paid yearly, ${FIRMYR*100}% off)</th><th class="n">Works out per company / month</th><th>White label</th></tr></thead><tbody>${FPKG.map(x=>`<tr${pk&&x.n===pk.n?' style="font-weight:700"':''}><td>Up to ${x.n} companies</td><td class="n">${fm(x.mo)}</td><td class="n">${fm(x.mo*12*(1-FIRMYR))}</td><td class="n">${fm(x.rate)}</td><td>${fWlFree(x.n)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 31 Dec 2026</span>`:`RM ${fm(FIRMWLRM)}`}</td></tr>`).join('')}<tr><td>Above ${FPKG[FPKG.length-1].n} companies</td><td class="n">Quote</td><td></td><td></td><td>${fWlFree(99999)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 31 Dec 2026</span>`:`RM ${fm(FIRMWLRM)}`}</td></tr></tbody></table></div><p class="note">Your firm buys a package, not single companies. When the package is full, move up to the next one. Pay for a year in advance and get ${FIRMYR*100}% off. White label (your firm's own name and logo) is an add-on at RM ${fm(FIRMWLRM)}${today()<=FIRMWLTO?` — free for ${FIRMWL} companies and above until 31 Dec 2026 (promotion)`:''}.</p></div>`+(ADMIN?firmNewCard():'')};
+ <div class="card"><h3 style="margin-top:0">Packages</h3><div class="tw" style="max-width:600px"><table><thead><tr><th>Package</th><th class="n">RM / month</th><th class="n">RM / year (paid yearly, ${FIRMYR*100}% off)</th><th class="n">Works out per company / month</th><th>White label</th></tr></thead><tbody>${FPKG.map(x=>`<tr${pk&&x.n===pk.n?' style="font-weight:700"':''}><td>Up to ${x.n} companies</td><td class="n">${fm(x.mo)}</td><td class="n">${fm(x.mo*12*(1-FIRMYR))}</td><td class="n">${fm(x.rate)}</td><td>${fWlFree(x.n)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 31 Dec 2026</span>`:`RM ${fm(FIRMWLRM)} one-time setup`}</td></tr>`).join('')}<tr><td>Above ${FPKG[FPKG.length-1].n} companies</td><td class="n">Quote</td><td></td><td></td><td>${fWlFree(99999)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 31 Dec 2026</span>`:`RM ${fm(FIRMWLRM)} one-time setup`}</td></tr></tbody></table></div><p class="note">Your firm buys a package, not single companies. When the package is full, move up to the next one. Pay for a year in advance and get ${FIRMYR*100}% off. White label (your firm's own name and logo) is an add-on at RM ${fm(FIRMWLRM)} one-time setup${today()<=FIRMWLTO?` — free for ${FIRMWL} companies and above until 31 Dec 2026 (promotion)`:''}.</p></div>`+(ADMIN?firmNewCard():'')};
 // The firm's own books: a company named after the firm, always Supreme VIP, opened by the firm's owner.
 async function firmOwnCo(id,name,own){const n=String(name).trim().toUpperCase().replace(/\s+/g,' ');if(COMP.some(c=>(c.perms||{}).firmown===id))return;
  let {error}=await sb.from('companies').insert({name:n,customer:name,perms:{plan:'vip',firmown:id}});

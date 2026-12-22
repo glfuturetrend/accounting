@@ -12,9 +12,9 @@ rep(".aback{display:inline-block;",
     "#site .sdemo{margin-top:22px;background:#fff;border-radius:16px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-shadow:0 0 0 1px rgba(0,0,0,.06)}\n#site .sdemo .sbtn.g{color:var(--v)}\n.aback{display:inline-block;")
 # portal firm packages: white label normal price
 rep("FIRMWLTO='2026-12-31';","FIRMWLTO='2026-12-31',FIRMWLRM=8000;")
-rep("""<td>${fWlFree(x.n)?'<span class="pill">Free until 31 Dec 2026</span>':'Add-on'}</td>""","""<td>${fWlFree(x.n)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 31 Dec 2026</span>`:`RM ${fm(FIRMWLRM)}`}</td>""")
-rep("""<td>${fWlFree(99999)?'<span class="pill">Free until 31 Dec 2026</span>':'Add-on'}</td>""","""<td>${fWlFree(99999)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 31 Dec 2026</span>`:`RM ${fm(FIRMWLRM)}`}</td>""")
-rep("White label (your firm's own name and logo) is an add-on${","White label (your firm's own name and logo) is an add-on at RM ${fm(FIRMWLRM)}${")
+rep("""<td>${fWlFree(x.n)?'<span class="pill">Free until 31 Dec 2026</span>':'Add-on'}</td>""","""<td>${fWlFree(x.n)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 31 Dec 2026</span>`:`RM ${fm(FIRMWLRM)} one-time setup`}</td>""")
+rep("""<td>${fWlFree(99999)?'<span class="pill">Free until 31 Dec 2026</span>':'Add-on'}</td>""","""<td>${fWlFree(99999)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 31 Dec 2026</span>`:`RM ${fm(FIRMWLRM)} one-time setup`}</td>""")
+rep("White label (your firm's own name and logo) is an add-on${","White label (your firm's own name and logo) is an add-on at RM ${fm(FIRMWLRM)} one-time setup${")
 open(p,'w',encoding='utf-8').write(s)
 t=open('tools/add_site.py',encoding='utf-8').read()
 print('ok')
