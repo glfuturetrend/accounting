@@ -280,6 +280,10 @@ Prices and what each plan includes follow the public website (`tools/site_build.
 
 Each tier has its own colour theme (top bar, buttons, badge), a dashboard greeting, and a welcome pop-up the first time a client opens the company each day. Bronze clients see a lock on Silver pages with an "Ask us to upgrade on WhatsApp" button; records are never deleted. Companies with no tier ("Not set") get every page and the normal orange look. The admin and demo accounts see every page, the selected company's theme, and no pop-up.
 
+## Database used
+
+Admin → **Transactions per Year** shows the database used by each company (`sql/30-db-usage.sql`) and by each accounting firm (`sql/32-firm-usage.sql`). The firm figure is also in the **Database** column of the Accounting Firms page: the firm's own company and all its clients as one total. Client names are not shown, because firm clients are private to the firm.
+
 ## Stock add-on (draft)
 
 Turned on per company by the admin in **Company Setup → Membership → Stock: Off / Basic / Construction**. Off for every company until switched on.
