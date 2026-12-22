@@ -15,4 +15,4 @@ go('einv', 'einv', 1440, (240, 230, 1200, 830))
 part = {'dashboard': (236, 70), 'sales': (236, 70), 'einv': (250, 320), 'payroll': (236, 70), 'leave': (236, 70), 'stock': (236, 70), 'bank': (236, 70), 'pl': (236, 70), 'statfiles': (236, 70), 'bs': (236, 70), 'multi': (0, 0)}
 for k, (x, y) in part.items(): go(k, k + '-s', 900, (x, y, x + 720, y + 560))
 for k in ['firm', 'fcal', 'fmonth', 'consol']: t = 0 if k in ('firm', 'fmonth') else 90; go(k, k + '-s', 900, (246, t, 1046, t + 620))
-for k in ['m-dashboard', 'm-sales', 'm-leave']: go(k, k, 780)
+for k in ['m-dashboard', 'm-leave']: go(k, k, 780)

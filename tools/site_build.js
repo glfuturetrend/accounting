@@ -5,7 +5,7 @@
 // Prices, plans and features are written once, below. Only list what the portal can really do.
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..');
 const PV = process.argv.includes('--preview') ? process.argv[process.argv.indexOf('--preview') + 1] : '';
-const URL0 = 'https://omnime.com.my/', V = '20261222c', LIVE = PV ? URL0 : '';
+const URL0 = 'https://omnime.com.my/', V = '20261222d', LIVE = PV ? URL0 : '';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const wa = t => 'https://wa.me/60103568678?text=' + encodeURIComponent(t);
 const WA = wa("Hi OMNIME, I'd like to know more about OMNIME.");
@@ -296,7 +296,7 @@ const PAGES = [
   ['faq.html', 'Frequently asked questions | OMNIME', 'Answers about OMNIME: getting started, LHDN e-Invoice, payroll, plans and billing, data security and packages for accounting firms.', faq, 'FAQ'],
   ['contact.html', 'Request a demo or subscribe | OMNIME', 'Ask for a demonstration of OMNIME, subscribe to a plan, or get a quote for your accounting firm, by WhatsApp or email.', contact, 'Contact'],
 ];
-const out = PV || ROOT, write = (f, s) => { fs.writeFileSync(path.join(out, f), s); console.log(f, Math.round(s.length / 1024) + ' KB'); };
+const out = PV || ROOT, write = (f, s) => { if (PV) s = s.replace(/href="\.\/"/g, 'href="index.html"').replace(/\.(png|css|js)\?v=\w+/g, '.$1').replace(/href="(https:\/\/omnime\.com\.my\/[^"]*)"/g, 'href="$1" target="_blank" rel="noopener"'); fs.writeFileSync(path.join(out, f), s); console.log(f, Math.round(s.length / 1024) + ' KB'); };
 fs.mkdirSync(out, { recursive: true });
 for (const [f, t, d, body, n] of PAGES) write(f, page(f, t, d, body, [org, crumb(f, n), ...(f === 'faq.html' ? [faqLd] : f === 'pricing.html' ? [app] : [])]));
 if (PV) {
