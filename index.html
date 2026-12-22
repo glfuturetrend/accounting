@@ -822,7 +822,8 @@ function tierApply(){const p=planOf(co),t=TIER[p],b=document.body;Object.keys(TI
  if(t&&!BOSS()&&!SUSP&&META_OK){const k='gl.tierhi.'+co;if(ls.get(k)!==today()){ls.set(k,today());tierHello(p);return}}if(META_OK&&!SUSP)setTimeout(todoHello,400)}
 function tierHello(p){const t=TIER[p];if(!t||F)return;const h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';F={t:'confirm',fn:null};
  $('#mf').innerHTML=`<div class="tierhello tier-${p}">${'<span class="vray"></span>'+[[8,12],[22,70],[40,18],[62,82],[78,30],[90,60],[15,45],[55,50],[85,10],[30,88]].slice(0,p==='vip'||p==='diamond'?10:6).map(([x,y],i)=>`<span class="vsp" style="left:${x}%;top:${y}%;animation-delay:${(i*0.27).toFixed(2)}s"></span>`).join('')}<div class="medal">${tierBadge(p,p==='vip'?104:92)}</div><p class="tl">${esc(planName(co).toUpperCase())} MEMBER</p><h3>${g}, ${esc(co)}!</h3><p class="mute">${esc(t.msg)}</p><ul>${t.perks.map(x=>`<li>✓ ${esc(x)}</li>`).join('')}</ul><button type="button" class="btn p" data-a="todonext">Let’s go</button>${p==='bronze'?`<p class="note">Have staff? <a href="${upLink()}" target="_blank" rel="noopener">Silver adds payroll, leave and e-Invoice</a>.</p>`:''}</div>`;$('#modal').hidden=false}
-const perm=k=>!SUSP&&BOSS()||!SUSP&&!!(((COMP.find(x=>x.name===co)||{}).perms)||{})[k];
+// Companies run by an accounting firm (its clients and its own company) can always download PDFs and send by WhatsApp / email.
+const perm=k=>{if(SUSP)return false;if(BOSS())return true;const pm=((COMP.find(x=>x.name===co)||{}).perms)||{};return !!(pm[k]||pm.firm||pm.firmown)};
 const apptOK=c=>!!(COMP.find(x=>x.name===(c||co))||{}).appt;
 const isSvc=()=>{const b=sets().biz;return b?b==='Services':apptOK()};
 /* ---------- members (companies with appointments on) ---------- */
