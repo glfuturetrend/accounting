@@ -270,15 +270,25 @@ Each company has a tier, set by the admin in **Company Setup → Companies & cus
 
 | Tier | What it is | Users |
 |---|---|---|
-| 🥉 Bronze | Software Starter: invoices, expenses, reports | 2 |
-| 🥈 Silver | Software Business: + payroll, EPF/SOCSO/PCB Files, leave link, claims, staff letters, e-Invoice | 5 |
-| 🥇 Gold | Full software: + general ledger, fixed assets, audit pack, multi-bank, projects, delivery portal | 10 |
-| 💠 Platinum | Gold + our accountant reviews the books every 3 months, tax and profit advice | 10 |
-| 💎 Diamond | Gold + full bookkeeping by our team | 10 |
+| 🥉 Bronze | Software Starter: invoices, expenses, reports | 2 (1 accountant, 1 clerk) |
+| 🥈 Silver | Software Business: + payroll, EPF/SOCSO/PCB Files, leave link, claims, staff letters, e-Invoice | 3 (1 accountant, 2 clerks) |
+| 🥇 Gold | Full software: + general ledger, fixed assets, audit pack, multi-bank, projects, delivery portal | 4 (2 accountants, 2 clerks) |
+| 💠 Platinum | Gold + our accountant reviews the books every 3 months, tax and profit advice | 5 (2 accountants, 3 clerks) |
+| 💎 Diamond | Gold + full bookkeeping by our team; also every client company of an accounting firm | 8 (3 accountants, 5 clerks) |
 
-Prices and what each plan includes follow the public website (`tools/site_build.js`, `PLANS`): change both together.
+Prices and what each plan includes follow the public website (`tools/site_build.js`, `PLANS` and `CMP`): change both together. In the portal one list decides what is locked: `PLAN_NEED` in `index.html` (the delivery portal has the same rule in `delivery.html`), and `tests/plans.test.js` checks it against the website table.
 
-Each tier has its own colour theme (top bar, buttons, badge), a dashboard greeting, and a welcome pop-up the first time a client opens the company each day. Bronze clients see a lock on Silver pages with an "Ask us to upgrade on WhatsApp" button; records are never deleted. Companies with no tier ("Not set") get every page and the normal orange look. The admin and demo accounts see every page, the selected company's theme, and no pop-up.
+| Opens from | Pages and functions |
+|---|---|
+| Every plan | Everything not listed below, including quotations to invoices, delivery orders, purchases, expenses, profit & loss, balance sheet, cash flow, aging, chart of accounts, stock and appointments |
+| Silver | e-Invoice (single, consolidated, self-billed), SST, bank statement match, payroll, bonus, EPF / SOCSO / PCB files, leave, claims, attendance, staff letters |
+| Gold | General ledger, trial balance, journal entries, fixed assets, audit pack, projects & cutting, fabrication, a second bank account, delivery portal |
+
+Users: a viewer takes a clerk's place. The admin is asked before going over the limit; an accounting firm cannot go over it for a client company, and its own staff are not counted.
+
+Locks are for the client's own log-in; the admin opens everything and sees a "Silver+" or "Gold+" mark in the menu. A company that already has more bank accounts than its plan keeps them but cannot add another.
+
+Each tier has its own colour theme (top bar, buttons, badge), a dashboard greeting, and a welcome pop-up the first time a client opens the company each day. Clients see a lock on pages above their plan (Bronze and Silver) with an "Ask us to upgrade on WhatsApp" button; records are never deleted. Companies with no tier ("Not set") get every page and the normal orange look. The admin and demo accounts see every page, the selected company's theme, and no pop-up.
 
 ## Database used
 
