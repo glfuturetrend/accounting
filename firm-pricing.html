@@ -41,6 +41,8 @@ th:first-child,td:first-child{text-align:left}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);font-weight:600}
 td b{font-weight:700}
 td.y{color:#15803d;font-weight:600}
+td.mu{color:var(--mu)}
+.foc{display:inline-block;background:#f3e8ff;color:var(--v);font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}
 tr.q td{color:var(--mu)}
 tbody tr:hover td{background:#faf8ff}
 .save{display:inline-block;background:#ecfdf5;color:#15803d;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}
@@ -79,20 +81,20 @@ footer .w{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   <h2>Firm packages</h2>
   <p class="sub">Choose a package by how many client companies your firm looks after. The bigger the package, the lower the price per company. Pay for a year in advance and save 20%.</p>
   <table>
-   <thead><tr><th>Package</th><th>Per month</th><th class="hide-s">Per company / month</th><th>Paid yearly <span class="save">-20%</span></th></tr></thead>
+   <thead><tr><th>Package</th><th>Per month</th><th class="hide-s">Per company / month</th><th>Paid yearly <span class="save">-20%</span></th><th>White label</th></tr></thead>
    <tbody>
-    <tr><td><b>Up to 10</b> companies</td><td>RM 590</td><td class="hide-s">RM 59</td><td class="y">RM 5,664 / year</td></tr>
-    <tr><td><b>Up to 20</b> companies</td><td>RM 980</td><td class="hide-s">RM 49</td><td class="y">RM 9,408 / year</td></tr>
-    <tr><td><b>Up to 30</b> companies</td><td>RM 1,170</td><td class="hide-s">RM 39</td><td class="y">RM 11,232 / year</td></tr>
-    <tr><td><b>Up to 50</b> companies</td><td>RM 1,450</td><td class="hide-s">RM 29</td><td class="y">RM 13,920 / year</td></tr>
-    <tr><td><b>Up to 100</b> companies</td><td>RM 1,900</td><td class="hide-s">RM 19</td><td class="y">RM 18,240 / year</td></tr>
-    <tr><td><b>Up to 150</b> companies</td><td>RM 2,250</td><td class="hide-s">RM 15</td><td class="y">RM 21,600 / year</td></tr>
-    <tr><td><b>Up to 200</b> companies</td><td>RM 2,400</td><td class="hide-s">RM 12</td><td class="y">RM 23,040 / year</td></tr>
-    <tr><td><b>Up to 300</b> companies</td><td>RM 3,000</td><td class="hide-s">RM 10</td><td class="y">RM 28,800 / year</td></tr>
-    <tr class="q"><td><b>More than 300</b> companies</td><td colspan="3">Ask us for a quote</td></tr>
+    <tr><td><b>Up to 10</b> companies</td><td>RM 590</td><td class="hide-s">RM 59</td><td class="y">RM 5,664 / year</td><td class="mu">Add-on</td></tr>
+    <tr><td><b>Up to 20</b> companies</td><td>RM 980</td><td class="hide-s">RM 49</td><td class="y">RM 9,408 / year</td><td class="mu">Add-on</td></tr>
+    <tr><td><b>Up to 30</b> companies</td><td>RM 1,170</td><td class="hide-s">RM 39</td><td class="y">RM 11,232 / year</td><td class="mu">Add-on</td></tr>
+    <tr><td><b>Up to 50</b> companies</td><td>RM 1,450</td><td class="hide-s">RM 29</td><td class="y">RM 13,920 / year</td><td class="mu">Add-on</td></tr>
+    <tr><td><b>Up to 100</b> companies</td><td>RM 1,900</td><td class="hide-s">RM 19</td><td class="y">RM 18,240 / year</td><td class="mu">Add-on</td></tr>
+    <tr><td><b>Up to 150</b> companies</td><td>RM 2,250</td><td class="hide-s">RM 15</td><td class="y">RM 21,600 / year</td><td class="mu">Add-on</td></tr>
+    <tr><td><b>Up to 200</b> companies</td><td>RM 2,400</td><td class="hide-s">RM 12</td><td class="y">RM 23,040 / year</td><td><span class="foc">FOC</span></td></tr>
+    <tr><td><b>Up to 300</b> companies</td><td>RM 3,000</td><td class="hide-s">RM 10</td><td class="y">RM 28,800 / year</td><td><span class="foc">FOC</span></td></tr>
+    <tr class="q"><td><b>More than 300</b> companies</td><td colspan="3">Ask us for a quote</td><td><span class="foc">FOC</span></td></tr>
    </tbody>
   </table>
-  <p class="note">Prices in Malaysian ringgit (RM). The yearly price is 12 months less 20%, paid in advance.</p>
+  <p class="note">Prices in Malaysian ringgit (RM). The yearly price is 12 months less 20%, paid in advance. <b>White label</b> (your firm's own name and logo on the portal) is free of charge for 151 companies and above; for smaller packages it is an add-on — ask us.</p>
  </section>
 
  <section class="card">
@@ -102,9 +104,9 @@ footer .w{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
    <li><b>Firm dashboard</b><span>All your client companies in one place, open any of them in one click</span></li>
    <li><b>Supreme VIP for your firm</b><span>Your firm's own company gets the top plan</span></li>
    <li><b>Diamond features for every client</b><span>Full general ledger, reports and audit pack for each company</span></li>
+   <li><b>White label free from 151 companies</b><span>Your firm's name and logo on the portal — FOC for the Up to 200, Up to 300 and larger packages</span></li>
    <li><b>Staff and roles</b><span>Owner, Accountant and Clerk access for your team</span></li>
-   <li><b>White-label</b><span>Your firm's name and logo on the portal</span></li>
-   <li><b>LHDN e-Invoice</b><span>MyInvois submission for each client company</span></li>
+      <li><b>LHDN e-Invoice</b><span>MyInvois submission for each client company</span></li>
    <li><b>Payroll</b><span>Payslips with EPF, SOCSO, EIS and PCB files, leave and claims</span></li>
    <li><b>Bank statement matching</b><span>Upload a PDF or CSV statement and match it to invoices and bills</span></li>
    <li><b>Bill linking</b><span>An invoice from one client appears as a bill in the other client's books</span></li>
