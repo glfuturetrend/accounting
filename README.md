@@ -253,7 +253,6 @@ Each form arrives under the same card (and as a dashboard reminder). **Add as st
 
 ## Registration Guides
 
-`guides.html` is a public page (no log-in) with step-by-step guides: EPF employer registration (#epf), SOCSO & EIS on PERKESO ASSIST (#socso) and a director's income tax number on MyTax e-Daftar (#tax). In the app: Company → Registration Guides (Open, Copy link, Send by WhatsApp). The staff checklist links to them too.
 
 ## Client Passwords (TOP P&C, admins only)
 
