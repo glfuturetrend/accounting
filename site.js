@@ -67,7 +67,8 @@
       return rows.join('\n');
     };
     const ready = () => { const bad = ['name', 'company'].find(k => !el[k].value.trim()); err.textContent = bad ? (bad === 'name' ? 'Please enter your name.' : 'Please enter your company name.') : ''; if (bad) el[bad].focus(); return !bad; };
-    f.addEventListener('submit', e => { e.preventDefault(); if (ready()) window.open('https://wa.me/60103568678?text=' + encodeURIComponent(text()), '_blank', 'noopener'); });
+    const go = u => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; f.after(a); a.click(); a.remove(); };
+    f.addEventListener('submit', e => { e.preventDefault(); if (ready()) go('https://wa.me/60103568678?text=' + encodeURIComponent(text())); });
     one('#askmail').addEventListener('click', () => { if (ready()) location.href = 'mailto:admin@omnime.com.my?subject=' + encodeURIComponent('OMNIME: ' + el.want.options[el.want.selectedIndex].text) + '&body=' + encodeURIComponent(text()); });
   }
 })();
