@@ -153,7 +153,7 @@ APB.build = async function (pack, env, onStep) {
 Period: ${dmy(pack.from)} to ${dmy(pack.to)}
 Pack ID: ${pack.id}
 Generated: ${pack.stamp} by ${pack.by}
-Software: OMNIME ACCOUNTING (https://glfuturetrend.github.io/accounting/)
+Software: OMNIME ACCOUNTING (https://omnime.com.my)
 
 WHAT IS INSIDE
 Every report below is included twice: as a PDF (to read and file) and as an Excel workbook (to filter, re-add and tick).

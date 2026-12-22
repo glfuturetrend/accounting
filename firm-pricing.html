@@ -65,6 +65,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .res .big dd small{font:500 14px var(--text);color:var(--mute);letter-spacing:0}
 .save{color:#0E8A5F;font-size:13px;font-weight:600}
 .wl-foc{color:var(--pink)}
+.was{color:var(--mute);font-weight:500}
+.chip s{font-weight:500;opacity:.7}
 .go{display:flex;justify-content:center;margin-top:18px;background:var(--violet);color:#fff;text-decoration:none;font-weight:600;padding:14px 18px;border-radius:14px}
 .go:hover{background:#6A2BDB}
 
@@ -185,7 +187,7 @@ footer b{color:#fff;font-weight:600}
 
 <div class="promo" id="promo">
  <div class="w">
-  <p><b>White label free of charge</b> for firms on a package of 151 companies and above: your firm's own name and logo on the portal. Promotion ends 31 December 2026.</p>
+  <p><b>White label free of charge, normally RM 8,000,</b> for firms on a package of 151 companies and above: your firm's own name and logo on the portal. Promotion ends 31 December 2026.</p>
   <div class="days"><strong id="dLeft" class="num">9</strong><span id="dUnit">days left</span></div>
  </div>
 </div>
@@ -196,7 +198,7 @@ footer b{color:#fff;font-weight:600}
    <h2>The more clients you bring, the less each one costs.</h2>
    <p class="sub">Your firm buys a package, not single companies. Each bar is the price per company in that package. Tap a package to see it in the calculator.</p>
    <ol class="ladder" id="ladder"></ol>
-   <p class="fine">Prices in Malaysian ringgit (RM), as of December 2026. Yearly price is 12 months less 20%, paid in advance. When your package is full, move up to the next one. White label (your firm's own name and logo) is an add-on<span id="wlNote">, free for 151 companies and above until 31 December 2026</span>.</p>
+   <p class="fine">Prices in Malaysian ringgit (RM), as of December 2026. Yearly price is 12 months less 20%, paid in advance. When your package is full, move up to the next one. White label (your firm's own name and logo) is an add-on at RM 8,000<span id="wlNote">, free for 151 companies and above until 31 December 2026</span>.</p>
   </div>
  </section>
 
@@ -211,7 +213,7 @@ footer b{color:#fff;font-weight:600}
       <li><div><b>Firm dashboard</b><span>Every client company in one list. Open any of them in one click.</span></div></li>
       <li><div><b>Staff and roles</b><span>Give each staff member Owner, Accountant or Clerk access.</span></div></li>
       <li><div><b>Supreme VIP for your own company</b><span>Your firm's own books on the top plan.</span></div></li>
-      <li><div><b>White label add-on</b><span id="wlInc">Your firm's name and logo on the portal, so clients see your brand. Free for 151 companies and above until 31 December 2026.</span></div></li>
+      <li><div><b>White label add-on</b><span id="wlInc">Your firm's name and logo on the portal, so clients see your brand. RM 8,000, free for 151 companies and above until 31 December 2026.</span></div></li>
      </ul>
     </div>
     <div>
@@ -262,15 +264,15 @@ footer b{color:#fff;font-weight:600}
  var wlFree=function(size){return promo&&size>=WL_FROM};
 
  if(promo){var d=Math.ceil((PROMO_END-now)/864e5);$('dLeft').textContent=d;$('dUnit').textContent=d===1?'day left':'days left'}
- else{$('promo').hidden=true;$('wlNote').textContent='';$('wlInc').textContent="Your firm's name and logo on the portal, so clients see your brand."}
+ else{$('promo').hidden=true;$('wlNote').textContent='';$('wlInc').textContent="Your firm's name and logo on the portal, so clients see your brand. RM 8,000."}
 
  // ladder
  var lad=$('ladder'),max=BANDS[0][1];
  lad.innerHTML=BANDS.map(function(b){
   return '<li class="rung" data-n="'+b[0]+'" tabindex="0" role="button" aria-label="Up to '+b[0]+' companies"><div class="pk">Up to '+b[0]+'<small>companies</small></div>'+
    '<div class="track"><div class="fill" data-rate="'+b[1]+'"></div><span class="lbl num"></span></div>'+
-   '<div class="money num"><b data-mo="'+(b[0]*b[1])+'"></b><span></span>'+(wlFree(b[0])?'<br><span class="chip">White label FOC</span>':'')+'</div></li>'
- }).join('')+'<li class="rung quote" data-n="320" tabindex="0" role="button" aria-label="More than 300 companies"><div class="pk">More than 300<small>companies</small></div><div class="track"></div><div class="money"><b>Ask us for a quote</b>'+(promo?'<span class="chip">White label FOC</span>':'')+'</div></li>';
+   '<div class="money num"><b data-mo="'+(b[0]*b[1])+'"></b><span></span>'+(wlFree(b[0])?'<br><span class="chip">White label FOC <s>RM 8,000</s></span>':'')+'</div></li>'
+ }).join('')+'<li class="rung quote" data-n="320" tabindex="0" role="button" aria-label="More than 300 companies"><div class="pk">More than 300<small>companies</small></div><div class="track"></div><div class="money"><b>Ask us for a quote</b>'+(promo?'<span class="chip">White label FOC <s>RM 8,000</s></span>':'')+'</div></li>';
 
  function drawLadder(){
   [].forEach.call(lad.querySelectorAll('.fill'),function(f){
@@ -303,7 +305,7 @@ footer b{color:#fff;font-weight:600}
    wa+="I'm interested in the Up to "+pk[0]+' companies package, paid '+(pay==='y'?'yearly':'monthly')+'.';
   }
   var free=pk?wlFree(pk[0]):promo;
-  $('rWl').innerHTML=free?'<span class="wl-foc">FOC until 31 Dec 2026</span>':'Add-on';
+  $('rWl').innerHTML=free?'<s class="was">RM 8,000</s> <span class="wl-foc">FOC until 31 Dec 2026</span>':'Add-on, RM 8,000';
   $('rGo').href='https://wa.me/60103568678?text='+encodeURIComponent(wa);
  }
  $('n').addEventListener('input',function(e){n=+e.target.value;draw()});
