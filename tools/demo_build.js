@@ -42,9 +42,9 @@ module.exports = async (T, w) => {
     add({ t: 'exp', no: `EX-${m}03`, invDate: `${ms(m)}-18`, date: `${ms(m)}-18`, cat: 'Marketing', amt: 650, method: 'Credit Card', payee: 'Social media ads' });
   }
   // ---- staff, payroll, statutory payments ----
-  const staff = [['Aina binti Rahman', 'Senior therapist', 3200, `${Y - 2}-03-01`], ['Mei Ling', 'Therapist', 2600, `${Y - 1}-06-15`], ['Priya a/p Kumar', 'Therapist', 2500, `${Y}-02-01`],
-    ['Siti Nurhaliza', 'Nail technician', 2300, `${Y - 1}-09-01`], ['Jason Lee', 'Front desk & admin', 2800, `${Y - 1}-01-10`]];
-  staff.forEach(([n, pos, sal, join], i) => add({ t: 'staff', name: n, pos, cat: 'Local', salary: sal, join, confirm: X(`addD('${join}',90)`), mstat: i === 0 ? 'Married — spouse not working' : 'Single', kids: i === 0 ? 2 : 0, res: 'Resident', tier: 'A', nric: `9${i}0${i + 1}12-10-55${i}${i}`, phone: '01' + (2 + i) + '-5550' + (100 + i), bank: 'Maybank', bankAcc: '5140' + (12345670 + i) }));
+  const staff = [['Aina binti Rahman', 'Senior therapist', 4200, `${Y - 2}-03-01`], ['Mei Ling', 'Therapist', 2900, `${Y - 1}-06-15`], ['Priya a/p Kumar', 'Therapist', 2700, `${Y}-02-01`],
+    ['Siti Nurhaliza', 'Nail technician', 2500, `${Y - 1}-09-01`], ['Jason Lee', 'Spa manager', 6500, `${Y - 1}-01-10`]];
+  staff.forEach(([n, pos, sal, join], i) => add({ t: 'staff', name: n, pos, cat: 'Local', salary: sal, join, confirm: X(`addD('${join}',90)`), mstat: 'Single', kids: 0, res: 'Resident', tier: 'A', nric: `9${i}0${i + 1}12-10-55${i}${i}`, phone: '01' + (2 + i) + '-5550' + (100 + i), bank: 'Maybank', bankAcc: '5140' + (12345670 + i) }));
   for (let m = 1; m <= nowM; m++) {
     staff.forEach(([n, , sal, join]) => { if (join > last(m)) return; add({ t: 'pay', month: ms(m), staff: n, basic: sal, allow: 200, ot: (m + n.length) % 3 ? 0 : 180, bonus: m === 12 ? sal / 2 : 0, unpaid: 0, pcbMode: 'Auto', claims: 0, ...(m < nowM ? { paidDate: last(m), paidMethod: 'Bank transfer' } : {}) }); });
   }
@@ -68,6 +68,9 @@ module.exports = async (T, w) => {
   add({ t: 'idate', title: 'Business licence (MBPJ) renewal', kind: 'Licence / permit renewal', date: d(20), remind: 30, repeat: 'Every year' });
   add({ t: 'idate', title: 'Fire and public liability insurance', kind: 'Insurance renewal', date: d(48), remind: 30, repeat: 'Every year' });
   T.R = r; T.setCo(CO); T.from = `${Y}-01-01`; T.to = today;
+  // PCB worked out the same way as the payroll page's Auto mode, month by month
+  r.filter(x => x.t === 'pay').sort((p, q) => p.month.localeCompare(q.month)).forEach(p => { const v = X(`(()=>{const x=pcbAuto(R.find(r=>r.id==='${p.id}'));return typeof x==='number'?x:x&&typeof x==='object'?(x.pcb??x.total??x.mtd??0):0})()`); p.pcb = Math.max(0, +v || 0); });
+  T.R = r;
   // statutory payments for every month before this one, at the amounts the payroll works out
   for (let m = 1; m < nowM; m++) ['EPF', 'SOCSO & EIS', 'PCB (LHDN)'].forEach((ag, j) => { const amt = X(`r2(sum(L('pay').filter(p=>p.month==='${ms(m)}').map(cp),c=>statDueOf(c,'${ag}')))`); if (amt > 0) add({ t: 'stat', month: ms(m), agency: ag, amt, date: `${ms(m + 1)}-1${j}`, method: 'Bank transfer' }); });
   T.R = r;
