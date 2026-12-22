@@ -41,6 +41,9 @@ a{color:inherit}
 h1{font:800 clamp(44px,6.4vw,78px)/.95 var(--disp);letter-spacing:-.035em;margin:0 0 22px;font-variation-settings:"opsz" 96}
 .lead{font-size:19px;line-height:1.5;color:#D9D1F0;max-width:30em;margin:0 0 26px}
 .facts{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+.demo{display:inline-flex;align-items:center;gap:10px;margin-top:26px;background:#fff;color:var(--plum);text-decoration:none;font-weight:600;font-size:16px;padding:13px 22px;border-radius:14px}
+.demo:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 4px rgba(236,72,153,.25)}
+.demo:hover{background:var(--violet-soft)}
 .facts li{font-size:14px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.08);color:#EDE7FB}
 
 /* calculator */
@@ -155,13 +158,14 @@ footer b{color:#fff;font-weight:600}
  <div class="w">
   <div class="bar">
    <a class="logo" href="https://omnime.com.my/"><img src="gl-icon.png?v=2" alt="" width="32" height="32">OMNIME</a>
-   <a class="ghost" href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20to%20know%20more%20about%20the%20packages%20for%20firms%20and%20freelancers" target="_blank" rel="noopener">WhatsApp us</a>
+   <span style="display:flex;gap:8px;flex-wrap:wrap"><a class="ghost" href="https://omnime.com.my/preview-firm.html">Demo</a><a class="ghost" href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20to%20know%20more%20about%20the%20packages%20for%20firms%20and%20freelancers" target="_blank" rel="noopener">WhatsApp us</a></span>
   </div>
   <div class="hgrid">
    <div>
     <h1>Every client you keep books for. One portal.</h1>
     <p class="lead">OMNIME ACCOUNTING for accounting firms and freelance accountants or bookkeepers. Open any client company from one dashboard, give your team the right access, and pay one package price that gets cheaper per company as you grow.</p>
     <ul class="facts"><li>For firms and freelancers</li><li>From RM 10 a company</li><li>Full software for every client</li><li>20% off when paid yearly</li></ul>
+    <a class="demo" href="https://omnime.com.my/preview-firm.html">See the firm portal demo</a>
    </div>
 
    <form class="calc" onsubmit="return false" aria-label="Firm package calculator">
@@ -247,7 +251,7 @@ footer b{color:#fff;font-weight:600}
 <div class="close">
  <div class="w">
   <div><h2>Let's set up your portal.</h2><p>WhatsApp 010-356 8678 or email acc.omnify@gmail.com</p></div>
-  <div class="acts"><a class="btn p" href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20to%20set%20up%20a%20package%20for%20my%20clients" target="_blank" rel="noopener">WhatsApp us</a><a class="btn o" href="mailto:acc.omnify@gmail.com?subject=OMNIME%20package%20for%20my%20clients">Email us</a></div>
+  <div class="acts"><a class="btn p" href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20to%20set%20up%20a%20package%20for%20my%20clients" target="_blank" rel="noopener">WhatsApp us</a><a class="btn o" href="https://omnime.com.my/preview-firm.html">See the demo</a><a class="btn o" href="mailto:acc.omnify@gmail.com?subject=OMNIME%20package%20for%20my%20clients">Email us</a></div>
  </div>
 </div>
 <footer><div class="w"><span>© 2026 <b>OMNIME TECH SDN BHD</b></span><a href="https://omnime.com.my/" style="text-decoration:none">omnime.com.my</a></div></footer>
