@@ -123,7 +123,7 @@ APB.pdf = function (rep, pack, env) {
     if (env.nobrand) continue;
     d.setDrawColor(220); d.setLineWidth(0.2); d.line(14, H - 14, W - 14, H - 14);
     d.setFont('helvetica', 'normal'); d.setFontSize(7.5); d.setTextColor(110);
-    d.text(pdfTxt((pack.label || 'Audit pack ' + pack.id) + ' - generated ' + pack.stamp + ' by ' + pack.by + ' - OMNIME ACCOUNTING'), 14, H - 9.5);
+    d.text(pdfTxt((pack.label || 'Audit pack ' + pack.id) + ' - generated ' + pack.stamp + ' by ' + pack.by + ' - ' + (env.brand || 'OMNIME ACCOUNTING')), 14, H - 9.5);
     d.text('Computer-generated report. No signature required.', 14, H - 6);
     d.text('Page ' + i + ' of ' + n, W - 14, H - 9.5, { align: 'right' }); d.setTextColor(0);
   }
@@ -153,7 +153,7 @@ APB.build = async function (pack, env, onStep) {
 Period: ${dmy(pack.from)} to ${dmy(pack.to)}
 Pack ID: ${pack.id}
 Generated: ${pack.stamp} by ${pack.by}
-Software: OMNIME ACCOUNTING (https://glfuturetrend.github.io/accounting/)
+Software: OMNIME ACCOUNTING (https://omnime.com.my)
 
 WHAT IS INSIDE
 Every report below is included twice: as a PDF (to read and file) and as an Excel workbook (to filter, re-add and tick).
