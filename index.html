@@ -457,7 +457,7 @@ body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=
 
  <footer class="sf"><div class="sw">
   <span>© 2026 <b>OMNIME TECH SDN BHD</b></span>
-  <span><a href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20to%20know%20more%20about%20OMNIME%20ACCOUNTING" target="_blank" rel="noopener">010-356 8678</a> · <a href="mailto:acc.omnify@gmail.com">acc.omnify@gmail.com</a> · <a href="demo.html">Demo</a></span>
+  <span><a href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20to%20know%20more%20about%20OMNIME%20ACCOUNTING" target="_blank" rel="noopener">010-356 8678</a> · <a href="mailto:admin@omnime.com.my">admin@omnime.com.my</a> · <a href="demo.html">Demo</a></span>
  </div></footer>
 </div>
 <div class="authw" id="auth" hidden>
@@ -471,7 +471,7 @@ body.ro [data-a=new],body.ro [data-a=edit],body.ro [data-a=del],body.ro [data-a=
     <li><i>✓</i><span>Private by design — each company sees only its own records</span></li>
    </ul>
   </div>
-  <p class="acontact">OMNIME TECH SDN BHD · 010-356 8678 · acc.omnify@gmail.com</p>
+  <p class="acontact">OMNIME TECH SDN BHD · 010-356 8678 · admin@omnime.com.my</p>
  </aside>
  <div class="apane"><form class="authc" id="af" autocomplete="on" novalidate>
   <a href="#" class="aback" data-site="home">← omnime.com.my</a><div class="ahead"><h1 id="atitle">Sign in</h1><p id="amsg">Welcome back. Sign in to your company’s books.</p></div>
@@ -2455,7 +2455,7 @@ const SUSTXT={en:['Your account is paused','Your OMNIME ACCOUNTING subscription 
  ms:['Akaun anda dijeda','Langganan OMNIME ACCOUNTING anda mempunyai bayaran tertunggak, jadi akaun anda dalam mod lihat sahaja. Anda masih boleh melihat semua rekod, tetapi tidak boleh menambah, mengubah, memuat turun atau menghantar apa-apa sehingga bayaran dijelaskan. Hubungi kami dan kami akan memulihkannya segera.','WhatsApp kami']};
 let SUSL=ls.get('gl.suslang')||'en';
 function susBanner(full){const t=SUSTXT[SUSL]||SUSTXT.en,wa='https://wa.me/'+WA_NUM+'?text='+encodeURIComponent('Hi OMNIME Technologies, my OMNIME ACCOUNTING account ('+myEmail()+') is paused. I would like to settle my subscription and restore access. Thank you!');
- return `<div class="card susb${full?' full':''}"><div class="rowa" style="justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:240px"><h2 style="margin:0 0 4px">⏸️ ${esc(t[0])}</h2><p style="margin:0">${esc(t[1])}</p></div><div class="rowa" style="gap:4px">${[['en','EN'],['zh','中文'],['ms','BM']].map(([k,l])=>`<button class="btn s ${SUSL===k?'p':''}" data-a="suslang" data-k="${k}">${l}</button>`).join('')}</div></div><a class="wabtn" href="${wa}" target="_blank" rel="noopener" style="margin-top:12px">${WA_ICON} ${esc(t[2])}</a><p class="note" style="margin:8px 0 0">Or call 010-356 8678 · acc.omnify@gmail.com</p></div>`}
+ return `<div class="card susb${full?' full':''}"><div class="rowa" style="justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:240px"><h2 style="margin:0 0 4px">⏸️ ${esc(t[0])}</h2><p style="margin:0">${esc(t[1])}</p></div><div class="rowa" style="gap:4px">${[['en','EN'],['zh','中文'],['ms','BM']].map(([k,l])=>`<button class="btn s ${SUSL===k?'p':''}" data-a="suslang" data-k="${k}">${l}</button>`).join('')}</div></div><a class="wabtn" href="${wa}" target="_blank" rel="noopener" style="margin-top:12px">${WA_ICON} ${esc(t[2])}</a><p class="note" style="margin:8px 0 0">Or call 010-356 8678 · admin@omnime.com.my</p></div>`}
 /* ---------- client passwords (admin only, encrypted in the browser) ----------
  * Table gl_vault (sql/14-vault.sql): only admins can read or write it. Every entry is encrypted with
  * AES-GCM; the key comes from the admin's master passphrase (PBKDF2-SHA256, 310,000 rounds) and lives only
@@ -4229,7 +4229,7 @@ function render(){
  $('#co').hidden=cos().length<2;
  if(!cos().length&&SUSP){$('#nav').innerHTML='';$('#co').hidden=true;$('#main').innerHTML=susBanner(true);return}
  if(!cos().length){$('#nav').innerHTML='';$('#from').value=from;$('#to').value=to;$('#bname').textContent='OMNIME ACCOUNTING';
-  $('#main').innerHTML=BOSS()?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():trialStartCard()?trialStartCard()+'<p class="note" style="max-width:560px">Prefer us to set it up for you? <a href="'+waLink()+'" target="_blank" rel="noopener">Chat with us on WhatsApp</a>.</p>':'<div class="card" style="max-width:560px"><h1 style="font-size:26px">Welcome to OMNIME ACCOUNTING</h1><p class="mute">Your account ('+esc(ME&&ME.email)+') is created, but it isn’t linked to a company yet. Message OMNIME TECH SDN BHD on WhatsApp and we’ll set up your company and activate your access.</p><a class="wabtn" href="'+waLink()+'" target="_blank" rel="noopener">'+WA_ICON+' Chat with us on WhatsApp</a><p class="note">Or call 010-356 8678 · acc.omnify@gmail.com</p></div>';if(!waShown&&META_OK&&!BOSS()&&myTrial()){waShown=true;waPopup()}return}
+  $('#main').innerHTML=BOSS()?head('Get started','',false)+'<p class="mute">Add your first company below, then add your customers’ log-in emails.</p>'+adminPanel():trialStartCard()?trialStartCard()+'<p class="note" style="max-width:560px">Prefer us to set it up for you? <a href="'+waLink()+'" target="_blank" rel="noopener">Chat with us on WhatsApp</a>.</p>':'<div class="card" style="max-width:560px"><h1 style="font-size:26px">Welcome to OMNIME ACCOUNTING</h1><p class="mute">Your account ('+esc(ME&&ME.email)+') is created, but it isn’t linked to a company yet. Message OMNIME TECH SDN BHD on WhatsApp and we’ll set up your company and activate your access.</p><a class="wabtn" href="'+waLink()+'" target="_blank" rel="noopener">'+WA_ICON+' Chat with us on WhatsApp</a><p class="note">Or call 010-356 8678 · admin@omnime.com.my</p></div>';if(!waShown&&META_OK&&!BOSS()&&myTrial()){waShown=true;waPopup()}return}
  if(!cos().includes(co))co=cos()[0];
  if(mode==='db'&&!LOADED.has(co)){$('#co').innerHTML=pickCos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');$('#main').innerHTML='<p class="mute" style="padding:20px">Loading '+esc(co)+'…</p>';
   if(!loadCo.p){const c=co;loadCo.p=loadCo(c).then(()=>{if(c===co)live()}).catch(e=>setStatus('Could not load '+c+': '+(e.message||e))).finally(()=>{loadCo.p=null;if(LOADED.has(co))render()})}return}
