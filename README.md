@@ -272,9 +272,11 @@ Each company has a tier, set by the admin in **Company Setup → Companies & cus
 |---|---|---|
 | 🥉 Bronze | Software Starter: invoices, expenses, reports | 2 |
 | 🥈 Silver | Software Business: + payroll, EPF/SOCSO/PCB Files, leave link, claims, staff letters, e-Invoice | 5 |
-| 🥇 Gold | Advisory + software (Silver features) | 5 |
-| 💠 Platinum | Accounting + software, our team keys in (Silver features) | 5 |
-| 💎 Diamond | Platinum + priority team | 10 |
+| 🥇 Gold | Full software: + general ledger, fixed assets, audit pack, multi-bank, projects, delivery portal | 10 |
+| 💠 Platinum | Gold + our accountant reviews the books every 3 months, tax and profit advice | 10 |
+| 💎 Diamond | Gold + full bookkeeping by our team | 10 |
+
+Prices and what each plan includes follow the public website (`tools/site_build.js`, `PLANS`): change both together.
 
 Each tier has its own colour theme (top bar, buttons, badge), a dashboard greeting, and a welcome pop-up the first time a client opens the company each day. Bronze clients see a lock on Silver pages with an "Ask us to upgrade on WhatsApp" button; records are never deleted. Companies with no tier ("Not set") get every page and the normal orange look. The admin and demo accounts see every page, the selected company's theme, and no pop-up.
 
