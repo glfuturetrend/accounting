@@ -5,7 +5,7 @@
 // Prices, plans and features are written once, below. Only list what the portal can really do.
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..');
 const PV = process.argv.includes('--preview') ? process.argv[process.argv.indexOf('--preview') + 1] : '';
-const URL0 = 'https://omnime.com.my/', V = '20261222d', LIVE = PV ? URL0 : '';
+const URL0 = 'https://omnime.com.my/', V = '20261222e', LIVE = PV ? URL0 : '';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const wa = t => 'https://wa.me/60103568678?text=' + encodeURIComponent(t);
 const WA = wa("Hi OMNIME, I'd like to know more about OMNIME.");
@@ -234,7 +234,7 @@ const security = `<div class="o-hero"><div class="o-w o-sub"><div class="o-head"
   ['Encrypted', 'Your browser talks to OMNIME over HTTPS, and records are encrypted where they are stored.'],
   ['The right access for each person', 'Accountant, clerk and view-only access for company users. Owner, accountant and clerk for accounting firm staff.'],
   ['Private links for staff', 'Leave, claim and clock-in links open one person’s page only, never the company’s books.'],
-  ['Where the data is kept', 'In a managed cloud database in the Asia Pacific region (Tokyo).'],
+  ['A log-in for each person', 'Everyone signs in with their own email, so the audit trail always shows who did what.'],
   ['Yours to take away', 'Download all your records at any time, as spreadsheet files and as one full copy. We suggest keeping your own copy every month.'],
 ].map(([a, b]) => `<div><h3>${a}</h3><p>${b}</p></div>`).join('')}</div></div></div>
 <div class="o-navy o-band"><div class="o-w"><div class="o-head"><h2>Records you can rely on</h2></div><div class="o-three">${[
