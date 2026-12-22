@@ -16,7 +16,7 @@ module.exports = async (T, w) => {
     { n: 'Hot stone massage', m: 90, p: 218, c: 30, g: 'Body' }, { n: 'Manicure & pedicure', m: 75, p: 98, c: 15, g: 'Nails' }];
   const ther = ['Aina', 'Mei Ling', 'Priya', 'Siti'];
   add({ t: 'set', ctype: 'SDN BHD', regno: '202401012345 (1555555-K)', addr: 'No. 12, Jalan Demo 3, Taman Contoh', city: 'Petaling Jaya', postcode: '47301', state: 'Selangor', phone: '03-1234 5678',
-    fye: `${Y}-12-31`, cashOpen: 5000, bankOpen: 60000, obDate: `${Y}-01-01`, bk_on: 'true', bk_slug: 'bloom-demo', bk_title: 'Bloom Wellness', bk_services: svcs, bk_staff: ther,
+    fye: `${Y}-12-31`, cpFrom: today, cp204amt: 48000, cashOpen: 5000, bankOpen: 60000, obDate: `${Y}-01-01`, bk_on: 'true', bk_slug: 'bloom-demo', bk_title: 'Bloom Wellness', bk_services: svcs, bk_staff: ther,
     bk_open: '10:00', bk_close: '20:00', bk_days: '1,2,3,4,5,6', bk_step: '30', mb_fee: 100, mb_months: 12 });
   // ---- customers ----
   const custs = ['Nur Aisyah', 'Tan Mei Yee', 'Kavitha Raj', 'Lim Siew Ling', 'Farah Hanim', 'Wong Jia Hui', 'Deepa Nair', 'Chong Pei Shan', 'Syafiqah Ali', 'Grace Teo', 'Hotel Seri Damai Sdn Bhd', 'Corporate Wellness Asia Sdn Bhd'];
@@ -83,7 +83,7 @@ module.exports = async (T, w) => {
   }
   if (bad.length) console.log('PAGES THAT FAILED:', bad.join(' | '));
   const src = fs.readFileSync(path.resolve(process.argv[2]), 'utf8');
-  const styles = (src.slice(0, src.indexOf('</head>')).match(/<style[\s\S]*?<\/style>/g) || []).join('\n');
+  const styles = (src.match(/<style[\s\S]*?<\/style>/g) || []).filter(x => !/#boot\{/.test(x)).join('\n');
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>OMNIME ACCOUNTING — Live demo</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -101,13 +101,13 @@ body{background:var(--bg,#f4f4f5)}
 .dm-wrap{max-width:1180px;margin:0 auto;padding:16px}
 .dm-intro{margin:4px 0 14px;color:var(--mute,#6b7078);font:15px/1.5 Geist,system-ui}
 .dm-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:10px;scrollbar-width:thin}
-.tb{border:1px solid var(--line,#d4d4d8);background:var(--card,#fff);color:var(--ink,#141517);border-radius:999px;padding:8px 14px;font:600 14px Geist,system-ui;cursor:pointer;white-space:nowrap}
+.tb{flex:none;border:1px solid var(--line,#d4d4d8);background:var(--card,#fff);color:var(--ink,#141517);border-radius:999px;padding:8px 14px;font:600 14px Geist,system-ui;cursor:pointer;white-space:nowrap}
 .tb:hover{border-color:#8B5CF6}.tb:focus-visible{outline:2px solid #EC4899;outline-offset:2px}.tb.on{background:#7C3AED;color:#fff;border-color:#7C3AED}
 a.tb{text-decoration:none;display:inline-block}
 section button,section details>summary .btn,section .acts,section .qa{display:none!important}section input,section select,section textarea{pointer-events:none}section input[type=search],section #q{display:none}
 section a{pointer-events:none;color:inherit;text-decoration:none}
 .dm-note{color:var(--mute,#777);font-size:13px;margin:22px 0 8px;text-align:center}
-</style></head><body>
+</style></head><body class="tier-diamond">
 <div class="dm-top"><a class="home" href="https://omnime.com.my/"><img src="gl-icon.png?v=2" alt="">OMNIME ACCOUNTING</a><span class="dm-tag">LIVE DEMO · sample data</span>
 <div class="dm-act"><a href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%20tried%20the%20demo%20and%20would%20like%20to%20know%20more" target="_blank" rel="noopener" class="p">Talk to us on WhatsApp</a><a href="https://omnime.com.my/?login">Log in</a></div></div>
 <div class="dm-wrap">
