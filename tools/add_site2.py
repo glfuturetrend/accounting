@@ -7,7 +7,7 @@ rep("""$('#alinks').innerHTML=m==='in'?'New here? <button type="button" class="l
 WA='https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20a%20live%20demo%20of%20OMNIME%20ACCOUNTING'
 rep("""Prices in Malaysian ringgit. The 20% yearly discount applies to the software; Platinum's review and Diamond's bookkeeping fee are charged in full.</p>""",
     """Prices in Malaysian ringgit. The 20% yearly discount applies to the software; Platinum's review and Diamond's bookkeeping fee are charged in full.</p>
-  <div class="sdemo"><div><b>See it before you pay.</b> Open the demo with sample data, or ask us for a live walk-through.</div><div class="sctas"><a class="sbtn p" href="demo-stock.html">Open the demo</a><a class="sbtn g" href="__WA__" target="_blank" rel="noopener">Book a live demo</a></div></div>""".replace("__WA__",WA))
+  <div class="sdemo"><div><b>See it before you pay.</b> Open the demo with sample data, or ask us for a live walk-through.</div><div class="sctas"><a class="sbtn p" href="demo.html">Open the demo</a><a class="sbtn g" href="__WA__" target="_blank" rel="noopener">Book a live demo</a></div></div>""".replace("__WA__",WA))
 rep(".aback{display:inline-block;",
     "#site .sdemo{margin-top:22px;background:#fff;border-radius:16px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-shadow:0 0 0 1px rgba(0,0,0,.06)}\n#site .sdemo .sbtn.g{color:var(--v)}\n.aback{display:inline-block;")
 # portal firm packages: white label normal price
