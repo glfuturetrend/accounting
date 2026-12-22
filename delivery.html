@@ -162,8 +162,14 @@ async function office(){
  $('#hbtn').innerHTML=`<button class="btn s" id="so">Sign out</button>`;$('#so').onclick=signOut;
  await load();
 }
+// The delivery portal opens from the Gold plan (same rule as PLAN_NEED in index.html). No membership set = no limit.
+const planShut=()=>{const pm=(COS.find(c=>c.name===CO)||{}).perms||{};return !ADMIN&&!pm.firm&&!pm.firmown&&['bronze','silver','starter','business'].includes(pm.plan)};
+function shutCard(){$('#who').textContent=`${CO} · ${ME.email}`;
+ $('#main').innerHTML=`${COS.length>1?`<div class="bar"><select id="cosel" style="width:auto">${COS.map(c=>`<option ${c.name===CO?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>`:''}<div class="card" id="planlock"><h2>🔒 Part of Gold and above</h2><p>${esc(CO)} can use delivery orders in the accounting portal. The delivery portal (drivers, delivery dates and customer tracking) opens with Gold (RM 189 / month) or higher.</p><p><a class="btn p" href="https://wa.me/60103568678?text=${encodeURIComponent('Hi OMNIME Technologies, I would like to upgrade '+CO+' to Gold (or higher). Thank you!')}" target="_blank" rel="noopener">Ask us to upgrade on WhatsApp</a></p><p class="mute small">Your delivery orders stay as they are.</p></div>`;
+ const cs=$('#cosel');if(cs)cs.onchange=async()=>{CO=cs.value;localStorage.setItem('dv.co',CO);await office()}}
 async function load(){
  ROLE=ADMIN?'editor':ROLE;
+ if(planShut())return shutCard();
  const {data,error}=await sb.from('recs').select('id,co,t,data').eq('co',CO).in('t',['tdo','set','cust']);
  if(error){$('#main').innerHTML=`<div class="card err">${esc(msg(error))}</div>`;return}
  const rows=(data||[]).map(x=>Object.assign({},x.data||{},{id:x.id,co:x.co,t:x.t}));
