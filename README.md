@@ -313,8 +313,12 @@ Turned on per company by the admin in **Company Setup → Membership → Stock: 
 - **Projects & Cutting**: per project, record the panel sheets ordered (e.g. 100 × ACP 1250 × 3560 mm, optionally taken out of stock). For each drawing, the panel sizes are read automatically from a **DXF** file (closed rectangles), pasted as a list, or typed. A PDF or photo can be attached. The fold/return on each side and the saw cut are added. The system then:
   - works out a guillotine cutting plan, using earlier offcuts first, then new sheets;
   - shows sheets ordered / used / left and the usable offcut balance across the whole project;
-  - shows a cutting plan picture for each drawing;
+  - shows a cutting plan picture for each drawing, with the two sizes along the top and left edge of every piece, and **Download PDF** for the workshop (summary, cut list, every sheet to scale, identical sheets grouped, space to sign);
+  - follows each drawing under **Job progress**: 1 drawing → 2 cutting plan → 3 work (**Start work** / **Work done**) → 4 delivery order → 5 invoice, with the next step as a button;
+  - **Make DO**: tick the items going out in this batch and change the quantity if only some go. Customer, site address and contact (kept on the project) are filled in, and the next DO shows only what is left. One DO can cover several drawings. **Make invoice** then bills that DO. With delivery orders switched off, the same list makes the invoice;
   - warns on the dashboard when sheets are running low or short, so you remind the customer to place a new order before the next drawing.
+
+How the job link is stored (no database change): a DO or invoice made from a project keeps `pj` (project id) and `dws` (drawing ids), and each line keeps `dk` = drawing id | mark | width | length, so part deliveries are counted even if the description is changed. A DO without such lines (typed as one lump line) counts for the whole drawing. Cancelled DOs and invoices do not count. Work dates are `wks` / `wke` on the drawing. Deleting or cancelling an invoice opens its DO again; undoing the cancellation marks it Invoiced again.
 
 ## Long lists and phones
 
