@@ -310,6 +310,12 @@ Turned on per company by the admin in **Company Setup → Membership → Stock: 
   - shows a cutting plan picture for each drawing;
   - warns on the dashboard when sheets are running low or short, so you remind the customer to place a new order before the next drawing.
 
+## Long lists and phones
+
+- **Long lists** draw 50 rows at a time, with *Show 50 more* and *Show all* at the bottom. Totals, search, *PDF list* and CSV always use every row. New lists get this by using `tbl()`; a hand-written table uses `pgCut(rows)`.
+- **Phones**: the company, *Sign out* and the dates take two lines at the top, and the e-Invoice reminder is one short line on every page except the Dashboard.
+- `preview-firm.html` is the firm demo that the website and the firm price list link to; keep it.
+
 ## Functions brought over from the FACADE RESOURCES ledger (branch — not live yet)
 
 - **Debit notes** (Sales → Debit Notes): add to an invoice; raise sales, SST and what the customer owes.
