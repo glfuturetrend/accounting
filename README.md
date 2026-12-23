@@ -13,6 +13,7 @@ A web app for running a Malaysian company's books: sales and purchase invoices, 
 | `calc.js` | Payroll and tax calculations: EPF/SOCSO/EIS tables, PCB/MTD, tax rates by year, document numbers, period lock |
 | `einvoice.js` | e-Invoice (LHDN MyInvois) export |
 | `supabase/functions/myinvois/` | Server function that submits e-Invoices to LHDN (see e-Invoice below) |
+| `stmtmatch.js`, `stmtpdf.js` | Supplier Statement Match: matching the lines with our bills, and reading the supplier's PDF, scan or photo |
 | `sql/` | Database setup, run in Supabase (see below) |
 | `tests/` | Automatic checks for `calc.js`, `einvoice.js` and the MyInvois function |
 | `supabase.js`, `jspdf*.js`, `pdf-lib.min.js`, `qrcode.js` | Library files |
@@ -146,7 +147,13 @@ Every printed letter is also saved in the system (stored with the receipt files)
 The **Appointment Letter** follows the Employment Act 1955 (as amended in 2022) and common Malaysian practice: position, department and duties, start date and documents to bring, probation (with written extension or confirmation), salary, allowances, pay date and lawful deductions, discretionary bonus and yearly review, working hours (45-hour week, overtime rates for wages up to RM4,000, flexible working requests), rest day, leave (annual, sick, hospitalisation, public holidays, maternity 98 days, paternity 7 days), statutory contributions, benefits, medical fitness, conduct and sexual-harassment policy, confidentiality and personal-data consent (PDPA 2010), conflict of interest, company property and work produced, termination and notice (with the section 12 statutory notice), retirement at 60, stamping and governing law, plus an acceptance block. The **Confirmation Letter** states the confirmed position, salary (and any increase), leave and benefits from confirmation, notice period and yearly appraisal. A **Probation Extension Letter** gives the new end date, the reasons and what must improve. Each letter gets a reference number (e.g. HR/APP/2026/001). Have letters checked before signing.
 ## Uploaded documents are never lost
 
-Receipts, letters, signed copies and stamping documents are kept in private storage (only logged-in users of that company can open them). Deleting a record, replacing its document, or removing a saved letter from the list keeps the file in storage. Customer log-ins cannot delete files at all (`sql/06-file-safety.sql`); only an admin can, from Supabase → Storage. Nobody can overwrite a file.
+Receipts, letters, signed copies, stamping documents and every PDF statement uploaded (bank and supplier) are kept in private storage (only logged-in users of that company can open them). Deleting a record, replacing its document, or removing a saved letter from the list keeps the file in storage. Customer log-ins cannot delete files at all (`sql/06-file-safety.sql`); only an admin can, from Supabase → Storage. Nobody can overwrite a file.
+
+## Supplier and bank statements
+
+**Supplier Statement Match** reads the PDF the supplier sent (also a scan or a clear photo, read on the user's own device) and matches every line with our bills and payments. Every line is checked against the running balance printed on the statement; a line that does not add up is marked and can be corrected on the page. **Bank Statement Match** reads the bank's PDF or CSV.
+
+Every PDF, scan or photo uploaded on these two pages is kept at once under **Saved statements** (record type `stm`, file in the private `receipts` storage), with the supplier or bank account, period, balance, who uploaded it and when. The same file is kept once. **Match again** opens it later, with any corrected lines. CSV files and pasted rows are not kept. The limit is 8 MB a file. View-only log-ins can open saved statements but not add them; Clerk log-ins do not see them.
 
 ## Demo accounts
 
