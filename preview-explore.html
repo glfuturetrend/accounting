@@ -39,9 +39,15 @@ header.top .w{display:flex;align-items:center;gap:14px;height:62px}
 .chip[aria-pressed=true] small{color:#e9ddff}
 .chip.pt{border-color:#c4b5fd;color:var(--v);margin-right:8px}
 .chip.pt[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.card.top{box-shadow:0 0 0 2px #c4b5fd}
+.card[class*=" t"]{border:2px solid transparent;padding:16px;box-shadow:0 1px 0 rgba(0,0,0,.02);background:linear-gradient(var(--card),var(--card)) padding-box,var(--tg) border-box}
+.card.t1{--tg:linear-gradient(135deg,#8a4a18,#e0a46e);--tb:#fbe9d8;--tt:#7a3f12}
+.card.t2{--tg:linear-gradient(135deg,#6b7a8e,#cfd8e3);--tb:#eef2f6;--tt:#46556a}
+.card.t3{--tg:linear-gradient(135deg,#9a6f00,#f5cf5b);--tb:#fff4cc;--tt:#7a5800}
+.card.t4{--tg:linear-gradient(135deg,#2f7f8f,#9fe3ee);--tb:#ddf6f9;--tt:#1f6370}
+.card.t5{--tg:linear-gradient(135deg,#6a3df0,#8fe9ff);--tb:#ece6ff;--tt:#4b22c9}
+.card.t6{--tg:linear-gradient(110deg,#ff5f6d,#ffc371 20%,#fff176 38%,#5ee7a0 55%,#4fc3f7 72%,#b388ff 88%,#ff5f6d);--tb:linear-gradient(110deg,#ffe3e6,#fff6d6,#dcfbe9,#dcf2ff,#efe3ff);--tt:#6b2fa8;border-width:3px;padding:15px}
 .tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.rec{display:inline-block;font-size:12px;font-weight:700;color:#9d174d;background:#fde7f2;border-radius:999px;padding:2px 9px}
+.rec{display:inline-block;font-size:12px;font-weight:700;color:var(--tt,#9d174d);background:var(--tb,#fde7f2);border-radius:999px;padding:2px 9px}
 .ptn{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--ink);border-radius:999px;padding:2px 9px}
 .intro{margin:0 0 16px;color:var(--mu);font-size:15px;max-width:52em}
 main{padding:22px 0 48px}
@@ -124,7 +130,7 @@ footer .w{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
   $('intro').innerHTML=isPt?'Accounting firms and bookkeepers that work on OMNIME ACCOUNTING. They can keep your books, payroll, e-Invoice and SST in the same portal.':'';$('intro').hidden=!isPt;
   $('count').innerHTML=`<b>${rows.length}</b> ${isPt?(rows.length===1?'firm partner':'firm partners'):(rows.length===1?'business':'businesses')}${cat&&!isPt?' · '+esc(cat):''}`;
   $('where').textContent=st?'in '+st:'';
-  $('list').innerHTML=rows.length?rows.map((x,i)=>{const w=waUrl(x.wa);return `<article class="card${!x.partner&&(x.rank||0)>=5?' top':''}"><div class="hd"><div class="av" style="background:${hue(x.name)}" data-logo="${esc(x.slug||'')}">${esc(ini(x.name))}</div><div><div class="tags">${x.partner?'<span class="ptn">OMNIME firm partner</span>':''}<span class="cat">${esc(x.cat)}</span>${!x.partner&&(x.rank||0)>=5?'<span class="rec">★ Recommended</span>':''}</div><h2>${esc(x.name)}</h2><div class="loc">${esc([x.city,x.state].filter(Boolean).join(', '))}</div></div></div>${x.desc?`<p class="desc">${esc(x.desc)}</p>`:''}${(x.svc||[]).length?`<div class="svc">${x.svc.slice(0,4).map(s=>`<span>${esc(s)}</span>`).join('')}${x.svc.length>4?`<span>+${x.svc.length-4} more</span>`:''}</div>`:''}<div class="acts">${x.slug?`<a class="btn p" href="${book(x.slug)}">Book now</a>`:''}${w?`<a class="btn" href="${w}" target="_blank" rel="noopener">WhatsApp</a>`:''}${x.web?`<a class="btn" href="${esc(x.web)}" target="_blank" rel="noopener nofollow">Website</a>`:''}</div></article>`}).join(''):`<div class="empty" style="grid-column:1/-1"><b>${ALL.length?'No business matches':'No businesses listed yet'}</b>${ALL.length?'Try another field, state or word.':'Businesses appear here once they choose to be listed.'}</div>`;
+  $('list').innerHTML=rows.length?rows.map((x,i)=>{const w=waUrl(x.wa);return `<article class="card${(x.rank||0)>0?' t'+Math.min(6,x.rank):''}"><div class="hd"><div class="av" style="background:${hue(x.name)}" data-logo="${esc(x.slug||'')}">${esc(ini(x.name))}</div><div><div class="tags">${x.partner?'<span class="ptn">OMNIME firm partner</span>':''}<span class="cat">${esc(x.cat)}</span>${!x.partner&&(x.rank||0)>=5?'<span class="rec">★ Recommended</span>':''}</div><h2>${esc(x.name)}</h2><div class="loc">${esc([x.city,x.state].filter(Boolean).join(', '))}</div></div></div>${x.desc?`<p class="desc">${esc(x.desc)}</p>`:''}${(x.svc||[]).length?`<div class="svc">${x.svc.slice(0,4).map(s=>`<span>${esc(s)}</span>`).join('')}${x.svc.length>4?`<span>+${x.svc.length-4} more</span>`:''}</div>`:''}<div class="acts">${x.slug?`<a class="btn p" href="${book(x.slug)}">Book now</a>`:''}${w?`<a class="btn" href="${w}" target="_blank" rel="noopener">WhatsApp</a>`:''}${x.web?`<a class="btn" href="${esc(x.web)}" target="_blank" rel="noopener nofollow">Website</a>`:''}</div></article>`}).join(''):`<div class="empty" style="grid-column:1/-1"><b>${ALL.length?'No business matches':'No businesses listed yet'}</b>${ALL.length?'Try another field, state or word.':'Businesses appear here once they choose to be listed.'}</div>`;
   logos()}
  const LG={};
  function logos(){if(!sb)return;document.querySelectorAll('.av[data-logo]').forEach(el=>{const s=el.dataset.logo;if(!s)return;const put=u=>{if(u&&/^data:image\/(png|jpeg);base64,/.test(u)){el.innerHTML='';const im=new Image();im.alt='';im.src=u;el.append(im);el.style.background='#fff'}};
