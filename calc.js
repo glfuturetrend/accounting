@@ -226,10 +226,18 @@
     for (const x of [t].concat(z.m === 'kg' ? [szThk(z)] : [])) if (desc.endsWith(' ' + x)) return desc.slice(0, -x.length).trim();
     return desc;
   }
+  // a rate is shown with 2 decimals, or up to 4 when it needs them
+  const szRate = r => { const t = String(szR(szN(r), 4)), n = (t.split('.')[1] || '').length; return n > 2 ? t : szN(r).toFixed(2) };
+  // the rate that gives exactly this price for one piece (fewest decimals)
+  function sizeRate(z, price) {
+    const q = sizeOne(z), p = szN(price); if (!q || !p) return 0;
+    for (let d = 0; d <= 6; d++) { const r = szR(p / q, d); if (r && Math.abs(sizePrice(Object.assign({}, z, { r })) - p) < 0.005) return r }
+    return p / q;
+  }
   // second line on the PDF: how the price of one piece was worked out (the rate is left out when the price was typed by hand)
   function sizeNote(z, price) {
     const q = sizeOne(z); if (!q) return ''; const p = sizePrice(z), s = String(szR(q, 4)) + ' ' + (z.m === 'm' ? 'm' : SZ_PER[z.m] || 'm²');
-    return p != null && Math.abs(p - Number(price)) < 0.005 ? s + ' × ' + Number(z.r).toFixed(2) + ' per ' + (SZ_PER[z.m] || 'm²') : s + ' each';
+    return p != null && Math.abs(p - Number(price)) < 0.005 ? s + ' × ' + szRate(z.r) + ' per ' + (SZ_PER[z.m] || 'm²') : s + ' each';
   }
   // reads the size out of a description such as "PANEL 1133MM X 1416MM", "1.133 x 1.416", "3 x 1133 x 1416" or "FS200 X 2700" (a profile: only the length counts)
   function sizeRead(desc) {
@@ -337,6 +345,6 @@
 
   const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
     PCB_CATS, pcb, nextDocNo, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf,
-    SZ_MAT, sizeOne, sizePrice, sizeText, sizeDesc, sizeBase, sizeNote, sizeRead };
+    SZ_MAT, sizeOne, sizePrice, sizeRate, szRate, sizeText, sizeDesc, sizeBase, sizeNote, sizeRead };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;
 })(typeof self !== 'undefined' ? self : this);

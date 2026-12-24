@@ -295,3 +295,12 @@ test('price by size: reads the size out of a description', () => {
   assert.deepStrictEqual(C.sizeRead('FS200 X 2700'), { m: 'm', l: 2700, u: 'mm' });
   for (const d of ['Drawing 2 x 4 pcs', '12.7MM X 12.7MM X 1.0MM X 6.1M ANGLE', 'Panel 1200', '3x M8 bolt', '']) assert.strictEqual(C.sizeRead(d), null, d);
 });
+
+test('price by size: the rate that gives a typed price, and how a rate is shown', () => {
+  const z = { m: 'm2', l: 1133, w: 1416, u: 'mm' };
+  assert.strictEqual(C.sizeRate(z, 176.48), 110);
+  assert.strictEqual(C.sizeRate(z, 0), 0);
+  for (const p of [170, 0.99, 1234.56, 99.95]) assert.strictEqual(C.sizePrice(Object.assign({ }, z, { r: C.sizeRate(z, p) })), p);
+  assert.strictEqual(C.szRate(110), '110.00'); assert.strictEqual(C.szRate(44.4), '44.40'); assert.strictEqual(C.szRate(105.9634), '105.9634');
+  assert.strictEqual(C.sizeNote(Object.assign({ r: 105.963 }, z), 170), '1.6043 m² × 105.963 per m²');
+});
