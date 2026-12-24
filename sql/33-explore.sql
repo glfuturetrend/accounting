@@ -1,11 +1,12 @@
 -- 33: OMNIME Explore — the public directory at omnime.com.my/explore.html.
 -- Lists only companies that ticked "Show … on OMNIME Explore" in Company Setup, and only what that card holds:
 -- name, business field, city, state, short description, up to 6 service names, the booking link name
--- (only while online booking is on), WhatsApp number and website typed in for Explore. Nothing else.
+-- (only while online booking is on), WhatsApp number and website typed in for Explore, plus a rank for ordering
+-- (higher OMNIME membership first; never the plan name) and whether the company is an OMNIME accounting-firm partner.
 create or replace function public.explore_list() returns jsonb
   language sql stable security definer set search_path = public as
 $$
-  select coalesce(jsonb_agg(x order by x ->> 'name'), '[]'::jsonb)
+  select coalesce(jsonb_agg(x order by (x ->> 'rank')::int desc, x ->> 'name'), '[]'::jsonb)
   from (
     select jsonb_build_object(
       'name',  left(coalesce(nullif(r.data ->> 'ex_name', ''), nullif(r.data ->> 'bk_title', ''), r.co), 80),
@@ -20,12 +21,19 @@ $$
                     then coalesce(r.data ->> 'bk_slug', '') else '' end,
       'wa',    left(regexp_replace(coalesce(r.data ->> 'ex_wa', ''), '[^0-9]', '', 'g'), 15),
       'web',   case when coalesce(r.data ->> 'ex_web', '') ~* '^https?://[^[:space:]]+$'
-                    then left(r.data ->> 'ex_web', 200) else '' end
+                    then left(r.data ->> 'ex_web', 200) else '' end,
+      'rank',  case when coalesce(k.perms ->> 'firmown', '') <> '' then 6
+                    when coalesce(k.perms ->> 'firm', '') <> '' then 5
+                    else case lower(coalesce(k.perms ->> 'plan', ''))
+                           when 'vip' then 6 when 'diamond' then 5 when 'platinum' then 4
+                           when 'gold' then 3 when 'silver' then 2 when 'business' then 2
+                           when 'bronze' then 1 when 'starter' then 1 else 0 end end,
+      'partner', coalesce(k.perms ->> 'firmown', '') <> ''
     ) as x
     from recs r
+    join companies k on k.name = r.co
     where r.t = 'set'
       and r.data ->> 'ex_on' = 'true'
-      and exists (select 1 from companies k where k.name = r.co)
   ) t
 $$;
 revoke all on function public.explore_list() from public;

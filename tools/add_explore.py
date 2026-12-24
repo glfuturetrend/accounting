@@ -7,7 +7,7 @@ def rep(a, b, n=1):
     global s
     assert s.count(a) == n, (a[:80], s.count(a))
     s = s.replace(a, b)
-rep("const BKURL=slug=>", """const EXCATS=['Hair salon','Barber','Nails','Beauty','Spa & massage','Wellness & fitness','Clinic & health','Pets','Food & drink','Retail & shop','Construction & building','Trading & supplies','Professional services','Education & training','Others'];
+rep("const BKURL=slug=>", """const EXCATS=['Hair salon','Barber','Nails','Beauty','Spa & massage','Wellness & fitness','Clinic & health','Pets','Food & drink','Retail & shop','Construction & building','Trading & supplies','Accounting & bookkeeping','Professional services','Education & training','Others'];
 const EXSTATES=['Johor','Kedah','Kelantan','Kuala Lumpur','Labuan','Melaka','Negeri Sembilan','Pahang','Perak','Perlis','Pulau Pinang','Putrajaya','Sabah','Sarawak','Selangor','Terengganu'];
 const EXURL=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'explore.html';
 const BKURL=slug=>""")
