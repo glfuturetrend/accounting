@@ -166,6 +166,8 @@ Needs SQL steps 1, 2 and 3 re-run (in that order) after this update. Demo compan
 ## EPF / SOCSO / PCB Files
 **EPF / SOCSO / PCB Files** (after Payroll) turns one month's payroll into three contribution lists: EPF (KWSP Borang A), SOCSO + EIS (PERKESO Borang 8A) and PCB / MTD (LHDN CP39). Each has a PDF to check and keep, and a CSV to copy into the agency portal. The due date (the 15th of the next month) is shown. Staff with a missing NRIC, EPF member number or income tax number are flagged. The employer EPF, SOCSO and tax (E) numbers come from Payroll settings (top of the Payroll page), and the staff EPF member number from the staff record. The portals change their upload templates from time to time, so compare the CSV columns with the portal's own sample file before uploading.
 
+**Public holidays by state** (`holidays.js`): from 2027 each company's public holidays come from its state (State in Company Setup or Payroll settings, else the state in its address). Payroll settings shows them as a tick list: untick a day the company does not give, add its own days below. Used for leave days and public-holiday OT; the saved list (`ph`) is what the staff leave link reads. Source: the Prime Minister's Department schedule (HKA 2027) plus replacement days under the Holidays Act 1951 s.3. To add a year, add its list to `YEARS`; until then the dashboard reminds from November.
+
 **Payroll settings** (top of the Payroll page) hold the employer tax (E), EPF and SOCSO numbers, the company working hours used in staff letters, and the public holidays used for OT and leave. Company Setup keeps only the company's own details.
 
 ## Bonus
