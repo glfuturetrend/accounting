@@ -28,5 +28,7 @@ rep("{h:'Price',n:1,sum:1,v:a=>a.price},{h:'Deposit',n:1,sum:1,v:a=>a.deposit}",
     "{h:'Price',n:1,sum:1,v:a=>apptNet(a),x:a=>apptDisc(a,a.price)>0?`<s class=\"mute\">${fm(num(a.price))}</s> ${fm(apptNet(a))}<br><small class=\"mute\">${esc(apptDiscLbl(a))}</small>`:fm(num(a.price))},{h:'Deposit',n:1,sum:1,v:a=>a.deposit}")
 rep("totals(d,y,[['Price ('+CURL()+')',fm(num(r.price))],['Deposit ('+CURL()+')',fm(num(r.deposit))],['Balance ('+CURL()+')',fm(r2(num(r.price)-num(r.deposit))),1]])",
     "totals(d,y,[['Price ('+CURL()+')',fm(num(r.price))],...(apptDisc(r,r.price)>0?[['Discount — '+apptDiscLbl(r),'-'+fm(apptDisc(r,r.price))]]:[]),['Deposit ('+CURL()+')',fm(num(r.deposit))],['Balance ('+CURL()+')',fm(r2(apptNet(r)-num(r.deposit))),1]])")
+rep("['price','deposit','depMethod','status','note'].forEach(k=>{const e=fe(k);if(e)g.append(e)});", "['price','discT','disc','discWhy','deposit','depMethod','status','note'].forEach(k=>{const e=fe(k);if(e)g.append(e)});")
+rep("box.innerHTML=`Balance after deposit <b>${RM(r2(tot.p-num(v.deposit)))}</b>", "const dsc0=apptDisc(v,tot.p);box.innerHTML=`${dsc0>0?`Discount ${esc(apptDiscLbl(v))} <b>−${RM(dsc0)}</b> · `:''}Balance after ${dsc0>0?'discount and ':''}deposit <b>${RM(r2(tot.p-dsc0-num(v.deposit)))}</b>")
 open(p, 'w', encoding='utf-8').write(s)
 print('ok', p)
