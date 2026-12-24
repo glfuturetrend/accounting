@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>OMNIME Explore — businesses near you</title>
+<meta name="description" content="Browse salons, spas, clinics, shops and other businesses by field and state, and book online.">
+<meta property="og:title" content="OMNIME Explore — businesses near you">
+<meta property="og:description" content="Browse businesses by field and state, and book online.">
+<meta property="og:image" content="https://omnime.com.my/icon-512.png">
+<link rel="icon" type="image/png" href="gl-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#141517;--mu:#5b6068;--line:#e6e7ea;--v:#7C3AED;--v2:#8B5CF6;--pk:#EC4899;--paper:#f6f5fa;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Geist,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--pk);outline-offset:2px;border-radius:6px}
+.w{max-width:1160px;margin:0 auto;padding:0 20px}
+header.top{background:var(--ink);color:#fff}
+header.top .w{display:flex;align-items:center;gap:14px;height:62px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.06em;text-decoration:none}
+.logo img{width:30px;height:30px}
+.logo small{font-weight:500;letter-spacing:0;color:#c4b5fd;margin-left:4px}
+.top .biz{margin-left:auto;font-size:14px;color:#d4d6da;text-decoration:none;border:1.5px solid rgba(255,255,255,.3);padding:7px 14px;border-radius:999px}
+.top .biz:hover{border-color:#fff;color:#fff}
+.hero{background:radial-gradient(900px 360px at 85% -30%,rgba(139,92,246,.45),transparent 60%),var(--ink);color:#fff;padding:34px 0 30px}
+.hero h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;margin:0 0 8px;letter-spacing:-.02em}
+.hero p{margin:0 0 20px;color:#c9ccd1;max-width:36em}
+.find{display:grid;grid-template-columns:1fr 220px;gap:10px;max-width:760px}
+.find input,.find select{width:100%;font:inherit;font-size:16px;padding:13px 14px;border-radius:12px;border:0;background:#fff;color:var(--ink)}
+.cats{position:sticky;top:0;z-index:4;background:rgba(246,245,250,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.cats .w{display:flex;gap:8px;overflow-x:auto;padding:12px 20px;scrollbar-width:thin}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:600 14px Geist,system-ui;cursor:pointer;color:var(--ink);white-space:nowrap}
+.chip small{color:var(--mu);font-weight:500;margin-left:4px}
+.chip[aria-pressed=true]{background:var(--v);border-color:var(--v);color:#fff}
+.chip[aria-pressed=true] small{color:#e9ddff}
+.chip.pt{border-color:#c4b5fd;color:var(--v);margin-right:8px}
+.chip.pt[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.card[class*=" t"]{border:2px solid transparent;padding:16px;box-shadow:0 1px 0 rgba(0,0,0,.02);background:linear-gradient(var(--card),var(--card)) padding-box,var(--tg) border-box}
+.card.t1{--tg:linear-gradient(135deg,#8a4a18,#e0a46e);--tb:#fbe9d8;--tt:#7a3f12}
+.card.t2{--tg:linear-gradient(135deg,#6b7a8e,#cfd8e3);--tb:#eef2f6;--tt:#46556a}
+.card.t3{--tg:linear-gradient(135deg,#9a6f00,#f5cf5b);--tb:#fff4cc;--tt:#7a5800}
+.card.t4{--tg:linear-gradient(135deg,#2f7f8f,#9fe3ee);--tb:#ddf6f9;--tt:#1f6370}
+.card.t5{--tg:linear-gradient(135deg,#6a3df0,#8fe9ff);--tb:#ece6ff;--tt:#4b22c9}
+.card.t6{--tg:linear-gradient(110deg,#ff5f6d,#ffc371 20%,#fff176 38%,#5ee7a0 55%,#4fc3f7 72%,#b388ff 88%,#ff5f6d);--tb:linear-gradient(110deg,#ffe3e6,#fff6d6,#dcfbe9,#dcf2ff,#efe3ff);--tt:#6b2fa8;border-width:3px;padding:15px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rec{display:inline-block;font-size:12px;font-weight:700;color:var(--tt,#9d174d);background:var(--tb,#fde7f2);border-radius:999px;padding:2px 9px}
+.ptn{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--ink);border-radius:999px;padding:2px 9px}
+.intro{margin:0 0 16px;color:var(--mu);font-size:15px;max-width:52em}
+main{padding:22px 0 48px}
+.meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 14px;color:var(--mu);font-size:14px}
+.meta b{color:var(--ink);font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--card);border-radius:18px;padding:18px;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;gap:10px}
+.card:hover{box-shadow:0 0 0 1px #d9cdfb,0 14px 30px -18px rgba(76,29,149,.35)}
+.hd{display:flex;gap:12px;align-items:center}
+.av{flex:none;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:20px;color:#fff;overflow:hidden;background:#7C3AED}
+.av img{width:100%;height:100%;object-fit:contain;background:#fff}
+.cat{display:inline-block;font-size:12px;font-weight:600;color:var(--v);background:#efe8ff;border-radius:999px;padding:2px 9px}
+.card h2{font-size:18px;line-height:1.25;margin:4px 0 0}
+.loc{font-size:14px;color:var(--mu)}
+.desc{margin:0;font-size:14.5px;color:#33363c;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.svc{display:flex;flex-wrap:wrap;gap:6px}
+.svc span{font-size:12.5px;background:var(--paper);border-radius:8px;padding:3px 8px;color:#3c3f45}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:600;font-size:14px;border-radius:10px;padding:10px 14px;border:1.5px solid var(--line);background:#fff}
+.btn.p{background:var(--v);border-color:var(--v);color:#fff}
+.btn.p:hover{background:#6a2bdb}
+.btn:not(.p):hover{border-color:var(--v2)}
+.empty{text-align:center;padding:56px 20px;color:var(--mu);background:#fff;border-radius:18px;box-shadow:0 0 0 1px var(--line)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.cta{margin-top:34px;background:linear-gradient(120deg,var(--v),var(--pk));color:#fff;border-radius:20px;padding:26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.cta h3{margin:0 0 4px;font-size:22px}
+.cta p{margin:0;opacity:.92}
+.cta .btn{background:#fff;color:var(--v);border-color:#fff}
+footer{color:var(--mu);font-size:13px;padding:0 0 30px}
+footer .w{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sample{background:#fde7f2;color:#9d174d;font-weight:600;font-size:13px;text-align:center;padding:7px 12px}
+@media (max-width:640px){.find{grid-template-columns:1fr}.top .biz{padding:6px 11px;font-size:13px}.hero{padding:24px 0 22px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="w">
+ <a class="logo" href="https://omnime.com.my/"><img src="gl-icon.png?v=2" alt="" width="30" height="30">OMNIME<small>Explore</small></a>
+ <a class="biz" href="https://omnime.com.my/">For businesses</a>
+</div></header>
+<div id="sampleBar" class="sample" hidden>Sample businesses for the preview — the real list shows companies that choose to be listed.</div>
+<section class="hero"><div class="w">
+ <h1>Find a business near you</h1>
+ <p>Salons, spas, clinics, shops and more that run on OMNIME. Book online in a few taps.</p>
+ <div class="find">
+  <label><span class="sr" hidden>Search</span><input id="q" type="search" placeholder="Search a business or service, e.g. facial, haircut" aria-label="Search a business or service" autocomplete="off"></label>
+  <label><span class="sr" hidden>State</span><select id="st" aria-label="State"><option value="">All of Malaysia</option></select></label>
+ </div>
+</div></section>
+<nav class="cats" aria-label="Business fields"><div class="w" id="cats"></div></nav>
+<main><div class="w">
+ <p class="intro" id="intro" hidden></p>
+ <div class="meta"><span id="count"></span><span id="where"></span></div>
+ <div id="list" class="grid" aria-live="polite"></div>
+ <div class="cta"><div><h3>Own a business?</h3><p>Get listed here and take bookings online — it comes with OMNIME ACCOUNTING.</p></div><a class="btn" href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20to%20list%20my%20business%20on%20OMNIME%20Explore" target="_blank" rel="noopener">Talk to us on WhatsApp</a></div>
+</div></main>
+<footer><div class="w"><span>© 2026 <b>OMNIME TECH SDN BHD</b></span><a href="https://omnime.com.my/" style="text-decoration:none">omnime.com.my</a></div></footer>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+(function(){
+ const CATS=['Hair salon','Barber','Nails','Beauty','Spa & massage','Wellness & fitness','Clinic & health','Pets','Food & drink','Retail & shop','Construction & building','Trading & supplies','Accounting & bookkeeping','Professional services','Education & training','Others'];
+ const COLORS=['#7C3AED','#DB2777','#0D9488','#2563EB','#D97706','#059669','#9333EA','#DC2626'];
+ const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+ let ALL=[],cat='',sb=null;
+ const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
+ const ini=n=>String(n).replace(/\b(sdn|bhd|enterprise|plt)\b\.?/gi,'').trim().split(/\s+/).filter(w=>/^[\p{L}\p{N}]/u.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'•';
+ const book=s=>'book.html?b='+encodeURIComponent(s);
+ const waUrl=n=>{let d=String(n||'').replace(/\D/g,'');if(d.startsWith('0'))d='6'+d;return d.length>=10?'https://wa.me/'+d:''};
+ function draw(){
+  const q=$('q').value.trim().toLowerCase(),st=$('st').value,PT='__partner';
+  const match=x=>(!st||x.state===st)&&(!q||[x.name,x.cat,x.city,x.desc,...(x.svc||[])].join(' ').toLowerCase().includes(q));
+  const base=ALL.filter(x=>!x.partner&&match(x)),parts=ALL.filter(x=>x.partner&&match(x));
+  const cnt={};base.forEach(x=>cnt[x.cat]=(cnt[x.cat]||0)+1);
+  const used=CATS.filter(c=>cnt[c]).concat(Object.keys(cnt).filter(c=>!CATS.includes(c)));
+  if(cat&&cat!==PT&&!cnt[cat])cat='';
+  const anyPart=ALL.some(x=>x.partner);
+  $('cats').innerHTML=`<button type="button" class="chip" data-c="" aria-pressed="${!cat}">All<small>${base.length}</small></button>`+(anyPart?`<button type="button" class="chip pt" data-c="${PT}" aria-pressed="${cat===PT}">OMNIME firm partners<small>${parts.length}</small></button>`:'')+used.map(c=>`<button type="button" class="chip" data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}<small>${cnt[c]}</small></button>`).join('');
+  const isPt=cat===PT,rows=(isPt?parts:base.filter(x=>!cat||x.cat===cat)).slice().sort((a,b)=>(b.rank||0)-(a.rank||0)||String(a.name).localeCompare(String(b.name)));
+  $('intro').innerHTML=isPt?'Accounting firms and bookkeepers that work on OMNIME ACCOUNTING. They can keep your books, payroll, e-Invoice and SST in the same portal.':'';$('intro').hidden=!isPt;
+  $('count').innerHTML=`<b>${rows.length}</b> ${isPt?(rows.length===1?'firm partner':'firm partners'):(rows.length===1?'business':'businesses')}${cat&&!isPt?' · '+esc(cat):''}`;
+  $('where').textContent=st?'in '+st:'';
+  $('list').innerHTML=rows.length?rows.map((x,i)=>{const w=waUrl(x.wa);return `<article class="card${(x.rank||0)>0?' t'+Math.min(6,x.rank):''}"><div class="hd"><div class="av" style="background:${hue(x.name)}" data-logo="${esc(x.slug||'')}">${esc(ini(x.name))}</div><div><div class="tags">${x.partner?'<span class="ptn">OMNIME firm partner</span>':''}<span class="cat">${esc(x.cat)}</span>${!x.partner&&(x.rank||0)>=5?'<span class="rec">★ Recommended</span>':''}</div><h2>${esc(x.name)}</h2><div class="loc">${esc([x.city,x.state].filter(Boolean).join(', '))}</div></div></div>${x.desc?`<p class="desc">${esc(x.desc)}</p>`:''}${(x.svc||[]).length?`<div class="svc">${x.svc.slice(0,4).map(s=>`<span>${esc(s)}</span>`).join('')}${x.svc.length>4?`<span>+${x.svc.length-4} more</span>`:''}</div>`:''}<div class="acts">${x.slug?`<a class="btn p" href="${book(x.slug)}">Book now</a>`:''}${w?`<a class="btn" href="${w}" target="_blank" rel="noopener">WhatsApp</a>`:''}${x.web?`<a class="btn" href="${esc(x.web)}" target="_blank" rel="noopener nofollow">Website</a>`:''}</div></article>`}).join(''):`<div class="empty" style="grid-column:1/-1"><b>${ALL.length?'No business matches':'No businesses listed yet'}</b>${ALL.length?'Try another field, state or word.':'Businesses appear here once they choose to be listed.'}</div>`;
+  logos()}
+ const LG={};
+ function logos(){if(!sb)return;document.querySelectorAll('.av[data-logo]').forEach(el=>{const s=el.dataset.logo;if(!s)return;const put=u=>{if(u&&/^data:image\/(png|jpeg);base64,/.test(u)){el.innerHTML='';const im=new Image();im.alt='';im.src=u;el.append(im);el.style.background='#fff'}};
+  if(s in LG){put(LG[s]);return}LG[s]=null;sb.rpc('booking_logo',{slug:s}).then(({data})=>{LG[s]=data||null;document.querySelectorAll('.av[data-logo="'+CSS.escape(s)+'"]').forEach(e=>{if(data){e.innerHTML='';const im=new Image();im.alt='';im.src=data;e.append(im);e.style.background='#fff'}})})})}
+ $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;draw()});
+ $('q').addEventListener('input',draw);$('st').addEventListener('change',draw);
+ function start(list){ALL=(list||[]).filter(x=>x&&x.name);const states=[...new Set(ALL.map(x=>x.state).filter(Boolean))].sort();$('st').insertAdjacentHTML('beforeend',states.map(s=>`<option>${esc(s)}</option>`).join(''));draw()}
+ if(window.EXPLORE_SAMPLE){$('sampleBar').hidden=false;start(window.EXPLORE_SAMPLE);return}
+ $('list').innerHTML='<div class="empty" style="grid-column:1/-1">Loading businesses…</div>';
+ try{const C=window.GL_CONFIG||{};sb=window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}});
+  sb.rpc('explore_list').then(({data,error})=>start(error?[]:data)).catch(()=>start([]))}catch(e){start([])}
+})();
+</script>
+</body></html>
