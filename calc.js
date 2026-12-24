@@ -195,6 +195,55 @@
     return pre + '-' + ys + '-' + String(mx + 1).padStart(4, '0');
   }
 
+  /* ---------- price by size (construction): one piece = length × width × rate per m², thickness × length × width × density × rate per kg, or length × rate per metre ----------
+   * z = {m:'m2'|'kg'|'m', l, w, u:'mm'|'m'|'ft', t: thickness mm, d: density (kg per m² for each mm), r: rate}. The price of one piece is rounded to the sen. */
+  const SZ_MAT = [['Aluminium', 2.71], ['Mild steel / GI', 7.85], ['Stainless steel', 7.93], ['Copper', 8.96], ['Brass', 8.5]];
+  const SZ_U = { mm: 0.001, m: 1, ft: 0.3048 }, SZ_PER = { m2: 'm²', kg: 'kg', m: 'metre' };
+  const szN = v => { const n = Number(v); return isFinite(n) && n > 0 ? n : 0 }, szR = (n, d) => { const f = Math.pow(10, d); return Math.round(n * f + 1e-7) / f };
+  // what one piece measures: m², kg or metres (null = a size is still missing)
+  function sizeOne(z) {
+    if (!z) return null; const k = SZ_U[z.u] || SZ_U.mm, l = szN(z.l) * k, w = szN(z.w) * k;
+    if (z.m === 'm') return l || null;
+    const a = l * w; if (z.m === 'kg') return a * szN(z.t) * szN(z.d) || null;
+    return a || null;
+  }
+  const sizePrice = z => { const q = sizeOne(z); return q && szN(z.r) ? szR(q * szN(z.r), 2) : null };
+  function sizeText(z) {
+    if (!sizeOne(z)) return ''; const u = SZ_U[z.u] ? z.u : 'mm', n = v => String(szN(v));
+    return z.m === 'm' ? n(z.l) + ' ' + u : (z.m === 'kg' ? n(z.t) + (u === 'mm' ? '' : ' mm') + ' × ' : '') + n(z.l) + ' × ' + n(z.w) + ' ' + u;
+  }
+  const szThk = z => szN(z.t) + ' mm thick';
+  // the sizes already typed in the description are not printed a second time
+  function sizeDesc(base, z) {
+    base = String(base || '').trim(); const t = sizeText(z); if (!t) return base; if (!base) return t;
+    const e = v => { const n = String(szN(v)); return n.replace('.', '\\.') + (n.includes('.') ? '0*' : '(?:\\.0+)?') }, un = '\\s*(?:mm|m|ft)?\\s*', has = p => new RegExp('(?:^|[^\\d.])' + p + '(?![\\d.]*\\d)', 'i').test(base);
+    if (z.m === 'm') return has(e(z.l)) ? base : base + ' ' + t;
+    if (!has(e(z.l) + un + '[x×*]\\s*' + e(z.w)) && !has(e(z.w) + un + '[x×*]\\s*' + e(z.l))) return base + ' ' + t;
+    return z.m === 'kg' && !has(e(z.t) + '\\s*(?:mm|[x×*])') ? base + ' ' + szThk(z) : base;
+  }
+  function sizeBase(desc, z) {
+    desc = String(desc || '').trim(); const t = sizeText(z); if (!t) return desc; if (desc === t) return '';
+    for (const x of [t].concat(z.m === 'kg' ? [szThk(z)] : [])) if (desc.endsWith(' ' + x)) return desc.slice(0, -x.length).trim();
+    return desc;
+  }
+  // second line on the PDF: how the price of one piece was worked out (the rate is left out when the price was typed by hand)
+  function sizeNote(z, price) {
+    const q = sizeOne(z); if (!q) return ''; const p = sizePrice(z), s = String(szR(q, 4)) + ' ' + (z.m === 'm' ? 'm' : SZ_PER[z.m] || 'm²');
+    return p != null && Math.abs(p - Number(price)) < 0.005 ? s + ' × ' + Number(z.r).toFixed(2) + ' per ' + (SZ_PER[z.m] || 'm²') : s + ' each';
+  }
+  // reads the size out of a description such as "PANEL 1133MM X 1416MM", "1.133 x 1.416", "3 x 1133 x 1416" or "FS200 X 2700" (a profile: only the length counts)
+  function sizeRead(desc) {
+    const s = String(desc || ''), N = '\\d+(?:\\.\\d+)?\\s*(?:mm|m|ft)?', X = '\\s*[x×*]\\s*', part = t => { const m = t.match(/^(\d+(?:\.\d+)?)\s*(mm|m|ft)?/i); return { n: +m[1], dot: /\./.test(m[1]), u: (m[2] || '').toLowerCase() } };
+    let m = s.match(new RegExp('(?:^|[^\\w.])(' + N + '(?:' + X + N + ')+)(?![\\w.])', 'i'));
+    if (m && !/^\s*[x×*]\s*\d/i.test(s.slice(m.index + m[0].length))) {
+      const p = m[1].split(/[x×*]/i).map(t => part(t.trim())), d = p.slice(-2), out = { l: d[0].n, w: d[1].n, u: d[1].u || d[0].u };
+      if (p.length > 3 || (p.length === 3 && !(p[0].n <= 50 && p[0].u !== 'm' && d[0].n > p[0].n && d[1].n > p[0].n))) return null;
+      if (!out.u) { if (Math.max(out.l, out.w) >= 20) out.u = 'mm'; else if (d[0].dot || d[1].dot) out.u = 'm'; else return null }
+      return p.length === 3 ? Object.assign({ t: p[0].n }, out) : out;
+    }
+    m = s.match(new RegExp('[A-Z]+\\s?\\d+' + X + '(\\d+(?:\\.\\d+)?)\\s*(mm|m)?(?![\\w.])', 'i')); return m && +m[1] >= 100 ? { m: 'm', l: +m[1], u: (m[2] || 'mm').toLowerCase() } : null;
+  }
+
   /* ---------- period lock ----------
    * The date a record belongs to: date, payroll month (its last day), or leave start. */
   function recDate(r) {
@@ -287,6 +336,7 @@
   }
 
   const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
-    PCB_CATS, pcb, nextDocNo, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf };
+    PCB_CATS, pcb, nextDocNo, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf,
+    SZ_MAT, sizeOne, sizePrice, sizeText, sizeDesc, sizeBase, sizeNote, sizeRead };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;
 })(typeof self !== 'undefined' ? self : this);

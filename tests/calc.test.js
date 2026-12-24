@@ -245,3 +245,53 @@ test('company leave policy: own scales, start from join date or full year, carry
   assert.strictEqual(C.leaveDays('2026-12-07', '2026-12-13', 'Annual', '', 0.5), 5.5);
   assert.strictEqual(C.leaveDays('2026-12-07', '2026-12-13', 'Annual', '', 0), 5);
 });
+
+test('price by size: m2, kg and metre, one piece rounded to the sen', () => {
+  const m2 = { m: 'm2', l: 1133, w: 1416, u: 'mm', r: 110 };
+  assert.ok(Math.abs(C.sizeOne(m2) - 1.604328) < 1e-9);
+  assert.strictEqual(C.sizePrice(m2), 176.48);                                  // 1.604328 × 110 = 176.476
+  assert.strictEqual(C.sizePrice(Object.assign({}, m2, { l: 1.133, w: 1.416, u: 'm' })), 176.48);
+  assert.strictEqual(C.sizePrice({ m: 'm2', l: 4, w: 8, u: 'ft', r: 10 }), 29.73); // 2.97290 m²
+  const kg = { m: 'kg', l: 2440, w: 1220, u: 'mm', t: 3, d: 7.85, r: 5 };
+  assert.ok(Math.abs(C.sizeOne(kg) - 70.10364) < 1e-9);                          // 3 mm mild steel, 4 × 8 sheet
+  assert.strictEqual(C.sizePrice(kg), 350.52);
+  assert.strictEqual(C.sizePrice({ m: 'm', l: 2700, u: 'mm', r: 20 }), 54);
+  // something missing: no size, no price
+  assert.strictEqual(C.sizeOne({ m: 'm2', l: 1000, u: 'mm', r: 5 }), null);
+  assert.strictEqual(C.sizeOne(Object.assign({}, kg, { t: 0 })), null);
+  assert.strictEqual(C.sizePrice(Object.assign({}, m2, { r: 0 })), null);
+  assert.strictEqual(C.sizeOne(null), null);
+});
+
+test('price by size: the size goes into the description once, and comes off again for editing', () => {
+  const m2 = { m: 'm2', l: 1133, w: 1416, u: 'mm', r: 110 }, kg = { m: 'kg', l: 2440, w: 1220, u: 'mm', t: 3, d: 7.85, r: 5 };
+  assert.strictEqual(C.sizeDesc('Panel A', m2), 'Panel A 1133 × 1416 mm');
+  assert.strictEqual(C.sizeBase('Panel A 1133 × 1416 mm', m2), 'Panel A');
+  assert.strictEqual(C.sizeDesc('', m2), '1133 × 1416 mm');
+  assert.strictEqual(C.sizeBase('1133 × 1416 mm', m2), '');
+  assert.strictEqual(C.sizeDesc('PANEL 1133MM X 1416MM', m2), 'PANEL 1133MM X 1416MM');   // already typed
+  assert.strictEqual(C.sizeDesc('PANEL 1416 x 1133', m2), 'PANEL 1416 x 1133');
+  assert.strictEqual(C.sizeDesc('Panel 21133 x 1416', m2), 'Panel 21133 x 1416 1133 × 1416 mm');
+  assert.strictEqual(C.sizeDesc('GI sheet', kg), 'GI sheet 3 × 2440 × 1220 mm');
+  assert.strictEqual(C.sizeDesc('GI 2440 x 1220', kg), 'GI 2440 x 1220 3 mm thick');
+  assert.strictEqual(C.sizeBase('GI 2440 x 1220 3 mm thick', kg), 'GI 2440 x 1220');
+  assert.strictEqual(C.sizeDesc('GI 3mm x 2440 x 1220', kg), 'GI 3mm x 2440 x 1220');
+  assert.strictEqual(C.sizeText({ m: 'kg', l: 2.44, w: 1.22, u: 'm', t: 3, d: 7.85 }), '3 mm × 2.44 × 1.22 m');
+  for (const z of [m2, kg]) for (const d of ['', 'A', 'Panel (x)', '3 × 2440 × 1220 mm']) { const f = C.sizeDesc(d, z); assert.strictEqual(C.sizeDesc(C.sizeBase(f, z), z), f) }
+});
+
+test('price by size: the working shown on the PDF leaves out the rate when the price was typed by hand', () => {
+  const z = { m: 'm2', l: 1133, w: 1416, u: 'mm', r: 110 };
+  assert.strictEqual(C.sizeNote(z, 176.48), '1.6043 m² × 110.00 per m²');
+  assert.strictEqual(C.sizeNote(z, 170), '1.6043 m² each');
+  assert.strictEqual(C.sizeNote({ m: 'm', l: 2700, u: 'mm', r: 20 }, 54), '2.7 m × 20.00 per metre');
+  assert.strictEqual(C.sizeNote({ m: 'm2', l: 0, w: 5 }, 1), '');
+});
+
+test('price by size: reads the size out of a description', () => {
+  assert.deepStrictEqual(C.sizeRead('PANEL 1133MM X 1416MM'), { l: 1133, w: 1416, u: 'mm' });
+  assert.deepStrictEqual(C.sizeRead('1.200 X 1.442 L1'), { l: 1.2, w: 1.442, u: 'm' });
+  assert.deepStrictEqual(C.sizeRead('ACP 4mm x 1220 x 2440mm'), { t: 4, l: 1220, w: 2440, u: 'mm' });
+  assert.deepStrictEqual(C.sizeRead('FS200 X 2700'), { m: 'm', l: 2700, u: 'mm' });
+  for (const d of ['Drawing 2 x 4 pcs', '12.7MM X 12.7MM X 1.0MM X 6.1M ANGLE', 'Panel 1200', '3x M8 bolt', '']) assert.strictEqual(C.sizeRead(d), null, d);
+});
