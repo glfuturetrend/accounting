@@ -1,5 +1,5 @@
 -- 33: OMNIME Explore — the public directory at omnime.com.my/explore.html.
--- Lists only companies that ticked "Show … on OMNIME Explore" in Company Setup, and only what that card holds:
+-- Lists only companies the OMNIME admin set to "Listed" (companies.perms.explore), and only what the Explore card holds:
 -- name, business field, city, state, short description, up to 6 service names, the booking link name
 -- (only while online booking is on), WhatsApp number and website typed in for Explore, plus a rank for ordering
 -- (higher OMNIME membership first; never the plan name) and whether the company is an OMNIME accounting-firm partner.
@@ -33,7 +33,7 @@ $$
     from recs r
     join companies k on k.name = r.co
     where r.t = 'set'
-      and r.data ->> 'ex_on' = 'true'
+      and k.perms ->> 'explore' = 'true'
   ) t
 $$;
 revoke all on function public.explore_list() from public;
