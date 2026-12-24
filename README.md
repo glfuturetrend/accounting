@@ -339,4 +339,5 @@ How the job link is stored (no database change): a DO or invoice made from a pro
 - **Petty cash** (Purchases → Petty Cash): top-ups / returns to bank, running balance, cash spent by category.
 - **Attendance & OT** (Staff → Attendance & OT): paste thumbprint lines, OT rules, OT pay estimate (×1.5 / ×2 / ×3), *Put OT pay into payroll*. FACADE only: 08:30–17:30, Sat 13:00, lunch 12–13, 30-min minimum and rounding (morning and evening separately), early arrival counts, Sunday rest day, OT month 16th–15th, its 2026 public holidays.
 - **Profit by customer** (Reports): sales, linked cost, job costs and gross profit per customer and per salesperson.
+- **Data Check** (Checks & Compliance): reads every record and lists what looks wrong or missing (no cost linked, losses, overpaid, unpaid over 180 days, duplicates, missing invoice numbers, documents, claims, staff details, open DOs). It never changes a record.
 - Extra fields: customer code / area / salesperson; supplier contact and bank; purchase account code and foreign currency; staff leave scale A / B; company expense categories (FACADE's petty-cash categories); accommodation claim limit RM 150 a night (FACADE).
