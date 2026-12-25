@@ -66,7 +66,17 @@
       gain: disp ? r2(num(x.proceeds) - (cost - accDep(x, x.dispDate, cost))) : 0, fullyDep: !disp && cost - acc - num(x.residual) < 0.005 && cost > 0 };
   }
 
+  /* One line of the depreciation schedule for the period [f, t]: cost and depreciation brought forward, movements, carried forward.
+   * The charge is the one in Profit & Loss (see effect), so the lines add up to it. */
+  function schedule(x, ctx, f, t) {
+    const cost = r2(num(ctx.costOf(x))), acq = x.src === 'open' ? x.date : ctx.acqOf(x), out = x.dispDate || '';
+    const inBooks = !!acq && acq <= t && !(out && out < f) && cost > 0;
+    if (!inBooks) return { inBooks, costBf: 0, add: 0, costOut: 0, costCf: 0, depBf: 0, dep: 0, depOut: 0, depCf: 0, nbv: 0 };
+    const sold = !!out && out <= t, before = acq < f, at = r2(accDep(x, sold ? out : t, cost)), dep = period([x], ctx, f, t).dep;
+    return { inBooks, costBf: before ? cost : 0, add: before ? 0 : cost, costOut: sold ? cost : 0, costCf: sold ? 0 : cost,
+      depBf: r2(at - dep), dep, depOut: sold ? at : 0, depCf: sold ? 0 : at, nbv: sold ? 0 : r2(cost - at) };
+  }
   const CATS = [['Land', 0], ['Buildings', 50], ['Renovation', 10], ['Plant & machinery', 10], ['Motor vehicles', 5], ['Office equipment', 5], ['Computers & software', 3], ['Furniture & fittings', 10], ['Tools', 3], ['Other', 5]];
-  const api = { accDep, effect, period, row, monthly, CATS, dayBefore, r2, num };
+  const api = { accDep, effect, period, row, schedule, monthly, CATS, dayBefore, r2, num };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FA = api;
 })(typeof self !== 'undefined' ? self : this);

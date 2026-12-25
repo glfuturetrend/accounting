@@ -50,3 +50,23 @@ test('register row', () => {
 });
 
 const r = n => Math.round(n * 100) / 100;
+
+test('depreciation schedule: every line adds across and the charges add up to profit & loss', () => {
+  const L = [
+    { src: 'open', date: '2024-01-01', cost: 24000, life: 4 },
+    { src: 'open', date: '2025-01-01', cost: 7000, life: 3, dispDate: '2026-03-10', proceeds: 100 },
+    { src: 'bank', date: '2026-02-01', cost: 6000, life: 5 },
+    { src: 'bill', bill: 'B1', date: '2026-01-15', life: 2 },            // used before the bill was entered
+    { src: 'cash', date: '2026-05-20', cost: 1000, life: 3, residual: 1 },
+    { src: 'bank', date: '2026-09-01', cost: 500, life: 5 }];            // after the period
+  const c = ctx({ B1: 2400 });
+  for (const [f, t] of [['2026-01-01', '2026-06-30'], ['2026-03-01', '2026-03-31'], ['2026-04-01', '2026-12-31'], ['2027-01-01', '2027-12-31'], ['2030-01-01', '2035-12-31']]) {
+    const S = L.map(x => FA.schedule(x, c, f, t)), sum = k => S.reduce((a, r) => a + r[k], 0);
+    for (const s of S) { assert.equal(r(s.costBf + s.add - s.costOut), s.costCf); assert.equal(r(s.depBf + s.dep - s.depOut), s.depCf); assert.equal(r(s.costCf - s.depCf), s.nbv); assert.ok(s.depBf >= 0) }
+    assert.ok(Math.abs(sum('dep') - FA.period(L, c, f, t).dep) < 0.04, f);
+  }
+  const s = FA.schedule(L[1], c, '2026-01-01', '2026-12-31');
+  assert.equal(s.dep, 388.89); assert.equal(s.nbv, 0); assert.equal(s.costOut, 7000);
+  assert.equal(FA.schedule(L[1], c, '2026-04-01', '2026-12-31').inBooks, false);
+  assert.equal(FA.schedule(L[5], c, '2026-01-01', '2026-06-30').inBooks, false);
+});
