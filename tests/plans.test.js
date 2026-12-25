@@ -11,7 +11,7 @@ const ROWS = {
   'Purchases, supplier bills and expenses': ['suppliers', 'pos', 'purchase', 'spay', 'expenses'],
   'Profit and loss, balance sheet and aging': ['pl', 'bs', 'ar', 'ap'],
   'Bank statement match': ['bank'], 'General ledger, trial balance and journals': ['gl', 'tb', 'jv'], 'Fixed assets': ['fa', 'fadep'],
-  'More than one bank account': ['banks2'], 'Audit pack': ['auditpack'], 'LHDN e-Invoice': ['einv', 'einvcons', 'einvsb'], 'SST-02': ['sst'],
+  'More than one bank account': ['banks2'], 'Branches, with profit for each': ['branches', 'brpl'], 'Audit pack': ['auditpack'], 'LHDN e-Invoice': ['einv', 'einvcons', 'einvsb'], 'SST-02': ['sst'],
   'Payroll with EPF, SOCSO, EIS and PCB files': ['payroll', 'bonus', 'statfiles'], 'Leave, claims, attendance and HR letters': ['leave', 'claims', 'attend', 'letters'],
   'Stock': ['stock', 'stockmv', 'stkval', 'stkcard', 'stklots'], 'Appointments': ['appt', 'bkdays', 'members', 'usage'], 'Projects': ['projects', 'fab'], 'Delivery portal': ['dvp'],
 };
