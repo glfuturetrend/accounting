@@ -666,7 +666,7 @@ function lockErr(old,rec){const lk=lockOf((rec||old).co);if(!lk)return '';const 
  const strip=x=>{const y=clean(x);PAYK.forEach(k=>delete y[k]);return JSON.stringify(Object.keys(y).sort().map(k=>[k,y[k]]))};if(strip(old)!==strip(rec))return msg;
  const op=old.pays||[],np=rec.pays||[];if(np.slice(op.length).some(p=>num(p.ac)))return 'This bill is in a locked month, so its cost can’t be changed. Pay it the normal way, then make a Journal Entry for the accrual.';if(np.length<op.length||op.some((p,i)=>JSON.stringify(p)!==JSON.stringify(np[i]))||np.slice(op.length).some(p=>!(String(p.d||'')>lk)))return msg+' New payments must be dated after the lock date.';
  if((old.paidDate||'')!==(rec.paidDate||'')&&(String(old.paidDate||'9')<=lk||String(rec.paidDate||'9')<=lk))return msg+' The payment date must be after the lock date.';
- if((old.paidIn||'')!==(rec.paidIn||'')&&(String(old.paidIn||'9999-99')+'-31'<=lk||String(rec.paidIn||'9999-99')+'-31'<=lk))return msg;return ''}
+ if((old.paidIn||'')!==(rec.paidIn||'')&&(GLCalc.monthLast(old.paidIn||'9999-99')<=lk||GLCalc.monthLast(rec.paidIn||'9999-99')<=lk))return msg;return ''}
 const nricDob=(n,d)=>GLCalc.nricDob?GLCalc.nricDob(n,d):'';
 // Age in whole years on a date, from the date of birth (or the NRIC when no date of birth is saved).
 const ageOf=(st,at)=>{const b=(st&&(st.dob||nricDob(st.nric,today())))||'';if(!/^\d{4}-\d\d-\d\d$/.test(b))return '';const a=at||today();let y=+a.slice(0,4)-+b.slice(0,4);if(a.slice(5)<b.slice(5))y--;return y>=0&&y<120?y:''};

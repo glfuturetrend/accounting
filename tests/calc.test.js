@@ -97,6 +97,13 @@ test('period lock', () => {
   assert.equal(C.isLocked({ t: 'sale', date: '2026-01-01' }, '2025-12-31'), false);
   assert.equal(C.isLocked({ t: 'pay', month: '2025-12' }, '2025-12-31'), true);
   assert.equal(C.isLocked({ t: 'pay', month: '2025-12' }, '2025-12-15'), false);
+  // a closed month covers its payroll whatever its length
+  for (const d of ['2026-01-31', '2026-02-28', '2028-02-29', '2026-04-30', '2026-11-30', '2026-12-31']) {
+    const m = d.slice(0, 7), day = d.slice(8);
+    assert.equal(C.monthLast(m), d); assert.equal(C.monthLast(m + '-01'), d);
+    for (const t of ['pay', 'stat']) { assert.equal(C.isLocked({ t, month: m }, d), true, t + d); assert.equal(C.isLocked({ t, month: m }, m + '-' + (day - 1)), false, t + d); }
+  }
+  assert.equal(C.monthLast('9999-99'), '9999-99-31'); assert.equal(C.recDate({ t: 'pay' }), '');
   assert.equal(C.isLocked({ t: 'cust', name: 'A' }, '2099-12-31'), false);
   assert.equal(C.isLocked({ t: 'sale', date: '2020-01-01' }, ''), false);
 });

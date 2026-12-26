@@ -255,10 +255,15 @@
   }
 
   /* ---------- period lock ----------
-   * The date a record belongs to: date, payroll month (its last day), or leave start. */
+   * The date a record belongs to: date, payroll month (its real last day, e.g. 30 November), or leave start.
+   * The database has the same rule (gl_month_end, gl_rec_date in sql/35-month-lock.sql). */
+  function monthLast(m) {
+    const x = /^(\d{4})-(0[1-9]|1[0-2])/.exec(String(m || ''));
+    return x ? x[0] + '-' + String(new Date(Date.UTC(+x[1], +x[2], 0)).getUTCDate()).padStart(2, '0') : String(m || '').slice(0, 7) + '-31';
+  }
   function recDate(r) {
     if (!r) return '';
-    if (r.t === 'pay' || r.t === 'stat') return r.month ? String(r.month).slice(0, 7) + '-31' : '';
+    if (r.t === 'pay' || r.t === 'stat') return r.month ? monthLast(r.month) : '';
     if (r.t === 'leave') return String(r.from || '');
     if (r.t === 'claim') return String(r.date || r.from || '');
     if (['cust', 'sup', 'staff', 'set', 'cp204', 'idate', 'mem'].includes(r.t)) return '';
@@ -371,7 +376,7 @@
   }
 
   const api = { loanIns, loanPlan, num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
-    PCB_CATS, pcb, nextDocNo, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf,
+    PCB_CATS, pcb, nextDocNo, monthLast, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf,
     SZ_MAT, sizeOne, sizePrice, sizeRate, szRate, sizeText, sizeDesc, sizeBase, sizeNote, sizeRead };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;
 })(typeof self !== 'undefined' ? self : this);
