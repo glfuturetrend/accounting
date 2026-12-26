@@ -97,6 +97,13 @@ test('period lock', () => {
   assert.equal(C.isLocked({ t: 'sale', date: '2026-01-01' }, '2025-12-31'), false);
   assert.equal(C.isLocked({ t: 'pay', month: '2025-12' }, '2025-12-31'), true);
   assert.equal(C.isLocked({ t: 'pay', month: '2025-12' }, '2025-12-15'), false);
+  // a closed month covers its payroll whatever its length
+  for (const d of ['2026-01-31', '2026-02-28', '2028-02-29', '2026-04-30', '2026-11-30', '2026-12-31']) {
+    const m = d.slice(0, 7), day = d.slice(8);
+    assert.equal(C.monthLast(m), d); assert.equal(C.monthLast(m + '-01'), d);
+    for (const t of ['pay', 'stat']) { assert.equal(C.isLocked({ t, month: m }, d), true, t + d); assert.equal(C.isLocked({ t, month: m }, m + '-' + (day - 1)), false, t + d); }
+  }
+  assert.equal(C.monthLast('9999-99'), '9999-99-31'); assert.equal(C.recDate({ t: 'pay' }), '');
   assert.equal(C.isLocked({ t: 'cust', name: 'A' }, '2099-12-31'), false);
   assert.equal(C.isLocked({ t: 'sale', date: '2020-01-01' }, ''), false);
 });
@@ -367,4 +374,11 @@ test('employer EPF rate chosen by the company: used only when higher than the la
   assert.equal(C.statutory(8000, 'Local', '2026-02', null, { erR: 5 }).epfR, 960);
   assert.equal(C.statutory(8000, 'Local', '2026-02', null, { erR: 13 }).epfE, 880);
   assert.equal(C.statutory(8000, 'Local', '2026-01', null, { erR: 13, bonus: 12450 }).epfR, 2659);
+});
+
+test('month lock: an EPF or SOCSO payment goes by the day it is paid, not the payroll month', () => {
+  assert.equal(C.isLocked({ t: 'stat', month: '2026-11', date: '2026-12-10' }, '2026-11-30'), false);
+  assert.equal(C.isLocked({ t: 'stat', month: '2026-11', date: '2026-11-30' }, '2026-11-30'), true);
+  assert.equal(C.isLocked({ t: 'stat', month: '2026-12', date: '2026-11-28' }, '2026-11-30'), false); // paid early: counted from the payroll month, as in the books
+  assert.equal(C.isLocked({ t: 'pay', month: '2026-11', date: '2026-12-10' }, '2026-11-30'), true);
 });

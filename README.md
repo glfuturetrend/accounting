@@ -75,7 +75,7 @@ The sales list has an **e-Invoice** column (Not sent / Submitted / Valid / Rejec
 2. **Each client company** adds GL Future Trend as its **intermediary** in its own MyInvois portal (by GL Future Trend's TIN), allowing it to submit, view and cancel documents. The function then submits *on behalf of* each company's TIN (from Company Setup).
 3. **Deploy the function.** Supabase → Edge Functions → *Deploy a new function* → *Via editor*. Name it `myinvois`, paste the whole of `supabase/functions/myinvois/index.ts`, and deploy.
 4. **Add the secrets.** Supabase → Edge Functions → *Secrets*:
-   - `MYINVOIS_ENV` = `production` for LHDN's real site, with keys from the real site. `sandbox`, any other word or nothing at all = LHDN's test site, with keys from the test site.
+   - No setting is needed for the site: LHDN gives separate keys for its real site and its test site, so the function tries the real site first, then the test site, and uses the one that accepts the keys. Optional: `MYINVOIS_ENV` = `production` means only ever the real site.
    - `MYINVOIS_CLIENT_ID` and `MYINVOIS_CLIENT_SECRET`
    - Optional: a company with its own ERP keys instead of using the intermediary: `MYINVOIS_ID_<TIN>` and `MYINVOIS_SECRET_<TIN>` (TIN in capitals, letters and digits only).
    - Spaces or line breaks pasted together with a value are ignored.

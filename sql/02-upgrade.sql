@@ -30,10 +30,18 @@ create unique index if not exists recs_unique_no on public.recs (co, t, (data->>
 -- ---------- 3. period lock ----------
 -- Records dated on or before the company's lock date (Staff & Setup) cannot be added, changed or deleted.
 -- Payments added later to a locked invoice or payroll are allowed if dated after the lock date.
+-- The last day of a payroll month, e.g. 2026-11 -> 2026-11-30 (see sql/35-month-lock.sql).
+create or replace function public.gl_month_end(m text) returns text
+  language sql immutable set search_path = public as $$
+  select case when m ~ '^\d{4}-(0[1-9]|1[0-2])' and left(m, 4) <> '0000'
+    then to_char(make_date(left(m, 4)::int, substr(m, 6, 2)::int, 1) + interval '1 month' - interval '1 day', 'YYYY-MM-DD')
+    else left(m, 7) || '-31' end $$;
+
 create or replace function public.gl_rec_date(t text, d jsonb) returns text
-  language sql immutable as $$
+  language sql immutable set search_path = public as $$
   select case
-    when t in ('pay','stat') then case when coalesce(d->>'month','') <> '' then left(d->>'month', 7) || '-31' end
+    when t = 'stat' and coalesce(d->>'date','') <> '' then greatest(d->>'date', left(d->>'month', 7) || '-01')  -- EPF, SOCSO and tax payments: the day paid
+    when t in ('pay','stat') then case when coalesce(d->>'month','') <> '' then gl_month_end(d->>'month') end
     when t = 'leave' then nullif(d->>'from', '')
     when t = 'claim' then coalesce(nullif(d->>'date', ''), nullif(d->>'from', ''))
     when t in ('cust','sup','staff','set','cp204','idate','mem') then null
@@ -90,18 +98,42 @@ begin
     raise exception '% — the payment date must be after the lock date', msg;
   end if;
   if coalesce(old.data->>'paidIn', '') is distinct from coalesce(new.data->>'paidIn', '')
-     and (coalesce(nullif(old.data->>'paidIn', ''), '9999-99') || '-31' <= lk or coalesce(nullif(new.data->>'paidIn', ''), '9999-99') || '-31' <= lk) then
+     and (gl_month_end(coalesce(nullif(old.data->>'paidIn', ''), '9999-99')) <= lk or gl_month_end(coalesce(nullif(new.data->>'paidIn', ''), '9999-99')) <= lk) then
     raise exception '%', msg;
   end if;
   return new;
 end $$;
 
 -- Internal helpers: only the trigger uses them (it runs as the owner), so nobody may call them directly.
-revoke execute on function public.gl_rec_date(text, jsonb), public.gl_lock_of(text) from public, anon, authenticated;
+revoke execute on function public.gl_month_end(text), public.gl_rec_date(text, jsonb), public.gl_lock_of(text) from public, anon, authenticated;
 
 drop trigger if exists gl_recs_guard on public.recs;
 create trigger gl_recs_guard before insert or update or delete on public.recs
   for each row execute function public.gl_recs_guard();
+
+-- A real LHDN number is never lost to an older copy of the record (see sql/36-einvoice-keep.sql).
+create or replace function public.gl_recs_einv_keep() returns trigger
+  language plpgsql set search_path = public as $$
+declare k text;
+begin
+  if old.t in ('sale','pur','exp','ceinv') and coalesce(old.data->>'einvUuid', '') <> ''
+     and coalesce(old.data->>'einvStatus', '') in ('Submitted','Valid','Cancelled')
+     and ((coalesce(new.data->>'einvUuid', '') = '' and old.data->>'einvStatus' <> 'Cancelled')
+       or (new.data->>'einvUuid' = old.data->>'einvUuid'
+           and (coalesce(new.data->>'einvStatus', '') in ('', 'Sending')
+             or (old.data->>'einvStatus' in ('Valid','Cancelled') and new.data->>'einvStatus' = 'Submitted')
+             or (old.data->>'einvStatus' = 'Cancelled' and new.data->>'einvStatus' = 'Valid')))) then
+    foreach k in array array['einvUuid','einvLong','einvStatus','einvErr','einvSubUid','einvAt'] loop
+      if old.data ? k then new.data := new.data || jsonb_build_object(k, old.data->k); else new.data := new.data - k; end if;
+    end loop;
+  end if;
+  return new;
+end $$;
+revoke execute on function public.gl_recs_einv_keep() from public, anon, authenticated;
+
+drop trigger if exists gl_recs_einv_keep on public.recs;
+create trigger gl_recs_einv_keep before update on public.recs
+  for each row execute function public.gl_recs_einv_keep();
 
 -- ---------- 4. change history ----------
 create table if not exists public.recs_audit (
