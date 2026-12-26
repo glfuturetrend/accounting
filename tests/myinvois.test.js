@@ -27,7 +27,11 @@ function world(opts = {}) {
       }
       if (u.pathname === '/rest/v1/recs' && m === 'PATCH') { db[u.searchParams.get('id').slice(3)].data = JSON.parse(init.body).data; return new Response(null, { status: 204 }); }
     }
-    if (u.host === (opts.test ? 'preprod-api.myinvois.hasil.gov.my' : 'api.myinvois.hasil.gov.my')) {
+    // LHDN's two sites: the keys work on one of them only (opts.test = the test site); the other one refuses the login.
+    const here = opts.test ? 'preprod-api.myinvois.hasil.gov.my' : 'api.myinvois.hasil.gov.my';
+    if (u.host.endsWith('api.myinvois.hasil.gov.my') && u.host !== here && u.pathname === '/connect/token') return json({ error: 'invalid_client' }, 400);
+    if (u.host === here) {
+      if (u.pathname === '/connect/token' && opts.down) return json({}, opts.down);
       if (opts.miss && u.pathname.endsWith('/details')) return json({}, opts.miss);
       if (u.pathname === '/connect/token' && opts.badKeys) return json({ error: 'invalid_client' }, 400);
       if (u.pathname === '/connect/token') return json({ access_token: 'tok', expires_in: 3600 });
@@ -131,12 +135,48 @@ test('consolidated e-Invoice (ceinv) and self-billed e-Invoice (pur) can be subm
 
 /* ---------- test site or real site ---------- */
 const T_ENV = { ...ENV, MYINVOIS_ENV: undefined };
-const call = async (env, w, body) => { const { makeHandler } = await load(); return (await makeHandler(env, w.fetchFn, async () => {})(req(body))).json(); };
+const call = async (env, w, body, log) => { const { makeHandler } = await load(); return (await makeHandler(env, w.fetchFn, async () => {}, log)(req(body))).json(); };
 const OWN = { MYINVOIS_ID_C1234567890: 'own-id', MYINVOIS_SECRET_C1234567890: 'own-secret' };
+const logins = w => w.calls.filter(c => c.url.endsWith('/connect/token')).map(c => new URL(c.url).host.startsWith('preprod') ? 'test' : 'real');
+let nk = 0; const fresh = () => ({ MYINVOIS_ID_C1234567890: 'id' + ++nk, MYINVOIS_SECRET_C1234567890: 'sec' + nk }); // keys not logged in before
 
-test('only "production" uses the real site; spaces, line breaks and capitals do not matter', async () => {
-  for (const [v, site] of [['production', 'real'], [' Production \n', 'real'], ['PRODUCTION\u200B', 'real'], ['sandbox', 'test'], ['prod', 'test'], ['', 'test'], [undefined, 'test']])
-    assert.strictEqual((await call({ ...ENV, MYINVOIS_ENV: v }, world(), { action: 'site', id: 's1' })).site, site, JSON.stringify(v));
+test('the keys decide the site: real keys use the real site, whatever MYINVOIS_ENV says', async () => {
+  for (const v of ['production', ' Production \n', 'sandbox', 'prod', '', undefined]) {
+    const w = world(), r = await call({ ...ENV, ...fresh(), MYINVOIS_ENV: v }, w, { action: 'site', id: 's1' });
+    assert.deepStrictEqual(r, { ok: true, site: 'real', keys: 'own' }, JSON.stringify(v)); assert.deepStrictEqual(logins(w), ['real']);
+  }
+});
+
+test('test-site keys use the test site, but never when MYINVOIS_ENV is production', async () => {
+  for (const v of ['sandbox', '', undefined]) {
+    const w = world({ test: true }), r = await call({ ...ENV, ...fresh(), MYINVOIS_ENV: v }, w, { action: 'site', id: 's1' });
+    assert.deepStrictEqual(r, { ok: true, site: 'test', keys: 'own' }, JSON.stringify(v)); assert.deepStrictEqual(logins(w), ['real', 'test']);
+  }
+  const w = world({ test: true }), r = await call({ ...ENV, ...fresh(), MYINVOIS_ENV: 'PRODUCTION\u200B' }, w, { action: 'site', id: 's1' });
+  assert.strictEqual(r.ok, false); assert.match(r.refused, /real site: invalid_client/); assert.deepStrictEqual(logins(w), ['real']);
+});
+
+test('one login is kept: the next request does not log in again', async () => {
+  const env = { ...T_ENV, ...fresh() }, w = world({ test: true });
+  await call(env, w, { action: 'site', id: 's1' }); const n = logins(w).length;
+  await call(env, w, { action: 'submit', id: 's1', doc: doc() });
+  assert.strictEqual(logins(w).length, n);
+});
+
+test('LHDN busy or down is not blamed on the keys, and never falls back to the test site', async () => {
+  const w = world({ down: 503 }), r = await call({ ...T_ENV, ...fresh() }, w, { action: 'submit', id: 's1', doc: doc() });
+  assert.match(r.error, /real site is busy or can’t be reached \(503\)/); assert.deepStrictEqual(logins(w), ['real']); assert.strictEqual(w.db.s1.data.einvStatus, undefined);
+});
+
+test('no connection to LHDN gives a clear message', async () => {
+  const w = world(), f = w.fetchFn; w.fetchFn = async (u, i) => { if (String(u).includes('hasil.gov.my')) throw new TypeError('error sending request'); return f(u, i); };
+  assert.match((await call({ ...T_ENV, ...fresh() }, w, { action: 'site', id: 's1' })).refused, /real site is busy or can’t be reached \(no connection\)/);
+});
+
+test('the log says which site accepted the login, never the keys', async () => {
+  const lines = [], env = { ...T_ENV, ...fresh() };
+  await call(env, world({ test: true }), { action: 'site', id: 's1' }, m => lines.push(m));
+  assert.deepStrictEqual(lines, ['own keys, real site: invalid_client', 'own keys, test site: accepted']);
 });
 
 test('spaces and line breaks around the keys are ignored', async () => {
@@ -151,14 +191,14 @@ test('spaces and line breaks around the keys are ignored', async () => {
 test('site: tells which site and whose keys, never the keys, and only to people who can edit the company', async () => {
   const w = world(), r = await call({ ...ENV, ...OWN }, w, { action: 'site', id: 's1' });
   assert.deepStrictEqual(r, { ok: true, site: 'real', keys: 'own' });
-  assert.ok(!w.calls.some(c => c.url.includes('hasil.gov.my') || c.m === 'PATCH')); // asks nobody, saves nothing
+  assert.ok(!w.calls.some(c => c.m === 'PATCH' || (c.url.includes('hasil.gov.my') && !c.url.endsWith('/connect/token')))); // only logs in; sends and saves nothing
   assert.strictEqual((await call(ENV, world(), { action: 'site', id: 's1' })).keys, 'firm');
   assert.match((await call(ENV, world({ canEdit: false }), { action: 'site', id: 's1' })).error, /can edit/);
   assert.match((await call(ENV, world({ visible: false }), { action: 'site', id: 's1' })).error, /no access/);
 });
 
 test('test site: the result is marked as a test and does not stop the real e-Invoice', async () => {
-  const w = world({ test: true });
+  const w = world({ test: true }), T_ENV = { ...ENV, ...fresh(), MYINVOIS_ENV: '' };
   const r = await call(T_ENV, w, { action: 'submit', id: 's1', doc: doc() });
   assert.strictEqual(r.ok, true); assert.strictEqual(r.site, 'test'); assert.strictEqual(r.status, 'Test: Valid');
   assert.strictEqual(w.db.s1.data.einvStatus, 'Test: Valid');
@@ -168,7 +208,7 @@ test('test site: the result is marked as a test and does not stop the real e-Inv
   const live = world({ sale: { einvUuid: 'TESTUUID', einvLong: 'TL', einvStatus: 'Test: Valid' } });
   assert.match((await call(ENV, live, { action: 'status', id: 's1' })).error, /only a test/);
   assert.match((await call(ENV, live, { action: 'cancel', id: 's1', reason: 'x' })).error, /only a test/);
-  assert.ok(!live.calls.some(c => c.url.includes('hasil.gov.my')));
+  assert.ok(!live.calls.some(c => c.url.includes('hasil.gov.my') && !c.url.endsWith('/connect/token')));
   assert.strictEqual((await call(ENV, live, { action: 'submit', id: 's1', doc: doc() })).status, 'Valid');
   assert.strictEqual(live.db.s1.data.einvUuid, 'UUID123');
 });
@@ -181,9 +221,10 @@ test('a real rejection after a test does not keep the test number', async () => 
 });
 
 test('a real e-Invoice is never changed or sent again from the test site', async () => {
+  const T_ENV = { ...ENV, ...fresh(), MYINVOIS_ENV: '' };
   const sale = { einvUuid: 'REAL1', einvLong: 'L1', einvStatus: 'Valid' }, w = world({ test: true, miss: 404, sale }), before = JSON.stringify(w.db.s1.data);
   const r = await call(T_ENV, w, { action: 'status', id: 's1' });
-  assert.strictEqual(r.ok, false); assert.match(r.error, /Login to LHDN’s TEST site works/); assert.match(r.error, /MYINVOIS_ENV to production/);
+  assert.strictEqual(r.ok, false); assert.match(r.error, /Login to LHDN’s TEST site works/); assert.match(r.error, /from the real MyInvois site/);
   assert.match((await call(T_ENV, w, { action: 'submit', id: 's1', doc: doc() })).error, /Already sent/);
   assert.strictEqual(JSON.stringify(w.db.s1.data), before);
   const c = world({ test: true, sale: { ...sale, einvStatus: 'Cancelled' } });
@@ -191,11 +232,15 @@ test('a real e-Invoice is never changed or sent again from the test site', async
   assert.strictEqual(c.db.s1.data.einvUuid, 'REAL1');
 });
 
-test('a refused login says which site, and never shows the keys', async () => {
+test('a refused login says what LHDN answered and what to do, and never shows the keys', async () => {
   const sale = { einvUuid: 'REAL1', einvStatus: 'Valid' }, bad = { MYINVOIS_ID_C1234567890: 'bad-id', MYINVOIS_SECRET_C1234567890: 'bad-secret' };
-  const t = (await call({ ...T_ENV, ...bad }, world({ test: true, badKeys: true, sale }), { action: 'status', id: 's1' })).error;
-  assert.match(t, /TEST site: invalid_client/); assert.match(t, /MYINVOIS_ENV to production/); assert.match(t, /own Client ID/);
+  const w = world({ badKeys: true, sale }), t = (await call({ ...T_ENV, ...bad }, w, { action: 'status', id: 's1' })).error;
+  assert.match(t, /real site: invalid_client; LHDN’s TEST site: invalid_client/); assert.match(t, /own Client ID/); assert.match(t, /MYINVOIS_SECRET_C1234567890/);
   const r = (await call({ ...ENV, ...bad }, world({ badKeys: true, sale }), { action: 'status', id: 's1' })).error;
-  assert.match(r, /real site: invalid_client/); assert.doesNotMatch(r, /TEST|MYINVOIS_ENV/);
-  for (const e of [t, r]) assert.doesNotMatch(e, /bad-id|bad-secret/);
+  assert.match(r, /real site: invalid_client/); assert.doesNotMatch(r, /TEST/);
+  const f = (await call(T_ENV, world({ badKeys: true, sale }), { action: 'site', id: 's1' })).refused || ''; // the firm's keys may still be logged in from another test
+  for (const e of [t, r, f]) assert.doesNotMatch(e, /bad-id|bad-secret|gl-id|gl-secret/);
+  assert.strictEqual(w.db.s1.data.einvUuid, 'REAL1');
+  const same = (await call({ ...T_ENV, MYINVOIS_ID_C1234567890: 'x1', MYINVOIS_SECRET_C1234567890: 'x1' }, world({ badKeys: true }), { action: 'site', id: 's1' })).refused;
+  assert.match(same, /are the same/);
 });
