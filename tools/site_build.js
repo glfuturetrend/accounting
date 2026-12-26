@@ -55,7 +55,7 @@ const PLANS = [
   { id: 'diamond', n: 'Diamond', m: 'RM 777', y: 'RM 777', from: 1, bm: 'Fee by transactions a month', by: '20% off the software part. Ask us for the figure', f: 'We do the bookkeeping for you.', l: ['Gold software', 'Full bookkeeping by our team', 'Fee by transactions a month', '8 users: 3 accountants, 5 clerks'] },
 ];
 const CMP = [
-  ['Accounting'], ['Quotations, invoices and customer payments', 1, 1, 1, 1, 1], ['Purchases, supplier bills and expenses', 1, 1, 1, 1, 1], ['Profit and loss, balance sheet and aging', 1, 1, 1, 1, 1], ['Bank statement match', 0, 1, 1, 1, 1], ['General ledger, trial balance and journals', 0, 0, 1, 1, 1], ['Fixed assets', 0, 0, 1, 1, 1], ['More than one bank account', 0, 0, 1, 1, 1], ['Branches, with profit for each', 0, 0, 1, 1, 1], ['Audit pack', 0, 0, 1, 1, 1],
+  ['Accounting'], ['Quotations, invoices and customer payments', 1, 1, 1, 1, 1], ['Purchases, supplier bills and expenses', 1, 1, 1, 1, 1], ['Profit and loss, balance sheet and aging', 1, 1, 1, 1, 1], ['Bank statement match and reconciliation', 0, 1, 1, 1, 1], ['General ledger, trial balance and journals', 0, 0, 1, 1, 1], ['Fixed assets', 0, 0, 1, 1, 1], ['More than one bank account', 0, 0, 1, 1, 1], ['Branches, with profit for each', 0, 0, 1, 1, 1], ['Audit pack', 0, 0, 1, 1, 1],
   ['Tax and e-Invoice'], ['LHDN e-Invoice', 0, 1, 1, 1, 1], ['SST-02', 0, 1, 1, 1, 1],
   ['Staff'], ['Payroll with EPF, SOCSO, EIS and PCB files', 0, 1, 1, 1, 1], ['Leave, claims, attendance and HR letters', 0, 1, 1, 1, 1],
   ['Operations'], ['Stock', 1, 1, 1, 1, 1], ['Appointments', 1, 1, 1, 1, 1], ['Projects', 0, 0, 1, 1, 1], ['Delivery portal', 0, 0, 1, 1, 1],
