@@ -109,3 +109,29 @@ test('BRN: only the new 12-digit SSM number is sent, for the company and the cus
   const p = E.build(r, st, { ...cu, idtype: 'PASSPORT', idno: 'A20200101234599' }, 'ME SDN BHD').doc.Invoice[0].AccountingCustomerParty[0].Party[0].PartyIdentification[1].ID[0];
   assert.equal(p._, 'A20200101234599');
 });
+
+const buyerOf = (cu, o) => { const x = E.build(Object.assign({}, sale, { tax: 0 }), st, Object.assign({ name: 'X', addr: '1 Jalan', city: 'Ipoh', state: 'Perak' }, cu), 'SELLER', null, o); const p = x.doc && x.doc.Invoice[0].AccountingCustomerParty[0].Party[0]; return { x, p, ids: p && p.PartyIdentification.slice(0, 2).map(i => [i.ID[0].schemeID, i.ID[0]._]) }; };
+
+test('no TIN: a foreign buyer goes under the foreign buyers TIN with the passport number, never as an NRIC', () => {
+  assert.deepEqual(buyerOf({ country: 'Singapore', idtype: 'PASSPORT', idno: 'E1234567' }).ids, [['TIN', 'EI00000000020'], ['PASSPORT', 'E1234567']]);
+  assert.deepEqual(buyerOf({ country: 'Singapore' }).ids, [['TIN', 'EI00000000020'], ['BRN', 'NA']]);
+  assert.deepEqual(buyerOf({ idtype: 'PASSPORT', idno: 'E1234567' }).ids, [['TIN', 'EI00000000020'], ['PASSPORT', 'E1234567']]);
+});
+
+test('no TIN: a Malaysian buyer keeps a full NRIC; a BRN is never sent as an NRIC', () => {
+  assert.deepEqual(buyerOf({ idtype: 'NRIC', idno: '900101-01-1234' }).ids, [['TIN', E.GENERAL_TIN], ['NRIC', '900101011234']]);
+  assert.deepEqual(buyerOf({ idtype: 'BRN', idno: '202001012345' }).ids, [['TIN', E.GENERAL_TIN], ['NRIC', '000000000000']]);
+  assert.deepEqual(buyerOf({ idtype: 'ARMY', idno: '551587706543' }).ids, [['TIN', E.GENERAL_TIN], ['ARMY', '551587706543']]);
+});
+
+test('N/A or a dash in the TIN or ID box counts as empty', () => {
+  assert.deepEqual(buyerOf({ tin: 'N/A', idno: '-' }).ids, [['TIN', E.GENERAL_TIN], ['NRIC', '000000000000']]);
+  assert.ok(buyerOf({ tin: 'C123', idno: 'NA' }).x.errors.some(e => /BRN/.test(e)));
+  assert.deepEqual(buyerOf({ tin: 'EI00000000010', idno: 'NA' }).ids, [['TIN', 'EI00000000010'], ['BRN', 'NA']]);
+});
+
+test('a long address keeps every part, in three lines', () => {
+  const lines = buyerOf({ tin: 'C1', idno: '202001012345', addr: 'Lot 5, Level 3, Block B, Menara Contoh, Jalan Sultan' }).p.PostalAddress[0].AddressLine.map(l => l.Line[0]._);
+  assert.deepEqual(lines, ['Lot 5', 'Level 3', 'Block B, Menara Contoh, Jalan Sultan']);
+  assert.deepEqual(buyerOf({ tin: 'C1', idno: '202001012345', addr: 'A, B, C' }).p.PostalAddress[0].AddressLine.length, 3);
+});

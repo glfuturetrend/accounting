@@ -26,6 +26,10 @@
   const GENERAL_TIN = 'EI00000000010';
   // Foreign supplier with no Malaysian TIN, on a self-billed e-Invoice.
   const FOREIGN_SUPPLIER_TIN = 'EI00000000030';
+  // Foreign customer with no Malaysian TIN.
+  const FOREIGN_BUYER_TIN = 'EI00000000020';
+  // "N/A", "-" and the like typed into a number box mean there is no number.
+  const given = v => { const s = String(v || '').trim(); return /^(n\.?\/?a\.?|nil|none|-+)$/i.test(s) ? '' : s; };
   // Document number of the self-billed e-Invoice made from a bill or expense.
   const selfNo = (r, id) => (r && String(r.sbNo || '').trim()) || 'SB-' + (String((r && r.no) || '').trim() || String(id || (r && r.id) || '').slice(-8));
 
@@ -45,7 +49,8 @@
   const A = (v, cur) => [{ _: r2(v), currencyID: cur || CUR }];
 
   function address(x) {
-    const lines = String(x.addr || '').split(/\n|,(?=\s)/).map(s => s.trim()).filter(Boolean).slice(0, 3);
+    const lines = String(x.addr || '').split(/\n|,(?=\s)/).map(s => s.trim()).filter(Boolean);
+    if (lines.length > 3) lines.splice(2, lines.length, lines.slice(2).join(', ')); // LHDN takes three lines: nothing is dropped
     return [{
       CityName: T(x.city || ''), PostalZone: T(x.postcode || ''), CountrySubentityCode: T(stateCode(x.state) || '17'),
       AddressLine: (lines.length ? lines : ['NA']).map(l => ({ Line: T(l) })),
@@ -76,7 +81,8 @@
     if (!st.phone) errors.push('Company phone — Staff & Setup.');
     const lineOf = i => { if (!S) return { rate, type: tt, kind: rate > 0 ? 'other' : 'none' }; const x = S.info(S.lineCode(i, r), r); return { rate: x.rate, type: x.type, kind: x.kind, label: x.label, exRate: x.exRate }; };
     if (kind !== 'self' && items.some(i => lineOf(i).rate > 0 || lineOf(i).kind === 'exempt') && !st.sstno) errors.push('This invoice charges SST, so the company SST no. is needed — Staff & Setup.');
-    let buyerTin = String(cu.tin || '').trim(), idType = cu.idtype || 'BRN', idNo = String(cu.idno || '').trim();
+    let buyerTin = given(cu.tin), idType = cu.idtype || 'BRN', idNo = given(cu.idno);
+    if (/^EI0{9}\d0$/i.test(buyerTin) && !idNo) idNo = 'NA'; // one of LHDN's general TINs
     const foreign = countryCode(cu.country) !== 'MYS';
     if (kind === 'cons') { buyerTin = GENERAL_TIN; idType = 'BRN'; idNo = 'NA'; }
     else if (kind === 'self') {
@@ -85,7 +91,12 @@
       else if (!idNo) errors.push(`Supplier “${cu.name || ''}” BRN / NRIC / passport no. — edit the supplier.`);
       if (!cu.addr || !cu.city || (!foreign && !stateCode(cu.state))) errors.push(`Supplier “${cu.name || ''}” address and city${foreign ? '' : ' and state'} — edit the supplier.`);
     }
-    else if (!buyerTin) { buyerTin = GENERAL_TIN; idType = 'NRIC'; idNo = idNo || '000000000000'; warnings.push(`Customer “${r.cust || ''}” has no TIN, so LHDN’s general public TIN (${GENERAL_TIN}) is used. For a business customer, add their TIN and BRN.`); }
+    else if (!buyerTin) {
+      const nric = idNo.replace(/\D/g, '');
+      if (foreign || (idType === 'PASSPORT' && idNo)) { buyerTin = FOREIGN_BUYER_TIN; idNo = idNo || 'NA'; }
+      else { buyerTin = GENERAL_TIN; if (idType === 'ARMY' && idNo) { /* kept */ } else { idNo = idType === 'NRIC' && nric.length === 12 ? nric : '000000000000'; idType = 'NRIC'; } }
+      warnings.push(`Customer “${r.cust || ''}” has no TIN, so LHDN’s general ${buyerTin === FOREIGN_BUYER_TIN ? 'TIN for foreign buyers' : 'public TIN'} (${buyerTin}) is used. For a business customer, add their TIN and BRN.`);
+    }
     else if (!idNo) errors.push(`Customer “${r.cust || ''}” BRN / NRIC / passport no. — edit the customer.`);
     if (kind === 'sale' && (!cu.addr || !cu.city || !stateCode(cu.state))) warnings.push(`Customer “${r.cust || ''}” address, city or state is missing — LHDN needs them for a business customer.`);
 
@@ -141,6 +152,6 @@
 
   const qrUrl = (uuid, longId) => 'https://myinvois.hasil.gov.my/' + encodeURIComponent(uuid) + '/share/' + encodeURIComponent(longId);
 
-  const api = { STATES, COUNTRIES, countryCode, CLASSES, SELF_CLASSES, GENERAL_TIN, FOREIGN_SUPPLIER_TIN, selfNo, stateCode, taxType, phone, brn, build, qrUrl };
+  const api = { STATES, COUNTRIES, countryCode, CLASSES, SELF_CLASSES, GENERAL_TIN, FOREIGN_SUPPLIER_TIN, FOREIGN_BUYER_TIN, selfNo, stateCode, taxType, phone, brn, build, qrUrl };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EINV = api;
 })(typeof self !== 'undefined' ? self : this);
