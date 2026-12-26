@@ -354,3 +354,17 @@ test('instalments without interest, and wrong input', () => {
   assert.equal(C.loanIns(1000, 0, 5, true), 0);
   assert.equal(C.loanIns(1200, 12, 0, false), 100);
 });
+
+test('EPF above RM20,000: exact percentage, rounded up to the next ringgit', () => {
+  assert.equal(C.statutory(8000, 'Local', '2026-01', null, { bonus: 12450 }).epfE, 2250); // 11% of 20,450 = 2,249.50
+  assert.equal(C.statutory(8000, 'Local', '2026-01', null, { bonus: 12450 }).epfR, 2454); // 12%
+  assert.equal(C.statutory(20000, 'Local', '2026-01').epfE, 2200);
+  assert.equal(C.statutory(19950, 'Local', '2026-01').epfE, 2200); // still in RM100 steps
+});
+
+test('employer EPF rate chosen by the company: used only when higher than the law', () => {
+  assert.equal(C.statutory(8000, 'Local', '2026-02', null, { erR: 13 }).epfR, 1040);
+  assert.equal(C.statutory(8000, 'Local', '2026-02', null, { erR: 5 }).epfR, 960);
+  assert.equal(C.statutory(8000, 'Local', '2026-02', null, { erR: 13 }).epfE, 880);
+  assert.equal(C.statutory(8000, 'Local', '2026-01', null, { erR: 13, bonus: 12450 }).epfR, 2659);
+});

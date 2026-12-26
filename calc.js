@@ -51,7 +51,8 @@
     for (const [h, v] of sm) if (w <= h) return v;
     const lo = Math.min(Math.ceil(w / 100) * 100, 6000) - 100; return r2((lo + 50) * 0.002);
   };
-  const epfBand = w => w <= 0 ? 0 : w <= 5000 ? Math.ceil(w / 20) * 20 : Math.ceil(w / 100) * 100;
+  // Wage steps of the EPF Third Schedule; above RM20,000 a month the exact wage is used (then rounded up to the next ringgit).
+  const epfBand = w => w <= 0 ? 0 : w <= 5000 ? Math.ceil(w / 20) * 20 : w <= 20000 ? Math.ceil(w / 100) * 100 : w;
   const skRate = m => m >= '2031-06' ? 0.0125 : m >= '2028-06' ? 0.01 : m >= '2026-06' ? 0.0075 : 0;
 
   /* Payroll rules below apply from this payroll month. Earlier months keep the old
@@ -79,6 +80,7 @@
    * o.ot: overtime pay. Overtime counts as wages for SOCSO and EIS, but not for EPF.
    * o.senior: aged 60+ (citizen / PR): EPF employee nil, employer 4%; SOCSO employment
    *   injury only (employer); no EIS and no SKBBK.
+   * o.erR: employer EPF % the company pays by choice; used only when higher than the 12% / 13% by law.
    * o.bonus: bonus paid this month. EPF is charged on salary + bonus (the employer's 13% / 12%
    *   rate is decided by the salary without the bonus); SOCSO and EIS are not charged on a bonus. */
   function statutory(gross, cat, month, skOpt, o) {
@@ -90,7 +92,7 @@
       epfR = Math.ceil(r2(eb * 0.04));
       if (b >= 0) socR = r2(SOC_ER[b] - SOC_EE[b]);
     } else if (cat === 'Local') {
-      epfE = Math.ceil(r2(eb * 0.11)); epfR = Math.ceil(r2(eb * (gross <= 5000 ? 0.13 : 0.12)));
+      epfE = Math.ceil(r2(eb * 0.11)); epfR = Math.ceil(r2(eb * Math.max(gross <= 5000 ? 0.13 : 0.12, num(o.erR) / 100)));
       if (b >= 0) {
         socR = SOC_ER[b]; socE = SOC_EE[b];
         const rt = skRate(String(month || ''));
