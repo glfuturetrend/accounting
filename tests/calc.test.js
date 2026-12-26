@@ -157,6 +157,24 @@ test('leave balance: earned monthly from confirmation, legal minimum, approved l
   assert.strictEqual(b.mlE, 14); assert.strictEqual(b.mBal, 13);
 });
 
+test('leave scale: a blank or 0 own number follows the scale, a typed number wins', () => {
+  const st = { name: 'W', join: '2025-02-01', confirm: '2025-02-01', tier: 'B' };
+  for (const o of [{}, { al: '', ml: '' }, { al: 0, ml: 0 }, { al: null }]) {
+    const b = C.leaveBal({ ...st, ...o }, [], 2026, '2026-12-26');
+    assert.strictEqual(b.al, 14); assert.strictEqual(b.ml, 14); assert.ok(!b.raised); assert.strictEqual(b.earned, 12.5); // 14 × 11/12
+  }
+  assert.strictEqual(C.leaveBal({ ...st, tier: 'A', al: 0 }, [], 2026, '2026-12-26').al, 12);
+  assert.strictEqual(C.leaveBal({ ...st, al: 10 }, [], 2026, '2026-12-26').al, 10);
+  assert.strictEqual(C.leaveBal({ ...st, al: 6 }, [], 2026, '2026-12-26').al, 8); // never below the law
+});
+
+test('years of service for leave are counted by the calendar', () => {
+  assert.strictEqual(C.tierIdx({ join: '2025-01-01' }, 2027), 1); assert.strictEqual(C.tierIdx({ join: '2025-01-02' }, 2027), 0);
+  assert.strictEqual(C.tierIdx({ join: '2021-01-01' }, 2026), 2); assert.strictEqual(C.tierIdx({ join: '2021-01-02' }, 2026), 1);
+  assert.strictEqual(C.tierIdx({ join: '2025-02-01' }, 2026), 0); assert.strictEqual(C.tierIdx({ join: '2027-05-01' }, 2026), 0);
+  assert.strictEqual(C.tierIdx({ join: '2024-12-31' }, 2026, { svc: 'end' }), 1); assert.strictEqual(C.tierIdx({ join: '2025-01-01' }, 2026, { svc: 'end' }), 0);
+});
+
 test('annual leave only after confirmation: none without a confirmation date or while on probation', () => {
   const lv = [];
   const noConf = C.leaveBal({ name: 'Nazirah', join: '2026-03-01' }, lv, 2026, '2026-12-15');
