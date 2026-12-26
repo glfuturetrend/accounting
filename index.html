@@ -193,6 +193,10 @@ a{color:inherit}.lk{background:none;border:0;padding:0;cursor:pointer;text-align
 <style>
 .shell{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:calc(100vh - 140px)}
 nav{border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;align-self:start}
+/* The left menu scrolls on its own, with a scroll bar that is always in view (computer screens). */
+@media(min-width:901px){#nav{max-height:var(--navh,calc(100vh - 72px));overflow-y:auto;overscroll-behavior:contain;padding-right:5px}#nav>*{flex:none}#navq{position:sticky;top:0;z-index:2;box-shadow:0 -14px 0 0 var(--bg),0 4px 0 0 var(--bg)}
+#nav::-webkit-scrollbar{width:9px}#nav::-webkit-scrollbar-track{background:var(--soft);border-radius:9px}#nav::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mute) 60%,transparent);border-radius:9px;min-height:40px}#nav::-webkit-scrollbar-thumb:hover{background:var(--acc)}
+@supports not selector(::-webkit-scrollbar){#nav{scrollbar-width:thin}}}
 nav a{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:8px;text-decoration:none;font-weight:500;min-height:40px}
 nav a:hover{background:var(--soft)}nav a.on{background:var(--card);box-shadow:inset 3px 0 0 var(--acc)}
 nav a b{font-size:12px;font-weight:600;background:var(--bad);color:#fff;border-radius:20px;padding:0 7px}
@@ -5238,6 +5242,12 @@ let NAVO=(()=>{try{return JSON.parse(ls.get('gl.navopen'))}catch(e){return null}
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ng')||!d.isConnected)return;if(d.dataset.prog){delete d.dataset.prog;return}if(NAVQ.trim())return;const g=d.dataset.g;NAVO=NAVO.filter(x=>x!==g);if(d.open)NAVO.push(g);ls.set('gl.navopen',JSON.stringify(NAVO))},true);
 // Menu search: type part of a page name; Enter opens the first match, Esc clears.
 let NAVQ='';
+// The menu is as tall as the space under the header. Keep its scroll place when the page is redrawn, and bring the page just opened into view.
+let NAVV='';
+function navH(){const n=$('#nav');if(n)n.style.setProperty('--navh',Math.max(240,innerHeight-Math.max(0,Math.round(n.parentNode.getBoundingClientRect().top)))+'px')}
+function navFit(y){const n=$('#nav');navH();n.scrollTop=y;if(NAVV===view)return;NAVV=view;const a=n.querySelector('a.on');if(!a||n.scrollHeight<=n.clientHeight)return;
+ const r=a.getBoundingClientRect(),b=n.getBoundingClientRect();if(r.top<b.top+56)n.scrollTop+=r.top-b.top-56;else if(r.bottom>b.bottom-12)n.scrollTop+=r.bottom-b.bottom+12}
+addEventListener('scroll',navH,{passive:true});addEventListener('resize',navH);
 function navFilter(){const n=$('#nav');if(!n)return;const q=NAVQ.trim().toLowerCase();let any=false;
  n.querySelectorAll('a').forEach(a=>{const m=!q||a.textContent.toLowerCase().includes(q);a.hidden=!m;if(m)any=true});
  n.querySelectorAll('details.ng').forEach(d=>{const vis=[...d.querySelectorAll('a')].some(a=>!a.hidden);d.hidden=!!q&&!vis;const want=q?(vis||d.open):!!(d.dataset.g&&(NAVO.includes(d.dataset.g)||d.dataset.g==='firmg'&&!ADMIN||d.querySelector('a.on')));if(d.open!==want){d.dataset.prog='1';d.open=want}});
@@ -5265,9 +5275,10 @@ function render(){SCNC=null;
  const al=alerts().length;
  const navA=v=>v[0]==='-'?'<div class="sep"></div>':`<a href="#${v[0]}" class="${v[0]===(NAVAL[view]||view)?'on':''}">${v[1]}${locked(v[0])?' 🔒':BOSS()&&notInPlan(v[0])?` <small class="pill" title="Not in ${esc(planName(co))} — the client sees a lock">${cap1(planNeed(v[0]))}+</small>`:''}${v[0]==='dashboard'&&al&&!isClerk()?`<b>${al}</b>`:''}${v[0]==='leave'&&PEND&&PEND.length?`<b title="Leave waiting for approval, all companies">${PEND.length}</b>`:''}</a>`;
  const grp=([g,ic,nm,ks])=>{const its=ks.map(k=>VIEWS.find(v=>v[0]===k)).filter(v=>v&&okV(v[0]));if(!its.length)return '';const on=its.some(v=>v[0]===(NAVAL[view]||view)),bd=g==='staff'&&PEND&&PEND.length?`<b>${PEND.length}</b>`:'';nm=g==='admin'&&!BOSS()?'Firm Admin':nm;return `<details class="ng${g==='admin'?' navadm':''}" data-g="${g}" ${on||NAVO.includes(g)||g==='firmg'&&!ADMIN?'open':''}><summary><span>${ic} ${nm}</span>${bd?`<span class="gb">${bd}</span>`:''}</summary>${its.map(navA).join('')}</details>`};
- const nq=document.activeElement&&document.activeElement.id==='navq';
+ const nq=document.activeElement&&document.activeElement.id==='navq',ny=$('#nav').scrollTop;
  $('#nav').innerHTML=`<input id="navq" type="search" placeholder="🔍 Find a page…" aria-label="Find a page" autocomplete="off" value="${esc(NAVQ)}">`+(BOSS()||FIRMS.some(fStaff)?grp(NAVG[0]):'')+navA(['dashboard','🏠 Dashboard'])+NAVG.slice(1).map(grp).join('')+'<div class="navnone" hidden>No page found</div>';
  navFilter();if(nq){const q=$('#navq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+ navFit(ny);
  document.title=(view==='dashboard'?'':vName(view)+' · ')+(BOSS()?'OMNIME ACCOUNTING':co+' · OMNIME ACCOUNTING');
  document.body.classList.remove('navopen');$('#navbtn').innerHTML=`<span>☰ Menu</span><b>${esc(vName(view))}</b>`;
  $('#dl-cust').innerHTML=[...new Set([...L('cust').map(c=>c.name),...L('sale').map(s=>s.cust)])].filter(Boolean).sort(AZ).map(n=>`<option value="${esc(n)}">`).join('');
