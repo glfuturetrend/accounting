@@ -75,10 +75,13 @@ The sales list has an **e-Invoice** column (Not sent / Submitted / Valid / Rejec
 2. **Each client company** adds GL Future Trend as its **intermediary** in its own MyInvois portal (by GL Future Trend's TIN), allowing it to submit, view and cancel documents. The function then submits *on behalf of* each company's TIN (from Company Setup).
 3. **Deploy the function.** Supabase → Edge Functions → *Deploy a new function* → *Via editor*. Name it `myinvois`, paste the whole of `supabase/functions/myinvois/index.ts`, and deploy.
 4. **Add the secrets.** Supabase → Edge Functions → *Secrets*:
-   - `MYINVOIS_ENV` = `sandbox` (change to `production` when testing is done, with the production keys)
+   - `MYINVOIS_ENV` = `production` for LHDN's real site, with keys from the real site. `sandbox`, any other word or nothing at all = LHDN's test site, with keys from the test site.
    - `MYINVOIS_CLIENT_ID` and `MYINVOIS_CLIENT_SECRET`
    - Optional: a company with its own ERP keys instead of using the intermediary: `MYINVOIS_ID_<TIN>` and `MYINVOIS_SECRET_<TIN>` (TIN in capitals, letters and digits only).
+   - Spaces or line breaks pasted together with a value are ignored.
 5. Re-run `sql/02-upgrade.sql`, so LHDN results can be saved on invoices in a locked month.
+
+The e-Invoice box shows **Real site** or **Test site**. Results from the test site are saved as *Test: Valid*, *Test: Rejected* and so on: they do not lock the invoice, print no LHDN QR code, are not counted as real e-Invoices, and the same invoice can still be sent for real.
 
 The keys stay in Supabase; they are never in the website or the browser. The function only acts for people who can edit that company, and checks that the invoice number and the supplier TIN match the company.
 
