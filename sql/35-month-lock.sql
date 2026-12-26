@@ -11,6 +11,7 @@ create or replace function public.gl_month_end(m text) returns text
 create or replace function public.gl_rec_date(t text, d jsonb) returns text
   language sql immutable set search_path = public as $$
   select case
+    when t = 'stat' and coalesce(d->>'date','') <> '' then greatest(d->>'date', left(d->>'month', 7) || '-01')  -- EPF, SOCSO and tax payments: the day paid
     when t in ('pay','stat') then case when coalesce(d->>'month','') <> '' then gl_month_end(d->>'month') end
     when t = 'leave' then nullif(d->>'from', '')
     when t = 'claim' then coalesce(nullif(d->>'date', ''), nullif(d->>'from', ''))

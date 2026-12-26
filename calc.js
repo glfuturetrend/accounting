@@ -263,6 +263,7 @@
   }
   function recDate(r) {
     if (!r) return '';
+    if (r.t === 'stat' && r.date) { const m1 = r.month ? String(r.month).slice(0, 7) + '-01' : ''; return String(r.date) > m1 ? String(r.date) : m1; } // EPF, SOCSO, tax: the day paid, as in the books
     if (r.t === 'pay' || r.t === 'stat') return r.month ? monthLast(r.month) : '';
     if (r.t === 'leave') return String(r.from || '');
     if (r.t === 'claim') return String(r.date || r.from || '');

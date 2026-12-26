@@ -38,8 +38,9 @@ create or replace function public.gl_month_end(m text) returns text
     else left(m, 7) || '-31' end $$;
 
 create or replace function public.gl_rec_date(t text, d jsonb) returns text
-  language sql immutable as $$
+  language sql immutable set search_path = public as $$
   select case
+    when t = 'stat' and coalesce(d->>'date','') <> '' then greatest(d->>'date', left(d->>'month', 7) || '-01')  -- EPF, SOCSO and tax payments: the day paid
     when t in ('pay','stat') then case when coalesce(d->>'month','') <> '' then gl_month_end(d->>'month') end
     when t = 'leave' then nullif(d->>'from', '')
     when t = 'claim' then coalesce(nullif(d->>'date', ''), nullif(d->>'from', ''))
@@ -116,11 +117,12 @@ create or replace function public.gl_recs_einv_keep() returns trigger
 declare k text;
 begin
   if old.t in ('sale','pur','exp','ceinv') and coalesce(old.data->>'einvUuid', '') <> ''
-     and coalesce(old.data->>'einvStatus', '') in ('Submitted','Valid')
-     and (coalesce(new.data->>'einvUuid', '') = ''
+     and coalesce(old.data->>'einvStatus', '') in ('Submitted','Valid','Cancelled')
+     and ((coalesce(new.data->>'einvUuid', '') = '' and old.data->>'einvStatus' <> 'Cancelled')
        or (new.data->>'einvUuid' = old.data->>'einvUuid'
            and (coalesce(new.data->>'einvStatus', '') in ('', 'Sending')
-             or (old.data->>'einvStatus' = 'Valid' and new.data->>'einvStatus' = 'Submitted')))) then
+             or (old.data->>'einvStatus' in ('Valid','Cancelled') and new.data->>'einvStatus' = 'Submitted')
+             or (old.data->>'einvStatus' = 'Cancelled' and new.data->>'einvStatus' = 'Valid')))) then
     foreach k in array array['einvUuid','einvLong','einvStatus','einvErr','einvSubUid','einvAt'] loop
       if old.data ? k then new.data := new.data || jsonb_build_object(k, old.data->k); else new.data := new.data - k; end if;
     end loop;

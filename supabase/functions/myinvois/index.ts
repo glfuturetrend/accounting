@@ -69,7 +69,7 @@ export function docFacts(doc) {
     const t = (party.PartyIdentification || []).map(p => (p.ID || [])[0]).find(i => i && i.schemeID === 'TIN');
     return t && t._;
   };
-  return { no: val(inv.ID), tot: Number(val((((inv.LegalMonetaryTotal || [])[0]) || {}).PayableAmount)), type: val(inv.InvoiceTypeCode), tin: tinOf('AccountingSupplierParty'), buyerTin: tinOf('AccountingCustomerParty') };
+  return { no: val(inv.ID), tot: Number(val((((inv.LegalMonetaryTotal || [])[0]) || {}).PayableAmount)), rate: Number(val((((inv.TaxExchangeRate || [])[0]) || {}).CalculationRate)) || 0, type: val(inv.InvoiceTypeCode), tin: tinOf('AccountingSupplierParty'), buyerTin: tinOf('AccountingCustomerParty') };
 }
 
 // What may be sent for each kind of record:
@@ -277,7 +277,9 @@ export function makeHandler(env, fetchFn = fetch, wait = ms => new Promise(r => 
         const putBack = async error => { await save(jwt, id, before).catch(() => {}); return reply({ ok: false, site, error }); };
         const UNSURE = 'Do not send it another way. Wait two minutes, then press Submit to LHDN again: LHDN is asked first whether it already has this e-Invoice, so it is never sent twice.';
         const known = x => ({ ...NONE, einvUuid: x.uuid, einvSubUid: x.submissionUid || x.submissionUID || '', einvStatus: 'Submitted', einvAt: x.dateTimeReceived || at });
-        const other = x => { const t = [x.totalPayableAmount, x.totalNetAmount].map(Number).find(n => isFinite(n)); return isFinite(f.tot) && t !== undefined && Math.abs(t - f.tot) > 0.01 ? t : null; };
+        // Another amount at LHDN? LHDN gives its totals in RM, so a foreign-currency invoice is also compared at its own rate.
+        const near = t => Math.abs(t - f.tot) <= 0.01 || (f.rate > 0 && Math.abs(t - f.tot * f.rate) <= 0.05 + f.rate * 0.01);
+        const other = x => { const t = [x.totalPayableAmount, x.totalNetAmount].map(Number).find(n => isFinite(n)); return isFinite(f.tot) && t !== undefined && !near(t) ? t : null; };
         const differs = (x, t) => `LHDN already has e-Invoice ${no} from this company for ${t.toFixed(2)} (UUID ${x.uuid}), but here it is ${f.tot.toFixed(2)}. Nothing was sent. Cancel that one in MyInvois, or give this one another number.`;
 
         let have = real ? await find(con, no, self, d.einvStatus === SENDING ? d.einvAt : '') : null;

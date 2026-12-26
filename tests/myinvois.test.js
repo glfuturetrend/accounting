@@ -322,6 +322,15 @@ test('LHDN already has this number: the same amount is linked, another amount is
   const v = world({ search: (u, json) => json({}, 403) }); assert.strictEqual((await call(ENV, v, { action: 'submit', id: 's1', doc: doc() })).status, 'Valid');
 });
 
+test('a foreign-currency invoice is recognised at LHDN by its RM total; another RM amount is still refused', async () => {
+  const fx = () => { const d = JSON.parse(JSON.stringify(doc())); d.Invoice[0].TaxExchangeRate = [{ SourceCurrencyCode: [{ _: 'USD' }], TargetCurrencyCode: [{ _: 'MYR' }], CalculationRate: [{ _: 4.2135 }] }]; return d; };
+  const w = world({ search: atLhdn({ uuid: 'UUIDFX', totalPayableAmount: 421.35 }) }), r = await call(ENV, w, { action: 'submit', id: 's1', doc: fx() });
+  assert.strictEqual(r.uuid, 'UUIDFX'); assert.strictEqual(posts(w), 0);
+  const w2 = world({ search: atLhdn({ totalPayableAmount: 430 }) }), r2 = await call(ENV, w2, { action: 'submit', id: 's1', doc: fx() });
+  assert.match(r2.error, /already has e-Invoice/); assert.strictEqual(posts(w2), 0);
+  // an RM invoice never uses a rate
+  const w3 = world({ search: atLhdn({ totalPayableAmount: 421.35 }) }); assert.match((await call(ENV, w3, { action: 'submit', id: 's1', doc: doc() })).error, /already has e-Invoice/);
+});
 test('LHDN busy is not saved as a rejection; a refused document is', async () => {
   for (const [st, re] of [[429, /busy/], [403, /did not take it/]]) {
     const w = world({ post: (b, json) => json({}, st) }), r = await call(ENV, w, { action: 'submit', id: 's1', doc: doc() });

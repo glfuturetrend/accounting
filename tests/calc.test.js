@@ -375,3 +375,10 @@ test('employer EPF rate chosen by the company: used only when higher than the la
   assert.equal(C.statutory(8000, 'Local', '2026-02', null, { erR: 13 }).epfE, 880);
   assert.equal(C.statutory(8000, 'Local', '2026-01', null, { erR: 13, bonus: 12450 }).epfR, 2659);
 });
+
+test('month lock: an EPF or SOCSO payment goes by the day it is paid, not the payroll month', () => {
+  assert.equal(C.isLocked({ t: 'stat', month: '2026-11', date: '2026-12-10' }, '2026-11-30'), false);
+  assert.equal(C.isLocked({ t: 'stat', month: '2026-11', date: '2026-11-30' }, '2026-11-30'), true);
+  assert.equal(C.isLocked({ t: 'stat', month: '2026-12', date: '2026-11-28' }, '2026-11-30'), false); // paid early: counted from the payroll month, as in the books
+  assert.equal(C.isLocked({ t: 'pay', month: '2026-11', date: '2026-12-10' }, '2026-11-30'), true);
+});
