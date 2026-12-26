@@ -452,7 +452,7 @@ body.ro [data-a=ppnew],body.ro [data-a=mkscn],body.ro [data-a=ppuse],body.ro [da
 <script src="holidays.js?v=20261224"></script>
 <script src="sst.js?v=1"></script>
 <script src="fixedassets.js?v=2"></script>
-<script src="einvoice.js?v=20261221r"></script>
+<script src="einvoice.js?v=20261226b"></script>
 <script>
 {
 const COS0=['818 PROTRADING SDN BHD','FACADE RESOURCES SDN BHD','NOVARA BEAUTY','FACADE INSTITUTION','ISOPANELLI','FACADE ACADEMY','ARCHITECTURAL PANEL','SALANG CENTER','GL FUTURE TREND ENTERPRISE'];
@@ -2475,7 +2475,7 @@ V.setup=()=>{const s=sets(),y=to.slice(0,4),bk=BKS();
  <label class="f full"><span>Rounding of totals — the choice each new sales invoice, quotation, sales order, debit note, credit note, purchase invoice and expense starts with; you can still switch Rounding on or off in each document. Rounds to the nearest 5 sen (Bank Negara rounding: 1–2 sen down, 3–4 sen up to 5 sen, 6–7 sen down to 5 sen, 8–9 sen up). Saved documents keep their rounding until you edit them.</span><select name="round5"><option value="">Off — show the exact total</option><option value="1" ${s.round5==='1'?'selected':''}>On — round to the nearest 5 sen</option></select></label>
  <label class="f full"><span>Unpaid leave — how much salary is cut for each day. The Employment Act (section 18A) divides the month’s salary by the days in that month. New payslips start with this choice; payslips already made keep theirs.</span><select name="ulDay"><option value="">Salary ÷ 26</option><option ${s.ulDay===ULDAY[1]?'selected':''}>${ULDAY[1]}</option></select></label>
  <label class="f full"><span>Price by size — each item line on sales and purchase documents can work out its price from the size: length × width × rate per m², thickness × length × width × rate per kg, or length × rate per metre. Made for construction, panels, glass and metal.</span><select name="szp"><option value="0">Off — price per piece only</option><option value="1" ${szOn()?'selected':''}>On — show the size boxes on each line</option></select></label>
- <div class="f full" style="margin-top:6px"><b>e-Invoice (MyInvois) details</b><p class="note" style="margin:2px 0 0">Needed to export e-Invoices. Registration no. above is used as the BRN. ${go('einvck','','Does e-Invoice apply to this company? Check here →')}</p></div>
+ <div class="f full" style="margin-top:6px"><b>e-Invoice (MyInvois) details</b><p class="note" style="margin:2px 0 0">Needed to export e-Invoices. The new 12-digit number in the Registration no. above is sent as the BRN. ${go('einvck','','Does e-Invoice apply to this company? Check here →')}</p></div>
  ${[['tin','Company tax ID / TIN (e.g. C1234567890)'],['msic','MSIC code (5 digits)'],['bizdesc','Business activity description'],['city','City'],['postcode','Postcode']].map(([k,l])=>`<label class="f"><span>${l}</span><input name="${k}" value="${esc(s[k])}" placeholder="Type N/A if not applicable"></label>`).join('')}
  <label class="f"><span>State</span><select name="state">${['',...EINV.STATES.map(x=>x[1])].map(x=>`<option value="${esc(x)}" ${x===(s.state||'')?'selected':''}>${esc(x||'— choose —')}</option>`).join('')}</select></label>
  <label class="f"><span>Default item classification</span><select name="einvCls">${EINV.CLASSES.map(([c,n])=>`<option value="${c}" ${c===(s.einvCls||'022')?'selected':''}>${c} · ${esc(n)}</option>`).join('')}</select></label>

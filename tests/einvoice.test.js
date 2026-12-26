@@ -97,3 +97,15 @@ test('foreign-currency invoice: USD amounts, rate, tax also in MYR', () => {
   assert.equal(r2.doc.Invoice[0].DocumentCurrencyCode[0]._, 'MYR');
   assert.equal(r2.doc.Invoice[0].TaxTotal.length, 1);
 });
+
+test('BRN: only the new 12-digit SSM number is sent, for the company and the customer', () => {
+  assert.equal(E.brn('202001012345 (1234567-A)'), '202001012345'); assert.equal(E.brn('1234567-A / 202001012345'), '202001012345');
+  assert.equal(E.brn(' 202001012345 '), '202001012345'); assert.equal(E.brn('1234567-A'), '1234567-A'); assert.equal(E.brn('NA'), 'NA'); assert.equal(E.brn(''), '');
+  const r = { no: 'I-1', date: '2026-12-26', cust: 'ABC SDN BHD', tax: 0, items: [{ desc: 'Work', qty: 1, price: 100 }] };
+  const x = E.build(r, { ...st, reg: '202001012345 (1234567-A)' }, { ...cu, idno: '201901000001 (1234567-A)' }, 'ME SDN BHD');
+  const id = side => x.doc.Invoice[0][side][0].Party[0].PartyIdentification.map(p => p.ID[0]).find(i => i.schemeID === 'BRN')._;
+  assert.equal(id('AccountingSupplierParty'), '202001012345'); assert.equal(id('AccountingCustomerParty'), '201901000001'); assert.ok(!x.errors.length);
+  assert.ok(E.build(r, { ...st, reg: '1234567-A' }, cu, 'ME SDN BHD').warnings.some(w => /12-digit/.test(w)));
+  const p = E.build(r, st, { ...cu, idtype: 'PASSPORT', idno: 'A20200101234599' }, 'ME SDN BHD').doc.Invoice[0].AccountingCustomerParty[0].Party[0].PartyIdentification[1].ID[0];
+  assert.equal(p._, 'A20200101234599');
+});

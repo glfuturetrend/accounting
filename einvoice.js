@@ -34,6 +34,10 @@
   const taxType = rate => rate === 5 || rate === 10 ? '01' : rate === 6 || rate === 8 ? '02' : rate > 0 ? '01' : '06';
   const phone = p => { let d = String(p || '').replace(/[^\d+]/g, ''); if (!d) return ''; if (d[0] === '0') d = '+6' + d; else if (/^60/.test(d)) d = '+' + d; return d; };
 
+  /* LHDN takes only the new 12-digit SSM number as the BRN. People key in what the SSM certificate shows, both numbers together:
+   * "202001012345 (1234567-A)" is sent as 202001012345. Without a 12-digit number, it goes as typed. */
+  const brn = v => { const s = String(v || '').trim(), m = s.match(/(?:^|\D)((?:19|20)\d{10})(?!\d)/); return m ? m[1] : s; };
+
   // SST types per line (sst.js), when loaded; without it every line uses the invoice's one rate, as before.
   const S = root.SST || (typeof module === 'object' && module.exports && typeof require === 'function' ? require('./sst.js') : null);
   const T = v => [{ _: String(v ?? '') }];
@@ -66,6 +70,7 @@
     if (!items.length) errors.push('The invoice has no items.');
     if (!st.tin) errors.push('Company TIN — fill it in under Staff & Setup.');
     if (!st.reg) errors.push('Company registration no. (BRN) — Staff & Setup.');
+    else if (!/^\d{12}$/.test(brn(st.reg))) warnings.push(`Company registration no. “${st.reg}” has no new 12-digit SSM number (like 202001012345). LHDN needs that one — Staff & Setup.`);
     if (!/^\d{5}$/.test(st.msic || '')) errors.push('Company MSIC code (5 digits) — Staff & Setup. Use 00000 if not applicable.');
     if (!st.addr || !st.city || !stateCode(st.state)) errors.push('Company address, city and state — Staff & Setup.');
     if (!st.phone) errors.push('Company phone — Staff & Setup.');
@@ -95,9 +100,9 @@
     // One tax subtotal per SST type and rate.
     const subs = [];
     for (const l of lines) { let g = subs.find(x => x.type === l.type && x.rate === l.rate); if (!g) subs.push(g = { type: l.type, rate: l.rate, why: l.why, base: 0, tax: 0 }); g.base += l.amt; g.tax += l.tax; }
-    const coIds = [{ ID: [{ _: st.tin || '', schemeID: 'TIN' }] }, { ID: [{ _: st.reg || '', schemeID: 'BRN' }] },
+    const coIds = [{ ID: [{ _: st.tin || '', schemeID: 'TIN' }] }, { ID: [{ _: brn(st.reg), schemeID: 'BRN' }] },
       { ID: [{ _: st.sstno || 'NA', schemeID: 'SST' }] }, { ID: [{ _: 'NA', schemeID: 'TTX' }] }];
-    const otherIds = [{ ID: [{ _: buyerTin, schemeID: 'TIN' }] }, { ID: [{ _: idNo, schemeID: idType }] },
+    const otherIds = [{ ID: [{ _: buyerTin, schemeID: 'TIN' }] }, { ID: [{ _: idType === 'BRN' ? brn(idNo) : idNo, schemeID: idType }] },
       { ID: [{ _: cu.sstno || 'NA', schemeID: 'SST' }] }, { ID: [{ _: cu.ttx || 'NA', schemeID: 'TTX' }] }];
     const NA = { addr: 'NA', city: 'NA', state: '17', postcode: '' };
     const coParty = { PartyIdentification: coIds, PostalAddress: address(st), PartyLegalEntity: [{ RegistrationName: T(coName) }],
@@ -136,6 +141,6 @@
 
   const qrUrl = (uuid, longId) => 'https://myinvois.hasil.gov.my/' + encodeURIComponent(uuid) + '/share/' + encodeURIComponent(longId);
 
-  const api = { STATES, COUNTRIES, countryCode, CLASSES, SELF_CLASSES, GENERAL_TIN, FOREIGN_SUPPLIER_TIN, selfNo, stateCode, taxType, phone, build, qrUrl };
+  const api = { STATES, COUNTRIES, countryCode, CLASSES, SELF_CLASSES, GENERAL_TIN, FOREIGN_SUPPLIER_TIN, selfNo, stateCode, taxType, phone, brn, build, qrUrl };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EINV = api;
 })(typeof self !== 'undefined' ? self : this);
