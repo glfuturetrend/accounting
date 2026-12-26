@@ -22,10 +22,17 @@ function world(opts = {}) {
       if (u.pathname === '/rest/v1/rpc/gl_can_edit') return json(opts.canEdit !== false);
       if (u.pathname === '/rest/v1/recs' && m === 'GET') {
         if (u.searchParams.get('t') === 'eq.set') return json([{ data: ST }]);
+        if (u.searchParams.get('t') === 'eq.ceinv') { const id = JSON.parse(u.searchParams.get('data->sales').slice(3))[0]; return json(Object.values(db).filter(r => r.t === 'ceinv' && (r.data.sales || []).includes(id)).map(r => ({ no: r.data.no, s: r.data.einvStatus, u: r.data.einvUuid }))); }
         const r = db[u.searchParams.get('id').slice(3)];
         return json(r && opts.visible !== false ? [r] : []);
       }
-      if (u.pathname === '/rest/v1/recs' && m === 'PATCH') { db[u.searchParams.get('id').slice(3)].data = JSON.parse(init.body).data; return new Response(null, { status: 204 }); }
+      // Like PostgREST: only a row whose change stamp is still the one that was read is saved; the answer lists the rows saved.
+      if (u.pathname === '/rest/v1/recs' && m === 'PATCH') {
+        const r = db[u.searchParams.get('id').slice(3)], f = u.searchParams.get('data->>u');
+        if (opts.patchFails && opts.patchFails(JSON.parse(init.body).data)) return json({ message: 'timeout' }, 500);
+        if (f !== (r.data.u == null ? 'is.null' : 'eq.' + r.data.u)) return json([]);
+        r.data = JSON.parse(init.body).data; return json([{ id: r.id }]);
+      }
     }
     // LHDN's two sites: the keys work on one of them only (opts.test = the test site); the other one refuses the login.
     const here = opts.test ? 'preprod-api.myinvois.hasil.gov.my' : 'api.myinvois.hasil.gov.my';
@@ -35,8 +42,10 @@ function world(opts = {}) {
       if (opts.miss && u.pathname.endsWith('/details')) return json({}, opts.miss);
       if (u.pathname === '/connect/token' && opts.badKeys) return json({ error: 'invalid_client' }, 400);
       if (u.pathname === '/connect/token') return json({ access_token: 'tok', expires_in: 3600 });
+      if (u.pathname === '/api/v1.0/documents/search') return opts.search ? opts.search(u, json) : json({ result: [], metadata: { totalCount: 0 } });
       if (u.pathname === '/api/v1.0/documentsubmissions/') {
         const b = JSON.parse(init.body);
+        if (opts.post) { const x = opts.post(b, json); if (x) return x; }
         if (opts.reject) return json({ submissionUid: 'SUB1', acceptedDocuments: [], rejectedDocuments: [{ invoiceCodeNumber: b.documents[0].codeNumber, error: { code: 'BadArgument', message: 'Validation Error', details: [{ message: 'Buyer TIN is invalid', target: 'BuyerTIN' }] } }] }, 202);
         return json({ submissionUid: 'SUB1', acceptedDocuments: [{ uuid: 'UUID123', invoiceCodeNumber: b.documents[0].codeNumber }], rejectedDocuments: [] }, 202);
       }
@@ -243,4 +252,94 @@ test('a refused login says what LHDN answered and what to do, and never shows th
   assert.strictEqual(w.db.s1.data.einvUuid, 'REAL1');
   const same = (await call({ ...T_ENV, MYINVOIS_ID_C1234567890: 'x1', MYINVOIS_SECRET_C1234567890: 'x1' }, world({ badKeys: true }), { action: 'site', id: 's1' })).refused;
   assert.match(same, /are the same/);
+});
+
+/* ---------- never sent twice, never lost ---------- */
+const posts = w => w.calls.filter(c => c.url.includes('documentsubmissions')).length;
+const atLhdn = (x = {}) => (u, json) => json({ result: [{ uuid: 'OLD1', internalId: 'INV-26-0001', supplierTIN: 'C1234567890', typeName: 'Invoice', status: 'Valid', totalPayableAmount: 100, ...x }] });
+const old = min => new Date(Date.now() - min * 60000).toISOString();
+
+test('two submits at the same time: only one goes to LHDN', async () => {
+  const w = world(), [a, b] = await Promise.all([1, 2].map(() => call(ENV, w, { action: 'submit', id: 's1', doc: doc() })));
+  assert.strictEqual(posts(w), 1); assert.deepStrictEqual([a.ok, b.ok].sort(), [false, true]);
+  assert.match((a.ok ? b : a).error, /being sent to LHDN right now|Already sent/);
+  assert.strictEqual(w.db.s1.data.einvUuid, 'UUID123');
+});
+
+test('the change stamp moves, and a payment saved while LHDN is checking is kept', async () => {
+  const w = world({ sale: { u: 5 }, post: () => { const d = w.db.s1.data; w.db.s1.data = { ...d, u: d.u + 1, pays: [{ d: '2026-12-16', a: 100 }] }; } });
+  assert.strictEqual((await call(ENV, w, { action: 'submit', id: 's1', doc: doc(), u: 5 })).status, 'Valid');
+  const d = w.db.s1.data; assert.strictEqual(d.pays.length, 1); assert.ok(d.u > 1e12); assert.strictEqual(d.einvUuid, 'UUID123');
+});
+
+test('a copy opened before someone else changed the invoice is not sent', async () => {
+  const w = world({ sale: { u: 9 } }), r = await call(ENV, w, { action: 'submit', id: 's1', doc: doc(), u: 5 });
+  assert.match(r.error, /changed after the page was opened/); assert.strictEqual(r.stale, true); assert.strictEqual(posts(w), 0);
+});
+
+test('LHDN accepted it but its answer about the details is lost: the number is still saved', async () => {
+  const w = world(), f = w.fetchFn; w.fetchFn = async (u, i) => { if (String(u).endsWith('/details')) throw new TypeError('connection reset'); return f(u, i); };
+  const r = await call(ENV, w, { action: 'submit', id: 's1', doc: doc() });
+  assert.strictEqual(r.ok, true); assert.strictEqual(r.status, 'Submitted'); assert.strictEqual(w.db.s1.data.einvUuid, 'UUID123');
+});
+
+test('accepted, but it can’t be saved here: says so, and the next submit finds it at LHDN instead of sending again', async () => {
+  const o = { patchFails: d => d.einvUuid === 'UUID123' }, w = world(o);
+  const r = await call(ENV, w, { action: 'submit', id: 's1', doc: doc() });
+  assert.match(r.error, /has accepted this e-Invoice \(UUID UUID123\)/); assert.strictEqual(w.db.s1.data.einvStatus, 'Sending');
+  assert.match((await call(ENV, w, { action: 'submit', id: 's1', doc: doc() })).error, /right now/);
+  o.patchFails = null; o.search = atLhdn({ uuid: 'UUID123' }); w.db.s1.data.einvAt = old(3); const n0 = w.calls.length;
+  const r2 = await call(ENV, w, { action: 'submit', id: 's1', doc: doc() });
+  assert.strictEqual(r2.status, 'Valid'); assert.strictEqual(w.db.s1.data.einvUuid, 'UUID123'); assert.strictEqual(posts(w), 1);
+  // after a cut-off send, LHDN is asked for everything received since then, not by number
+  const q = new URL(w.calls.slice(n0).find(c => c.url.includes('/documents/search')).url).searchParams;
+  assert.strictEqual(q.get('searchQuery'), null); assert.ok(Date.now() - Date.parse(q.get('submissionDateFrom')) < 15 * 60000);
+});
+
+test('no answer from LHDN to the submit: found there → saved; not found → stays "Sending" and is looked up first next time', async () => {
+  let n = 0; const drop = o => { const w = world(o), f = w.fetchFn; w.fetchFn = async (u, i) => { if (String(u).includes('documentsubmissions')) { await f(u, i); throw new TypeError('timeout'); } return f(u, i); }; return w; };
+  const w = drop({ search: (u, json) => (++n === 1 ? json({ result: [] }) : atLhdn({ uuid: 'UUID123' })(u, json)) });
+  assert.strictEqual((await call(ENV, w, { action: 'submit', id: 's1', doc: doc() })).status, 'Valid'); assert.strictEqual(w.db.s1.data.einvUuid, 'UUID123');
+  const w2 = drop({}), r2 = await call(ENV, w2, { action: 'submit', id: 's1', doc: doc() });
+  assert.match(r2.error, /may or may not have received/); assert.strictEqual(w2.db.s1.data.einvStatus, 'Sending');
+  assert.match((await call(ENV, w2, { action: 'status', id: 's1' })).error, /cut off/);
+  // the search does not work either: nothing is sent while it is not known
+  const w3 = world({ sale: { einvStatus: 'Sending', einvAt: old(5) }, search: (u, json) => json({}, 503) });
+  assert.match((await call(ENV, w3, { action: 'submit', id: 's1', doc: doc() })).error, /Nothing was sent/); assert.strictEqual(posts(w3), 0); assert.strictEqual(w3.db.s1.data.einvStatus, 'Sending');
+});
+
+test('LHDN already has this number: the same amount is linked, another amount is refused, other documents are ignored', async () => {
+  const w = world({ search: atLhdn({ uuid: 'UUID123' }) }), r = await call(ENV, w, { action: 'submit', id: 's1', doc: doc() });
+  assert.strictEqual(r.uuid, 'UUID123'); assert.strictEqual(posts(w), 0);
+  const w2 = world({ search: atLhdn({ totalPayableAmount: 80 }) }), r2 = await call(ENV, w2, { action: 'submit', id: 's1', doc: doc() });
+  assert.match(r2.error, /already has e-Invoice INV-26-0001 .* 80\.00 .* 100\.00/); assert.strictEqual(posts(w2), 0); assert.strictEqual(w2.db.s1.data.einvStatus, '');
+  for (const x of [{ status: 'Cancelled' }, { status: 'Invalid' }, { internalId: 'INV-26-00011' }, { supplierTIN: 'C999' }, { typeName: 'Self-billed Invoice' }]) {
+    const v = world({ search: atLhdn(x) }); assert.strictEqual((await call(ENV, v, { action: 'submit', id: 's1', doc: doc() })).status, 'Valid', JSON.stringify(x)); assert.strictEqual(posts(v), 1);
+  }
+  // LHDN's search finds nothing for a number with a dash, so only its longest part with digits is searched
+  assert.match(w.calls.find(c => c.url.includes('/documents/search')).url, /searchQuery=0001$/);
+  // a normal first submit goes on when only the search is not available
+  const v = world({ search: (u, json) => json({}, 403) }); assert.strictEqual((await call(ENV, v, { action: 'submit', id: 's1', doc: doc() })).status, 'Valid');
+});
+
+test('LHDN busy is not saved as a rejection; a refused document is', async () => {
+  for (const [st, re] of [[429, /busy/], [403, /did not take it/]]) {
+    const w = world({ post: (b, json) => json({}, st) }), r = await call(ENV, w, { action: 'submit', id: 's1', doc: doc() });
+    assert.match(r.error, re); assert.doesNotMatch(r.error, /\{\}/); assert.strictEqual(w.db.s1.data.einvStatus, '');
+  }
+  const w5 = world({ post: (b, json) => json({}, 503) }); assert.match((await call(ENV, w5, { action: 'submit', id: 's1', doc: doc() })).error, /503/); assert.strictEqual(w5.db.s1.data.einvStatus, 'Sending');
+  const w4 = world({ post: (b, json) => json({ error: { message: 'Bad structure' } }, 400) }); assert.strictEqual((await call(ENV, w4, { action: 'submit', id: 's1', doc: doc() })).status, 'Rejected'); assert.match(w4.db.s1.data.einvErr, /Bad structure/);
+});
+
+test('a login LHDN no longer accepts is renewed once', async () => {
+  let n = 0; const w = world({ post: (b, json) => (++n === 1 ? json({}, 401) : null) });
+  assert.strictEqual((await call({ ...ENV, ...fresh() }, w, { action: 'submit', id: 's1', doc: doc() })).status, 'Valid');
+  assert.strictEqual(logins(w).length, 2);
+});
+
+test('a sale inside a submitted consolidated e-Invoice, or a cancelled one, is not sent on its own', async () => {
+  const w = world(); w.db.c1 = { id: 'c1', co: 'ACO', t: 'ceinv', data: { no: 'CON-202612', sales: ['s1'], einvUuid: 'C', einvStatus: 'Valid' } };
+  assert.match((await call(ENV, w, { action: 'submit', id: 's1', doc: doc() })).error, /CON-202612/); assert.strictEqual(posts(w), 0);
+  w.db.c1.data.einvStatus = 'Cancelled'; assert.strictEqual((await call(ENV, w, { action: 'submit', id: 's1', doc: doc() })).status, 'Valid');
+  assert.match((await call(ENV, world({ sale: { cancelled: true } }), { action: 'submit', id: 's1', doc: doc() })).error, /cancelled here/);
 });
