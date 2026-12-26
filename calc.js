@@ -343,7 +343,32 @@
     return { avail: r2(b.aBal - pend), bal: b.aBal, pend };
   }
 
-  const api = { num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
+  /* ---------- Hire purchase / term loan: monthly instalments ---------- */
+  // Monthly instalment for a loan of P over n months at rate % a year. flat: interest on the full amount for the whole period.
+  function loanIns(P, n, rate, flat) {
+    P = num(P); n = Math.round(num(n)); rate = num(rate); if (!(P > 0) || !(n > 0)) return 0;
+    if (flat) return r2((P + P * rate / 100 * n / 12) / n);
+    const i = rate / 1200; return r2(i > 0 ? P * i / (1 - Math.pow(1 + i, -n)) : P / n);
+  }
+  // Splits every instalment of A into interest and loan with the effective interest rate (reducing balance).
+  // The loan parts add up to P exactly; the interest adds up to n x A - P. rows: {k, ins, int, prin, bal}
+  function loanPlan(P, n, A) {
+    P = r2(num(P)); n = Math.round(num(n)); A = r2(num(A)); const rows = [];
+    if (!(P > 0) || !(n > 0) || !(A > 0)) return { rows, total: 0, int: 0, eir: 0, flat: 0 };
+    let i = 0;
+    if (A * n > P + 0.004) { let lo = 0, hi = 1; while (A * (1 - Math.pow(1 + hi, -n)) / hi > P && hi < 1e6) hi *= 2;
+      for (let t = 0; t < 200; t++) { const m = (lo + hi) / 2; if (!m) break; if (A * (1 - Math.pow(1 + m, -n)) / m > P) lo = m; else hi = m; } i = (lo + hi) / 2; }
+    let bal = P;
+    for (let k = 1; k <= n && bal > 0.004; k++) {
+      const last = k === n; let int = r2(bal * i), prin = r2(A - int);
+      if (last || prin >= bal) { prin = bal; int = i > 0 ? Math.max(0, r2(A - bal)) : 0; }
+      bal = r2(bal - prin); rows.push({ k, ins: r2(prin + int), int, prin, bal });
+    }
+    const total = r2(rows.reduce((s, x) => s + x.ins, 0)), intT = r2(total - P);
+    return { rows, total, int: intT, eir: i * 1200, flat: intT / P / (n / 12) * 100 };
+  }
+
+  const api = { loanIns, loanPlan, num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
     PCB_CATS, pcb, nextDocNo, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf,
     SZ_MAT, sizeOne, sizePrice, sizeRate, szRate, sizeText, sizeDesc, sizeBase, sizeNote, sizeRead };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;

@@ -304,3 +304,35 @@ test('price by size: the rate that gives a typed price, and how a rate is shown'
   assert.strictEqual(C.szRate(110), '110.00'); assert.strictEqual(C.szRate(44.4), '44.40'); assert.strictEqual(C.szRate(105.9634), '105.9634');
   assert.strictEqual(C.sizeNote(Object.assign({ r: 105.963 }, z), 170), '1.6043 m² × 105.963 per m²');
 });
+
+test('hire purchase: flat rate instalment and the interest split', () => {
+  const A = C.loanIns(437850, 48, 3.5, true);
+  assert.equal(A, 10398.94);                    // (437,850 + 61,299) / 48, to the nearest sen
+  const p = C.loanPlan(437850, 48, A), s = k => C.r2(p.rows.reduce((t, x) => t + x[k], 0));
+  assert.equal(p.rows.length, 48);
+  assert.equal(s('prin'), 437850);
+  assert.equal(p.rows[47].bal, 0);
+  assert.equal(p.total, C.r2(A * 48));
+  assert.equal(s('int'), C.r2(A * 48 - 437850));
+  assert.ok(Math.abs(p.flat - 3.5) < 0.01);
+  assert.ok(p.eir > 6 && p.eir < 7);            // about 6.6% on the reducing balance
+  for (let i = 1; i < 48; i++) assert.ok(p.rows[i].int <= p.rows[i - 1].int);
+});
+
+test('term loan: reducing balance instalment', () => {
+  const A = C.loanIns(100000, 12, 12, false);
+  assert.equal(A, 8884.88);                     // standard annuity: 1% a month, 12 months
+  const p = C.loanPlan(100000, 12, A);
+  assert.equal(p.rows[0].int, 1000);
+  assert.ok(Math.abs(p.eir - 12) < 0.01);
+  assert.equal(C.r2(p.rows.reduce((t, x) => t + x.prin, 0)), 100000);
+});
+
+test('instalments without interest, and wrong input', () => {
+  const p = C.loanPlan(1000, 3, 333.33);
+  assert.deepEqual(p.rows.map(x => x.ins), [333.33, 333.33, 333.34]);
+  assert.equal(p.int, 0);
+  assert.equal(C.loanPlan(0, 48, 100).rows.length, 0);
+  assert.equal(C.loanIns(1000, 0, 5, true), 0);
+  assert.equal(C.loanIns(1200, 12, 0, false), 100);
+});
