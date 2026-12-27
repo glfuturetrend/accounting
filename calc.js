@@ -275,19 +275,31 @@
 
   /* ---------- period lock ----------
    * The date a record belongs to: date, payroll month (its real last day, e.g. 30 November), or leave start.
-   * The database has the same rule (gl_month_end, gl_rec_date in sql/35-month-lock.sql). */
+   * The database has the same rule (gl_month_end, gl_rec_date in sql/35-month-lock.sql and sql/38-lock-early-payments.sql). */
   function monthLast(m) {
     const x = /^(\d{4})-(0[1-9]|1[0-2])/.exec(String(m || ''));
     return x ? x[0] + '-' + String(new Date(Date.UTC(+x[1], +x[2], 0)).getUTCDate()).padStart(2, '0') : String(m || '').slice(0, 7) + '-31';
   }
   function recDate(r) {
     if (!r) return '';
-    if (r.t === 'stat' && r.date) { const m1 = r.month ? String(r.month).slice(0, 7) + '-01' : ''; return String(r.date) > m1 ? String(r.date) : m1; } // EPF, SOCSO, tax: the day paid, as in the books
+    if (r.t === 'stat' && r.date) return String(r.date); // EPF, SOCSO, tax: the day paid, as in the books
     if (r.t === 'pay' || r.t === 'stat') return r.month ? monthLast(r.month) : '';
     if (r.t === 'leave') return String(r.from || '');
     if (r.t === 'claim') return String(r.date || r.from || '');
     if (['cust', 'sup', 'staff', 'set', 'cp204', 'idate', 'mem'].includes(r.t)) return '';
     return String(r.date || '');
+  }
+  /* Money that moved inside the locked period on an invoice, bill, payslip or claim of a later period (a deposit, a salary paid early).
+   * It is in the closed books from the day it was paid, so what counts in the books (date, amount, how it was paid) is locked too;
+   * numbers and notes are not. The database has the same rule (gl_locked_pays in sql/38-lock-early-payments.sql). */
+  const PAYF = ['k', 'd', 'a', 'fa', 'm', 'bk', 'fac', 'fd', 'who', 'rf', 'ct', 'rel', 'ac', 'off'];
+  function lockedPays(r, lockDate) {
+    if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(lockDate || '')) return [];
+    const inn = d => !!d && String(d) <= lockDate, T = r.t;
+    const one = p => { const o = {}; PAYF.forEach(k => { if (p[k] !== undefined && p[k] !== null && p[k] !== '') o[k] = p[k]; }); return o; };
+    const L = ['sale', 'pur', 'pay'].includes(T) ? (Array.isArray(r.pays) ? r.pays : []).filter(p => p && inn(p.d || (T === 'pay' ? '' : r.date))).map(one) : [];
+    if ((T === 'pay' || T === 'claim') && inn(r.paidDate)) L.unshift(one({ d: r.paidDate, m: r.paidMethod, bk: r.paidBk, ...(T === 'claim' ? { a: r.amt, k: r.status } : {}) }));
+    return L.map(x => [JSON.stringify(x), x]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).map(x => x[1]); // the order of the payments does not count
   }
   const isLocked = (r, lockDate) => { const d = recDate(r); return !!(d && lockDate && /^\d{4}-\d{2}-\d{2}$/.test(lockDate) && d <= lockDate); };
 
@@ -396,7 +408,7 @@
   }
 
   const api = { loanIns, loanPlan, num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
-    PCB_CATS, pcb, nextDocNo, docStyle, nextStyleNo, monthLast, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf,
+    PCB_CATS, pcb, nextDocNo, docStyle, nextStyleNo, monthLast, recDate, isLocked, lockedPays, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf,
     SZ_MAT, sizeOne, sizePrice, sizeRate, szRate, sizeText, sizeDesc, sizeBase, sizeNote, sizeRead };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;
 })(typeof self !== 'undefined' ? self : this);
