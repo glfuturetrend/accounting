@@ -44,6 +44,9 @@
 
   // SST types per line (sst.js), when loaded; without it every line uses the invoice's one rate, as before.
   const S = root.SST || (typeof module === 'object' && module.exports && typeof require === 'function' ? require('./sst.js') : null);
+  // MSIC codes and LHDN's words for them (msic.js), when loaded.
+  const M = root.GLMsic || (typeof module === 'object' && module.exports && typeof require === 'function' ? require('./msic.js') : null);
+  const activity = (code, own) => given(own) || (M && M.name(code)) || 'NOT APPLICABLE';
   const T = v => [{ _: String(v ?? '') }];
   let CUR = 'MYR';
   const A = (v, cur) => [{ _: r2(v), currencyID: cur || CUR }];
@@ -77,6 +80,8 @@
     if (!st.reg) errors.push('Company registration no. (BRN) — Staff & Setup.');
     else if (!/^\d{12}$/.test(brn(st.reg))) warnings.push(`Company registration no. “${st.reg}” has no new 12-digit SSM number (like 202001012345). LHDN needs that one — Staff & Setup.`);
     if (!/^\d{5}$/.test(st.msic || '')) errors.push('Company MSIC code (5 digits) — Staff & Setup. Use 00000 if not applicable.');
+    else if (kind !== 'self' && M && !M.name(st.msic)) warnings.push(`Company MSIC code ${st.msic} is not in LHDN’s list — check it in Staff & Setup.`);
+    if (kind === 'self' && M && /^\d{5}$/.test(cu.msic || '') && !M.name(cu.msic)) warnings.push(`Supplier “${cu.name || ''}” MSIC code ${cu.msic} is not in LHDN’s list — edit the supplier.`);
     if (!st.addr || !st.city || !stateCode(st.state)) errors.push('Company address, city and state — Staff & Setup.');
     if (!st.phone) errors.push('Company phone — Staff & Setup.');
     const lineOf = i => { if (!S) return { rate, type: tt, kind: rate > 0 ? 'other' : 'none' }; const x = S.info(S.lineCode(i, r), r); return { rate: x.rate, type: x.type, kind: x.kind, label: x.label, exRate: x.exRate }; };
@@ -122,8 +127,8 @@
       PartyLegalEntity: [{ RegistrationName: T(kind === 'cons' ? 'General Public' : kind === 'self' ? (cu.name || r.sup || '') : (r.cust || 'General Public')) }],
       Contact: [{ Telephone: T(kind === 'cons' ? 'NA' : phone(cu.phone) || 'NA'), ElectronicMail: T(kind === 'cons' ? 'NA' : cu.email || 'NA') }] };
     const supplier = kind === 'self'
-      ? Object.assign({ IndustryClassificationCode: [{ _: /^\d{5}$/.test(cu.msic || '') ? cu.msic : '00000', name: cu.msicDesc || 'NOT APPLICABLE' }] }, otherParty)
-      : Object.assign({ IndustryClassificationCode: [{ _: st.msic || '00000', name: st.bizdesc || 'NOT APPLICABLE' }] }, coParty);
+      ? Object.assign({ IndustryClassificationCode: [{ _: /^\d{5}$/.test(cu.msic || '') ? cu.msic : '00000', name: activity(/^\d{5}$/.test(cu.msic || '') ? cu.msic : '00000', cu.msicDesc) }] }, otherParty)
+      : Object.assign({ IndustryClassificationCode: [{ _: st.msic || '00000', name: activity(st.msic || '00000', st.bizdesc) }] }, coParty);
     const buyer = kind === 'self' ? coParty : otherParty;
 
     const inv = {
