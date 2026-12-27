@@ -402,9 +402,23 @@ test('employer EPF rate chosen by the company: used only when higher than the la
   assert.equal(C.statutory(8000, 'Local', '2026-01', null, { erR: 13, bonus: 12450 }).epfR, 2659);
 });
 
+test('month lock: money that moved in the closed month on a later invoice, bill or payslip', () => {
+  const lk = '2026-02-28', P = (d, a) => ({ d, a, m: 'Bank transfer' });
+  assert.deepEqual(C.lockedPays({ t: 'sale', date: '2026-05-24', pays: [P('2026-02-10', 188), P('2026-06-01', 50)] }, lk), [P('2026-02-10', 188)]);
+  assert.deepEqual(C.lockedPays({ t: 'pur', date: '2026-05-24', pays: [{ a: 5 }] }, lk), []); // no date: counts on the bill date
+  assert.deepEqual(C.lockedPays({ t: 'pay', month: '2026-03', paidDate: '2026-02-27', paidMethod: 'Cash', pays: [{ k: 'ot', d: '2026-03-15' }] }, lk), [{ d: '2026-02-27', m: 'Cash' }]);
+  assert.deepEqual(C.lockedPays({ t: 'pay', month: '2026-03', paidDate: '2026-03-31' }, lk), []);
+  assert.deepEqual(C.lockedPays({ t: 'exp', date: '2026-03-01' }, lk), []);
+  assert.deepEqual(C.lockedPays({ t: 'claim', date: '2026-03-03', status: 'Approved', amt: 80, paidDate: '2026-02-20', paidMethod: 'Bank transfer' }, lk), [{ k: 'Approved', d: '2026-02-20', a: 80, m: 'Bank transfer' }]);
+  // a number, a note or empty text on the payment does not count as a change
+  assert.deepEqual(C.lockedPays({ t: 'pur', date: '2026-05-24', pays: [{ no: 'PV-1', r: 'x', bk: '', m: 'Cash', a: 5, d: '2026-02-01' }] }, lk), [{ d: '2026-02-01', a: 5, m: 'Cash' }]);
+  assert.deepEqual(C.lockedPays({ t: 'sale', date: '2026-05-24', pays: [P('2026-02-10', 188)] }, ''), []);
+  assert.deepEqual(C.lockedPays(null, lk), []);
+});
+
 test('month lock: an EPF or SOCSO payment goes by the day it is paid, not the payroll month', () => {
   assert.equal(C.isLocked({ t: 'stat', month: '2026-11', date: '2026-12-10' }, '2026-11-30'), false);
   assert.equal(C.isLocked({ t: 'stat', month: '2026-11', date: '2026-11-30' }, '2026-11-30'), true);
-  assert.equal(C.isLocked({ t: 'stat', month: '2026-12', date: '2026-11-28' }, '2026-11-30'), false); // paid early: counted from the payroll month, as in the books
+  assert.equal(C.isLocked({ t: 'stat', month: '2026-12', date: '2026-11-28' }, '2026-11-30'), true); // paid early: it left the bank in the closed month
   assert.equal(C.isLocked({ t: 'pay', month: '2026-11', date: '2026-12-10' }, '2026-11-30'), true);
 });
