@@ -196,6 +196,25 @@
     (existing || []).forEach(no => { const m = String(no || '').match(re); if (m) mx = Math.max(mx, +m[1]); });
     return pre + '-' + ys + '-' + String(mx + 1).padStart(4, '0');
   }
+  /* A company's own style, read from one number typed by the user: AB26-0054 → { p: 'AB{yy}-', w: 4, y: '26', n: 54 }, I-000032 → { p: 'I-', w: 6, y: '', n: 32 }.
+   * A year standing alone before the running number (last, this or next year) follows the document's date, and the running number starts again each year.
+   * Two such groups (25/26, or shop 27 in 27-26) are not guessed: the number just keeps running. */
+  function docStyle(txt, date) {
+    const m = String(txt || '').trim().match(/^(.{0,24}?)(\d{1,9})$/); if (!m || !+m[2]) return null;
+    const Y = +String(date || new Date().toISOString()).slice(0, 4), yr = d => [Y, Y + 1, Y - 1].find(x => d === String(x) || d === String(x).slice(2));
+    const g = (m[1].match(/\d+/g) || []).filter(yr); let y = '', p = m[1];
+    if (g.length === 1) { y = String(yr(g[0])).slice(2); p = p.replace(/\d+/g, d => d === g[0] ? (d.length === 4 ? '{yyyy}' : '{yy}') : d) }
+    return { p, w: m[2].length < 3 && m[2][0] !== '0' ? 1 : m[2].length, y, n: +m[2] };
+  }
+  /* The next number in that style. st.n = the first number to give (in year st.y). Numbers with more digits count only once the shorter ones are nearly used up,
+   * so one mistyped number does not make the series jump. I-000035R (a replaced invoice) counts as 35. */
+  function nextStyleNo(existing, st, date) {
+    const Y = String(date || new Date().toISOString()).slice(0, 4), pre = st.p.replace('{yyyy}', Y).replace('{yy}', Y.slice(2)), k = pre.toLowerCase(), by = {};
+    (existing || []).forEach(no => { const s = String(no || '').trim().replace(/[.\s]+$/, ''), d = s.slice(0, pre.length).toLowerCase() === k && /^(\d{1,9})[a-z]?$/i.exec(s.slice(pre.length)); if (d) by[d[1].length] = Math.max(by[d[1].length] || 0, +d[1]) });
+    let mx = by[st.w] || 0; if (st.n && (!st.y || st.y === Y.slice(2))) mx = Math.max(mx, st.n - 1);
+    for (let w = st.w; w < 9 && mx >= 0.8 * Math.pow(10, w); w++) mx = Math.max(mx, by[w + 1] || 0);
+    return pre + String(mx + 1).padStart(st.w, '0');
+  }
 
   /* ---------- price by size (construction): one piece = length × width × rate per m², thickness × length × width × density × rate per kg, or length × rate per metre ----------
    * z = {m:'m2'|'kg'|'m', l, w, u:'mm'|'m'|'ft', t: thickness mm, d: density (kg per m² for each mm), r: rate}. The price of one piece is rounded to the sen. */
@@ -377,7 +396,7 @@
   }
 
   const api = { loanIns, loanPlan, num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
-    PCB_CATS, pcb, nextDocNo, monthLast, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf,
+    PCB_CATS, pcb, nextDocNo, docStyle, nextStyleNo, monthLast, recDate, isLocked, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf,
     SZ_MAT, sizeOne, sizePrice, sizeRate, szRate, sizeText, sizeDesc, sizeBase, sizeNote, sizeRead };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -92,6 +92,32 @@ test('document numbers use the document date, not the report filter', () => {
   assert.equal(C.nextDocNo(nos, 'INV', '2027-01-02'), 'INV-27-0001');
 });
 
+test("a company's own invoice number style", () => {
+  const st = C.docStyle('AB26-0054', '2026-12-27'), nx = (ex, d, s = st) => C.nextStyleNo(ex, s, d);
+  assert.deepEqual(st, { p: 'AB{yy}-', w: 4, y: '26', n: 54 });
+  assert.equal(nx([], '2026-12-27'), 'AB26-0054'); // nothing keyed in yet: starts where the user said
+  assert.equal(nx(['AB26-0053', 'AB25-0072', 'ab26-0060.', 'INV-26-0099'], '2026-12-27'), 'AB26-0061');
+  assert.equal(nx(['AB26-0053'], '2027-01-02'), 'AB27-0001'); // new year
+  assert.equal(nx(['AB26-0053', 'AB27-0004'], '2027-03-02'), 'AB27-0005');
+  assert.equal(nx(['AB25-0072'], '2025-11-02'), 'AB25-0073');
+  const run = C.docStyle(' I-000032 ', '2026-12-27');
+  assert.deepEqual(run, { p: 'I-', w: 6, y: '', n: 32 });
+  assert.equal(nx(['I-000031', 'I-000019'], '2026-12-27', run), 'I-000032');
+  assert.equal(nx(['I-000040', 'I-000041-2', 'I-0000412'], '2027-02-01', run), 'I-000041'); // odd and mistyped numbers do not count
+  assert.equal(nx(['I-000034', 'I-000035R'], '2027-02-01', run), 'I-000036'); // a replaced invoice counts
+  assert.equal(nx(['I-99', 'I-100'], '2026-01-01', { p: 'I-', w: 2, y: '', n: 1 }), 'I-101'); // past the last two-digit number
+  const sm = C.docStyle('IV-2026-58', '2026-12-27'), upto = n => Array.from({ length: n }, (_, i) => 'IV-2026-' + (i + 1)); // no leading zeros
+  assert.deepEqual(sm, { p: 'IV-{yyyy}-', w: 1, y: '26', n: 58 });
+  assert.equal(nx(upto(57), '2026-12-27', sm), 'IV-2026-58'); assert.equal(nx(upto(150).filter(n => !/-9$|-99$/.test(n)), '2026-12-27', C.docStyle('IV-2026-1', '2026-12-27')), 'IV-2026-151');
+  assert.equal(nx(upto(57), '2027-01-03', sm), 'IV-2027-1');
+  for (const two of ['IV25/26-0054', 'S27-26-0054']) { const z = C.docStyle(two, '2026-12-27'); assert.equal(z.y, ''); assert.equal(nx([], '2027-01-03', z), two) } // which group is the year is not guessed
+  assert.equal(nx(['I-100'], '2026-01-01', { p: 'I-', w: 2, y: '', n: 1 }), 'I-01');
+  assert.deepEqual(C.docStyle('INV/2026/001', '2026-05-01'), { p: 'INV/{yyyy}/', w: 3, y: '26', n: 1 });
+  assert.equal(nx(['INV/2026/009'], '2026-05-01', C.docStyle('INV/2026/001', '2026-05-01')), 'INV/2026/010');
+  assert.deepEqual(C.docStyle('0054', '2026-05-01'), { p: '', w: 4, y: '', n: 54 });
+  for (const bad of ['', 'IV26-', 'ABC', '0000', null]) assert.equal(C.docStyle(bad, '2026-05-01'), null);
+});
+
 test('period lock', () => {
   assert.equal(C.isLocked({ t: 'sale', date: '2025-12-31' }, '2025-12-31'), true);
   assert.equal(C.isLocked({ t: 'sale', date: '2026-01-01' }, '2025-12-31'), false);
