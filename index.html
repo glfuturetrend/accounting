@@ -962,13 +962,13 @@ const isScn=p=>!!(p&&p.t==='pur'&&p.scn),SCNR='Money paid back to us',SCNS=['Low
 let SCNC=null;const scnMap=()=>{if(SCNC)return SCNC;SCNC=new Map();R.forEach(n=>{if(n.scn&&n.t==='pur'&&n.forb&&!(n.pays||[]).length)SCNC.set(n.forb,[...(SCNC.get(n.forb)||[]),n])});Promise.resolve().then(()=>{SCNC=null});return SCNC};
 const scnOf=p=>p&&p.id&&!p.scn?scnMap().get(p.id)||[]:[],scnBill=n=>isScn(n)&&n.forb?byId(n.forb)||null:null;
 const scnFlip=it=>(it||[]).map(i=>Object.assign({},i,{qty:-num(i.qty)||0}));
-function pc0(p,asAt){const sub=r2(itemsSub(p.items)),tax=SST.calc(p).tax,rnd=r2(num(p.rnd)),tot=r2(sub+tax+rnd);const paid=sum((p.pays||[]).filter(x=>!asAt||x.d<=asAt),x=>x.a);
+function pc0(p,asAt){const sub=r2(itemsSub(p.items)),tax=SST.calc(p).tax,rnd=r2(num(p.rnd)),tot=r2(sub+tax+rnd);const paid=sum((p.pays||[]).filter(x=>!asAt||payD(p,x)<=asAt),x=>x.a);
  const b=p.scn&&!(p.pays||[]).length?scnBill(p):null,cns=b?[]:scnOf(p).filter(n=>!asAt||n.date<=asAt),cr=b?(asAt&&(b.date>asAt||p.date>asAt)?0:tot):r2(sum(cns,scnTot));
  return {sub,tax,rnd,tot,paid,cr,dr:0,cns,bal:r2(tot-paid-cr),due:p.scn?p.date:addD(p.date,num(p.terms))}}
 function cnc(n){const sub=r2(itemsSub(n.items)),tax=SST.calc(n).tax,rnd=r2(num(n.rnd));return {sub,tax,rnd,tot:r2(sub+tax+rnd)}}
 function sc(s,asAt){return fxAdj(s,sc0(s,asAt),asAt)}
 function sc0(s,asAt){const sub=r2(itemsSub(s.items)),tax=SST.calc(s).tax,rnd=r2(num(s.rnd)),tot=r2(sub+tax+rnd);
- const paid=sum((s.pays||[]).filter(x=>!asAt||x.d<=asAt),x=>x.a);
+ const paid=sum((s.pays||[]).filter(x=>!asAt||payD(s,x)<=asAt),x=>x.a);
  const cns=s.no?L('cn').filter(n=>n.inv===s.no&&(!asAt||n.date<=asAt)):[],cr=r2(sum(cns,n=>cnc(n).tot));
  // Job cost: purchase invoices and expenses linked to this sales invoice.
  const purs=s.no?L('pur').filter(p=>p.sale===s.no):[],exps=s.no?[...L('exp').filter(e=>e.sale===s.no),...L('claim').filter(c=>c.sale===s.no&&c.status==='Approved')]:[];const cost=r2(sum(purs,p=>hasBC(p)?sum(purParts(p).filter(x=>x.k!==PPC),x=>x.a):pc(p).tot)+sum(exps.filter(e=>e.cat!==PPC),e=>num(e.amt)));
@@ -1105,7 +1105,7 @@ const pvAuto=n=>/^PV-\d\d-\d+$/.test(String(n||'')),eRef=e=>e.no||e.sinv||'',PVW
 function opening(){const s=sets();const has=s.cashOpen!==undefined||s.bankOpen!==undefined;const ch=has?num(s.cashOpen):0,bk=has?num(s.bankOpen):num(s.capital);return {ch,bk,cap:ch+bk}}
 // Bills and expenses someone else paid for the company, up to date a: m = Director, Staff or Related company.
 function ownL(m,a,who){const out=[],add=(d,no,w,sup,doc,amt,r)=>{if(d<=a&&(!who||w===who))out.push({d,no:no||'',who:w||'(no name)',m,sup:sup||'',doc:doc||'',a:r2(num(amt)),id:r.id,t:r.t})};
- L('pur').forEach(p=>(p.pays||[]).forEach(q=>{if(q.m===m)add(String(q.d||'')>String(p.date||'')?q.d:p.date,q.no,q.who,p.sup,'Bill '+(p.no||''),q.a,p)}));
+ L('pur').forEach(p=>(p.pays||[]).forEach(q=>{if(q.m===m)add(payD(p,q),q.no,q.who,p.sup,'Bill '+(p.no||''),q.a,p)}));
  L('exp').forEach(e=>{if(e.method===m&&e.date)add(e.date,e.pv||e.no,e.who,e.payee,[e.cat,e.desc].filter(Boolean).join(' — '),e.amt,e)});return out}
 // Director loan entries plus the bills a director paid for the company (rows with own:1 are not records).
 const advD=p=>String(p.month).slice(0,7)+'-01',advL=(a,who)=>L('pay').filter(p=>num(p.adv)>0&&p.month&&advD(p)<=a&&(!who||p.staff===who)); // same date as the payroll journal
@@ -1113,7 +1113,7 @@ const loanAll=()=>[...L('loan').filter(l=>!LKBKS.includes(l.kind)),...advL('9999
 const stfRep=(a,who,k=LKSTF)=>r2(sum(L('loan').filter(l=>l.kind===k&&l.date<=a&&(!who||l.lender===who)),l=>l.amt)),stfOwed=(a,who)=>r2(sum(ownL(OWST,a,who),o=>o.a)-stfRep(a,who)),relOff=(a,who)=>r2(sum(L('sale'),s=>sum((s.pays||[]).filter(q=>q.ct&&q.rel&&q.d<=a&&(!who||q.rel===who)),q=>q.a))),relOwed=(a,who)=>r2(sum(ownL(RCM,a,who),o=>o.a)-stfRep(a,who,LKREL)-relOff(a,who));
 // Puts the other ways to pay, prepayments and accruals into the balance sheet (bsCalc0 took them out of the bank / counted them as cost).
 function othBS(b,a){const C=faCap();let od=0,oc=0,own=0,stf=0,pre=0,rel=0;const cat=(k,v)=>{if(k===PPC)od=r2(od+num(v));else if(k===BAC)oc=r2(oc+num(v))},pay=(m,v)=>{if(m===DIM)own=r2(own+num(v));else if(m===OWST)stf=r2(stf+num(v));else if(m===RCM)rel=r2(rel+num(v));else if(m===PPM)pre=r2(pre+num(v))};
- L('pur').forEach(p=>{if(p.date>a)return;if(!p.ob&&hasBC(p)&&!C.bills.has(p.id))purParts(p).forEach(x=>cat(x.k,x.a));(p.pays||[]).forEach(q=>{if(q.d<=a)pay(q.m,q.a)})});
+ L('pur').forEach(p=>{if(p.date<=a&&!p.ob&&hasBC(p)&&!C.bills.has(p.id))purParts(p).forEach(x=>cat(x.k,x.a));(p.pays||[]).forEach(q=>{if(payD(p,q)<=a)pay(q.m,q.a)})});
  L('exp').forEach(e=>{if(eD(e)<=a&&!C.exps.has(e.id))cat(e.cat,e.amt);if(ePd(e)<=a)pay(e.method,e.amt)});
  const rp=stfRep(a),rf=relOff(a),rr=r2(stfRep(a,'',LKREL)+rf),bk=r2(own+stf+rel+pre-rf),X=Object.assign({},b.X);X.od=r2(num(X.od)+od-pre);X.oc=r2(num(X.oc)-oc);
  return Object.assign({},b,{X,ppX:r2(od-pre),acX:r2(-oc),cash:b.cash+bk,bank:b.bank+bk,clPay:r2(b.clPay+stf-rp),rel:r2(num(b.rel)+rel-rr),re:r2(b.re+od+oc),eq:r2(b.eq+od+oc),assets:b.assets+od+own+stf+rel-rf,liab:b.liab-oc+stf-rp+rel-rr})}
@@ -1125,12 +1125,15 @@ function loanCalc(a,who){const LN=L('loan').filter(l=>l.date<=a&&(!who||l.lender
   dcin=sum(LN.filter(l=>l.kind===LKBACK&&isCash(l.method)),l=>l.amt),dcout=sum(LN.filter(l=>l.kind===LKLEND&&isCash(l.method)),l=>l.amt),dsal=r2(sum(advL(a,who),p=>num(p.adv)));
  return {inn,out,open,dp,bal:r2(open+inn+dp-out),net:inn-out-srp+dback-dlend,cashNet:cin-cout+dcin-dcout,dopen,dlend,dback,dsal,due:r2(dopen+dlend-dback-dsal)}}
 const isCash=m=>m==='Cash';
+// The day money moved. A payment can come before its invoice or bill (a deposit): it is in the bank, cash and accounts from the day it was paid,
+// as a credit of that customer or supplier until the invoice date. A payment without a date counts on the document's date.
+const payD=(x,q)=>q.d||x.date||'',paidTo=(x,a,f)=>sum((x.pays||[]).filter(q=>payD(x,q)<=a&&(!f||f(q))),q=>num(q.a));
 // Petty cash top-ups move money from the bank to cash in hand (and back); the total of cash + bank does not change.
 const ptcNet=a=>r2(sum(L('ptc').filter(x=>x.date<=a),x=>(x.kind==='Return to bank'?-1:1)*num(x.amt)));
 function bsCalc(a){return othBS(fxBS(stkBS(jvBS(facBS(bsCalc0(a),a),a),a),a),a)}
 function bsCalc0(a){const op=opening(),lo=loanCalc(a),cap=op.cap-lo.open+lo.dopen,st0=sets(),sstO=num(st0.sstOpen),statO=num(st0.statOpen),share=num(st0.shareCap);
  const S=L('sale').filter(s=>s.date<=a),P=L('pur').filter(p=>p.date<=a);
- const CNa=L('cn').filter(n=>n.date<=a),DNa=L('dn').filter(n=>n.date<=a),salesTot=r2(sum(S,s=>sc(s).tot)-sum(CNa,n=>cnc(n).tot)+sum(DNa,n=>cnc(n).tot)),rec=sum(S,s=>sc(s,a).paid),purTot=sum(P,p=>pc(p).tot),sp=sum(P,p=>pc(p,a).paid);
+ const CNa=L('cn').filter(n=>n.date<=a),DNa=L('dn').filter(n=>n.date<=a),salesTot=r2(sum(S,s=>sc(s).tot)-sum(CNa,n=>cnc(n).tot)+sum(DNa,n=>cnc(n).tot)),rec=sum(L('sale'),s=>paidTo(s,a)),purTot=sum(P,p=>pc(p).tot),sp=sum(L('pur'),p=>paidTo(p,a));
  // Opening balances: owed before the start date. They sit in receivables/payables and in equity b/f, not in this period's profit.
  const FE=faEff(a),X=obExtra(),xA=r2(X.fa+X.oa+X.stock+X.od),xL=r2(X.oc+X.tax+X.hp+X.bl);
  const obA=sum(S.filter(s=>s.ob),s=>sc(s).tot),obP=sum(P.filter(p=>p.ob),p=>pc(p).tot),eqCap=r2(cap+obA-obP-sstO-statO+xA-xL);
@@ -1138,18 +1141,22 @@ function bsCalc0(a){const op=opening(),lo=loanCalc(a),cap=op.cap-lo.open+lo.dope
  const sstOut=r2(sum(S,s=>sc(s).tax)-sum(CNa,n=>cnc(n).tax)+sum(DNa,n=>cnc(n).tax)),EX=L('exp').filter(e=>ePd(e)<=a),exAll=sum(EX,e=>e.amt),exInv=sum(L('exp').filter(e=>eD(e)<=a),e=>e.amt),exAcc=r2(sum(L('exp').filter(e=>eD(e)<=a&&ePd(e)>a),e=>e.amt)),exPre=r2(sum(L('exp').filter(e=>ePd(e)<=a&&eD(e)>a),e=>e.amt)),sstPaid=sum(EX.filter(e=>e.cat==='SST paid to Customs'),e=>e.amt);
  const tr=sum(S.filter(s=>!DRV()||s.ship!==DRV()),s=>s.trans);
  const PY=L('pay').filter(p=>p.month<=a.slice(0,7)).map(cp),payCost=sum(PY,p=>p.cost),payCl=sum(PY,p=>p.claims);
- const SP=PY.flatMap(salParts),spOn=x=>!!x.d&&x.d<=a,netPaid=sum(SP.filter(spOn),x=>x.a),netUnpaid=sum(SP.filter(x=>!spOn(x)),x=>x.a),netCash=sum(SP.filter(x=>spOn(x)&&isCash(x.m)),x=>x.a);
+ const SP=PY.flatMap(salParts),SPd=[...SP,...L('pay').filter(p=>p.month&&p.month>a.slice(0,7)).map(cp).flatMap(salParts)].filter(x=>!!x.d&&x.d<=a),netPaid=sum(SPd,x=>x.a),netUnpaid=sum(SP,x=>x.a)-netPaid,netCash=sum(SPd.filter(x=>isCash(x.m)),x=>x.a);
  const statDue=sum(PY,c=>statDueOf(c,'EPF')+statDueOf(c,'SOCSO & EIS')+statDueOf(c,'PCB (LHDN)'));
- const SR=L('stat').filter(x=>x.date<=a&&String(x.month)<=a.slice(0,7)),statPaid=sum(SR,x=>x.amt),statCash=sum(SR.filter(x=>isCash(x.method)),x=>x.amt);
+ const SR=L('stat').filter(x=>x.date<=a),statPaid=sum(SR,x=>x.amt),statCash=sum(SR.filter(x=>isCash(x.method)),x=>x.amt);
  const clExp=sum(L('claim').filter(c=>c.status==='Approved'&&c.date<=a),c=>c.amt),CLD=L('claim').filter(c=>c.status==='Approved'&&c.paidDate&&c.paidDate<=a),clDir=sum(CLD,c=>c.amt),clDirCash=sum(CLD.filter(c=>isCash(c.paidMethod)),c=>c.amt);
  const cash=cap+lo.open-lo.dopen+lo.net+rec-sp-exAll-netPaid-statPaid-clDir-tr+FE.cash,ar=salesTot-rec,
-  cashHand=op.ch+sum(S,s=>sum((s.pays||[]).filter(x=>x.d<=a&&isCash(x.m)),x=>x.a))-sum(P,p=>sum((p.pays||[]).filter(x=>x.d<=a&&isCash(x.m)),x=>x.a))-sum(EX.filter(e=>isCash(e.method)),e=>e.amt)+lo.cashNet-netCash-statCash-clDirCash+ptcNet(a)+FE.cashHand,bank=cash-cashHand,ap=purTot-sp,sst=sstOut-sstPaid+sstO,clPay=clExp-payCl-clDir;
+  cashHand=op.ch+sum(L('sale'),s=>paidTo(s,a,x=>isCash(x.m)))-sum(L('pur'),p=>paidTo(p,a,x=>isCash(x.m)))-sum(EX.filter(e=>isCash(e.method)),e=>e.amt)+lo.cashNet-netCash-statCash-clDirCash+ptcNet(a)+FE.cashHand,bank=cash-cashHand,ap=purTot-sp,sst=sstOut-sstPaid+sstO,clPay=clExp-payCl-clDir;
  const re=(salesTot-obA-sstOut)-(purTot-obP)-tr-(exInv-sstPaid)-payCost-clExp+FE.re;
  const salPay=r2(netUnpaid),statPay=r2(statDue+statO-statPaid);return {at:a,cap:eqCap,share,cash,cashHand,bank,ar,ap,sst,clPay,salPay,statPay,exAcc,exPre,loan:lo.bal,dfrom:lo.due,re,X,reB,obDiff,FE,faNet:r2(X.fa+FE.nbv),assets:cash+ar+exPre+lo.due+xA+FE.nbv,liab:ap+sst+clPay+lo.bal+salPay+statPay+exAcc+xL,eq:eqCap+re}}
+// What a document adds to receivables / payables on date a. Before its own date: only what was already paid on it, as a minus (a supplier credit note counts by itself).
+const openAt=(x,a)=>{const c=x.t==='sale'?sc(x,a):pc(x,a);return x.date<=a?c.bal:r2(c.bal-c.tot+(x.t==='pur'?c.cr:0))};
 // cr: also list overpaid documents as a credit (minus amount, in Current) so the totals match the Balance Sheet — for the aging screens and reports, not reminders.
 function aging(kind,a,cr,view1){const rows={},LA=view1?Lb:L;const list=kind==='ar'?LA('sale'):LA('pur');
  list.filter(x=>x.date<=a).forEach(x=>{const c=kind==='ar'?sc(x,a):pc(x,a);if(c.bal<=0.005&&!(cr&&c.bal<-0.005))return;const od=c.bal<0?0:diff(c.due,a);const b=od<=0?0:od<=30?1:od<=60?2:od<=90?3:4;
   const name=(kind==='ar'?x.cust:x.sup)||'(no name)';const r=rows[name]||(rows[name]={name,b:[0,0,0,0,0],tot:0,docs:[]});r.b[b]+=c.bal;r.tot+=c.bal;r.docs.push({x,c,od,b})});
+ // Paid before the invoice or bill date: a credit until then.
+ if(cr)list.filter(x=>x.date>a).forEach(x=>{const v=-openAt(x,a);if(Math.abs(v)<=0.005)return;const c=kind==='ar'?sc(x,a):pc(x,a);const name=(kind==='ar'?x.cust:x.sup)||'(no name)',r=rows[name]||(rows[name]={name,b:[0,0,0,0,0],tot:0,docs:[]});r.b[0]-=v;r.tot-=v;r.docs.push({x,c:Object.assign({},c,{tot:0,bal:-v}),od:0,b:0,early:1})});
  // Expenses keyed in but not paid yet are also owed to that supplier ("Paid to"); due on the bill date.
  if(kind==='ap')LA('exp').filter(e=>eUnpd(e)&&eD(e)<=a&&num(e.amt)>0).forEach(e=>{const inv=eD(e),od=diff(inv,a),b=od<=0?0:od<=30?1:od<=60?2:od<=90?3:4,v=r2(num(e.amt));
   const name=e.payee||'(no name)';const r=rows[name]||(rows[name]={name,b:[0,0,0,0,0],tot:0,docs:[]});r.b[b]+=v;r.tot+=v;r.docs.push({x:{no:e.sinv||e.no||e.cat||'Expense',vno:eRef(e)||e.payee||'',date:inv,exp:1},c:{due:inv,tot:v,paid:0,bal:v},od,b})});
@@ -2182,10 +2189,10 @@ function bsRows(b){const X=b.X||{},nz=(l,v)=>Math.abs(num(v))>0.004?[[l,v]]:[];c
 V.bs=()=>{const b=bsCalc(to);const ok=Math.abs(b.assets-b.liab-b.eq)<0.01;return head('Balance sheet',`<button class="btn" data-a="bspdf">PDF</button>`,false)+`<p class="mute" style="margin-top:-8px">As at ${to} · <span class="${ok?'g':'r'}">${ok?'Balanced ✓':'Not balanced'}</span></p>`+stmt(bsRows(b))+`<p class="note">Cash in hand = opening cash + payments received in cash − suppliers and expenses paid in cash. Everything else (bank transfer, cheque, card, payroll, external transport) goes through Bank. Set opening cash and bank balances in Company Setup. Pay SST to Customs as an expense with category “SST paid to Customs” to clear the liability.</p>`};
 function agingView(kind){const a=to,rows=aging(kind,a,true,true),title=kind==='ar'?'Customer aging':'Supplier aging',q=(Q[view]||'').toLowerCase();
  const sel=q?rows.filter(r=>r.name.toLowerCase().includes(q)):rows;
- const cols=[{h:kind==='ar'?'Customer':'Supplier',v:r=>r.name,x:r=>`<button class="lk" data-a="go" data-v="${view}" data-q="${esc(r.name)}">${esc(r.name)}</button>`},...BK.map((h,i)=>({h,n:1,sum:1,v:r=>r.b[i],cl:()=>i>=3?'r':''})),{h:'Total',k:1,n:1,sum:1,v:r=>r.tot,x:r=>r.tot<-0.005?`${fm(r.tot)}<br><small class="mute">${kind==='ar'?'customer paid in advance':'we paid in advance'}</small>`:fm(r.tot)},{h:'',v:()=>'',x:r=>`<div class="rowa">${canKey()&&r.docs.some(d=>d.c.bal<-0.005)&&r.docs.some(d=>d.c.bal>0.005)?`<button class="btn s p" data-a="mpay" data-t="${kind==='ar'?'sale':'pur'}" data-w="${esc(r.name)}" title="Use the overpayment on the ${kind==='ar'?'invoices':'bills'} still owed">Use credit</button>`:''}${kind==='ar'&&r.tot>0.005?`<button class="btn s" data-a="arrem" data-n="${esc(r.name)}">Remind</button>`:''}<button class="btn s" data-a="stmt" data-k="${kind}" data-n="${esc(r.name)}">Statement PDF</button></div>`}];
+ const cols=[{h:kind==='ar'?'Customer':'Supplier',v:r=>r.name,x:r=>`<button class="lk" data-a="go" data-v="${view}" data-q="${esc(r.name)}">${esc(r.name)}</button>`},...BK.map((h,i)=>({h,n:1,sum:1,v:r=>r.b[i],cl:()=>i>=3?'r':''})),{h:'Total',k:1,n:1,sum:1,v:r=>r.tot,x:r=>r.tot<-0.005?`${fm(r.tot)}<br><small class="mute">${kind==='ar'?'customer paid in advance':'we paid in advance'}</small>`:fm(r.tot)},{h:'',v:()=>'',x:r=>`<div class="rowa">${canKey()&&r.docs.some(d=>d.c.bal<-0.005&&!d.early)&&r.docs.some(d=>d.c.bal>0.005)?`<button class="btn s p" data-a="mpay" data-t="${kind==='ar'?'sale':'pur'}" data-w="${esc(r.name)}" title="Use the overpayment on the ${kind==='ar'?'invoices':'bills'} still owed">Use credit</button>`:''}${kind==='ar'&&r.tot>0.005?`<button class="btn s" data-a="arrem" data-n="${esc(r.name)}">Remind</button>`:''}<button class="btn s" data-a="stmt" data-k="${kind}" data-n="${esc(r.name)}">Statement PDF</button></div>`}];
  CUR={cols,rows:sel,title};
- let det='';if(q&&sel.length===1){const r=sel[0];det=`<h2>${esc(r.name)} — open invoices</h2>`+tbl([{h:'Invoice',v:d=>d.x.no,x:d=>go(kind==='ar'?'sales':d.x.exp?'expenses':d.x.scn?'scnotes':'purchase',d.x.exp?d.x.vno:d.x.no,d.x.no)+(d.x.exp?' <small class="mute">expense</small>':d.x.scn?' <small class="mute">credit note</small>':'')},{h:'Date',v:d=>d.x.date},{h:'Due',v:d=>d.c.due},{h:'Days overdue',n:1,v:d=>Math.max(0,d.od),x:d=>Math.max(0,d.od)},{h:'Amount',n:1,v:d=>d.c.tot},{h:'Paid',n:1,v:d=>d.c.paid},{h:'Balance',n:1,v:d=>d.c.bal}],r.docs)}
- return head(title,`${kind==='ap'?'<button class="btn" data-a="appaylist" title="Bills due within 7 days, with each supplier’s bank account, for your bank’s bulk payment">Supplier payment list (CSV)</button>':''}<button class="btn" data-a="listpdf">PDF report</button>`)+`<p class="mute" style="margin-top:-8px">As at ${a} · by days past due date${rows.some(r=>r.docs.some(d=>d.c.bal<0))?` · minus amounts are ${kind==='ar'?'customer':'supplier'} overpayments (a credit to use on the next ${kind==='ar'?'invoice':'bill'})`:''}</p>`+tbl(cols,sel,{tot:true,empty:'Nothing outstanding.'})+det}
+ let det='';if(q&&sel.length===1){const r=sel[0];det=`<h2>${esc(r.name)} — open invoices</h2>`+tbl([{h:'Invoice',v:d=>d.x.no,x:d=>go(kind==='ar'?'sales':d.x.exp?'expenses':d.x.scn?'scnotes':'purchase',d.x.exp?d.x.vno:d.x.no,d.x.no)+(d.x.exp?' <small class="mute">expense</small>':d.x.scn?' <small class="mute">credit note</small>':d.early?` <small class="mute">paid before the ${kind==='ar'?'invoice':'bill'} date</small>`:'')},{h:'Date',v:d=>d.x.date},{h:'Due',v:d=>d.c.due},{h:'Days overdue',n:1,v:d=>Math.max(0,d.od),x:d=>Math.max(0,d.od)},{h:'Amount',n:1,v:d=>d.c.tot},{h:'Paid',n:1,v:d=>d.c.paid},{h:'Balance',n:1,v:d=>d.c.bal}],r.docs)}
+ return head(title,`${kind==='ap'?'<button class="btn" data-a="appaylist" title="Bills due within 7 days, with each supplier’s bank account, for your bank’s bulk payment">Supplier payment list (CSV)</button>':''}<button class="btn" data-a="listpdf">PDF report</button>`)+`<p class="mute" style="margin-top:-8px">As at ${a} · by days past due date${rows.some(r=>r.docs.some(d=>d.c.bal<0))?` · minus amounts are ${kind==='ar'?'customer':'supplier'} overpayments (a credit to use on the next ${kind==='ar'?'invoice':'bill'})${rows.some(r=>r.docs.some(d=>d.early))?`, or money paid before the ${kind==='ar'?'invoice':'bill'} date`:''}`:''}</p>`+tbl(cols,sel,{tot:true,empty:'Nothing outstanding.'})+det}
 const bands=GLCalc.bands;
 function taxCalc(){const ya=+to.slice(0,4),TT=GLCalc.taxTables(ya),CIT_SME=TT.CIT_SME,CIT_STD=TT.CIT_STD,PIT=TT.PIT,s=sets(),p=plCalc(from,to),days=diff(from,to)+1,proj=!!s.tx_proj&&days<360,k=proj?365/days:1;
  const profit=r2(p.net*k),addb=r2(num(s.tx_add)+num(p.dep)*k),ca=num(s.tx_ca),oth=num(s.tx_oth),adj=r2(profit+addb-ca-oth),type=s.ctype||'SDN BHD',paid=num(s.tx_paid);
@@ -4114,7 +4121,7 @@ const facAc=id=>FACI[(facBy(id)||{}).type]||'fac',facIns=id=>facAc(id)!=='fac';
 // Which liability account a repayment belongs to: the facility on the supplier payment it repays.
 const facMap=()=>{const M={};L('pur').forEach(p=>(p.pays||[]).forEach(q=>{if(isFac(q.m))M[q.fd||q.no||p.id]=q.fac}));return M},facAcR=(x,M)=>facAc(M[x.fd]===undefined?x.fac:M[x.fd]);
 const facRep=(fd,a,not)=>r2(sum(L('frp').filter(x=>x.fd===fd&&x.id!==not&&(!a||x.date<=a)),x=>x.amt));
-function facDraws(a){const G={};L('pur').forEach(p=>{if(a&&p.date>a)return;(p.pays||[]).forEach(q=>{if(!isFac(q.m)||(a&&q.d>a))return;const k=q.fd||q.no||p.id,g=G[k]||(G[k]={fd:k,fac:q.fac,no:q.no||'',d:q.d,due:q.due||'',r:q.r||'',hp:q.hp&&num(q.hp.n)>0?q.hp:null,sup:[],bills:[],amt:0});
+function facDraws(a){const G={};L('pur').forEach(p=>{(p.pays||[]).forEach(q=>{if(!isFac(q.m)||(a&&payD(p,q)>a))return;const k=q.fd||q.no||p.id,g=G[k]||(G[k]={fd:k,fac:q.fac,no:q.no||'',d:q.d,due:q.due||'',r:q.r||'',hp:q.hp&&num(q.hp.n)>0?q.hp:null,sup:[],bills:[],amt:0});
   g.amt=r2(g.amt+num(q.a));if(p.sup&&!g.sup.includes(p.sup))g.sup.push(p.sup);if(p.no)g.bills.push(p.no)})});
  return Object.values(G).map(g=>{g.rep=facRep(g.fd,a);g.bal=r2(g.amt-g.rep);if(g.hp)facLeft(g,a);return g})}
 // Instalments: g.left = the ones not recorded yet (from the schedule), g.next = the first of them, g.late = how many were due before today.
@@ -4123,7 +4130,7 @@ function facLeft(g,a){const P=new Set(L('frp').filter(x=>x.fd===g.fd&&x.k&&(!a||
  g.left=out;g.next=out[0]||null;g.late=out.filter(x=>x.date<t).length;g.due=g.next?g.next.date:g.bal>0.004?addM(g.hp.f,num(g.hp.n)-1):'';g.intLeft=r2(sum(out,x=>x.int))}
 const facNth=g=>`instalment ${g.next.k} of ${g.hp.n}`;
 // Paying with a facility does not touch the bank account: put it back and show it as owed to the bank. Repaying takes it out of the bank.
-function facBS(b,a){const D={fac:0,hp:0,bl:0},M=facMap();L('pur').forEach(p=>{if(p.date<=a)(p.pays||[]).forEach(q=>{if(isFac(q.m)&&q.d<=a)D[facAc(q.fac)]+=num(q.a)})});L('frp').forEach(x=>{if(x.date<=a)D[facAcR(x,M)]-=num(x.amt)});
+function facBS(b,a){const D={fac:0,hp:0,bl:0},M=facMap();L('pur').forEach(p=>(p.pays||[]).forEach(q=>{if(isFac(q.m)&&payD(p,q)<=a)D[facAc(q.fac)]+=num(q.a)}));L('frp').forEach(x=>{if(x.date<=a)D[facAcR(x,M)]-=num(x.amt)});
  const fac=r2(D.fac),hpF=r2(D.hp),blF=r2(D.bl),o=r2(fac+hpF+blF);return Object.assign({},b,{fac,hpF,blF,cash:b.cash+o,bank:b.bank+o,assets:b.assets+o,liab:b.liab+o})}
 // The extra questions in the Pay boxes, shown only when "Bank facility" is chosen.
 function facPart(q){const A=FACS(),q0=q&&isFac(q.m)?q:{},mk0=!isClerk();return `<label class="f facf" hidden><span>Which facility</span><select name="pfac">${A.map(x=>`<option value="${esc(x.id)}" ${x.id===q0.fac?'selected':''}>${esc(x.name)}</option>`).join('')}${mk0?'<option value="+">+ New facility…</option>':''}</select></label>${mk0?'<label class="f facf facn" hidden><span>New facility name</span><input name="pfn" maxlength="60" placeholder="e.g. Maybank Trade Loan"></label>':''}<label class="f facf facd" hidden><span>Repay the bank by</span><input type="date" name="pdue" value="${esc(q0.due||'')}"></label><label class="f facf faci" hidden><span>Months to repay</span><input type="number" step="1" min="1" max="360" name="pn" value="${q0.hp?num(q0.hp.n):''}"></label><label class="f facf faci" hidden><span>Monthly instalment (RM)</span><input type="number" step="any" min="0" name="pi" value="${q0.hp?num(q0.hp.a):''}"></label><label class="f facf faci" hidden><span>First instalment date</span><input type="date" name="pf1" value="${esc(q0.hp?q0.hp.f:'')}"></label><p class="note facf faci f full" id="facin" hidden style="margin:0"></p><p class="note facf f full" hidden style="margin:0">The bank pays the supplier for you. The bill is marked paid, your bank balance stays the same, and the amount shows as owed to the bank until you press <b>Repay</b> or <b>Pay instalment</b> on the Bank Facilities page.</p>`}
@@ -4169,7 +4176,7 @@ function whoAsk(el,m){if(!isOwn(m))return;const k=m===RCM?'c':'p';if(el.dataset.
 function ppMoves(a){const out=[],add=(d,who,no,desc,inn,use,r)=>{if(d<=a)out.push({d,who:who||'(no name)',no:no||'',desc,inn:r2(inn),use:r2(use),id:r.id})};
  L('exp').forEach(e=>{if(e.cat===PPC)add(eD(e),e.payee,eRef(e),['Paid in advance'+(eUnpd(e)?' (not paid yet)':''),e.desc].filter(Boolean).join(' — '),num(e.amt),0,e);if(e.method===PPM&&e.date)add(e.date,e.payee,e.no,['Used for '+(e.cat||'Other'),e.desc].filter(Boolean).join(' — '),0,num(e.amt),e)});
  L('pur').forEach(p=>{if(!p.ob&&hasBC(p)){const v=r2(sum(purParts(p).filter(x=>x.k===PPC),x=>x.a));if(v)add(p.date,p.sup,p.no,'Bill for something paid in advance',v,0,p)}
-  (p.pays||[]).forEach(q=>{if(q.m===PPM)add(glMax(p.date,q.d),p.sup,q.no||p.no,'Used on bill '+(p.no||''),0,num(q.a),p)})});return out}
+  (p.pays||[]).forEach(q=>{if(q.m===PPM)add(payD(p,q),p.sup,q.no||p.no,'Used on bill '+(p.no||''),0,num(q.a),p)})});return out}
 const ppLeft=(who,a)=>{const k=ctNm(who);return r2(sum(ppMoves(a||'9999-12-31').filter(x=>ctNm(x.who)===k),x=>x.inn-x.use))};
 function acMoves(a){const out=[];L('exp').forEach(e=>{if(e.cat===BAC&&eD(e)<=a)out.push({d:eD(e),who:e.payee||'',no:eRef(e),desc:['Accrual paid',e.desc].filter(Boolean).join(' — '),use:num(e.amt),id:e.id})});
  L('pur').forEach(p=>{if(p.ob||p.date>a||!hasBC(p))return;const v=r2(sum(purParts(p).filter(x=>x.k===BAC),x=>x.a));if(v)out.push({d:p.date,who:p.sup||'',no:p.no||'',desc:'Bill for a cost counted earlier',use:v,id:p.id})});return out}
@@ -4337,11 +4344,11 @@ const bkName=id=>(BKAC().find(x=>x.id===id)||{}).name||'Main account';
 const bkIn=v=>!multiBk()||bkOf(v)===bkOf(BANK.acc);
 const bkSel=(nm,val)=>multiBk()?`<label class="f"><span>Bank account (not for cash)</span><select name="${nm}">${BKAC().map(x=>`<option value="${esc(x.id)}" ${x.id===bkOf(val)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:'';
 function bkMoves(a){const out=[],add=(d,amt,bk,src,ref,id,no,g)=>out.push({d,a:r2(amt),bk,src,ref:ref||'',id:id||'',no:no||'',g:g||''}); // no / g: entries that are one line at the bank (bankrec.js)
- L('sale').filter(s=>s.date<=a).forEach(s=>(s.pays||[]).forEach(p=>{if(p.d<=a&&!isCash(p.m)&&!isCt(p))add(p.d,num(p.a),p.bk,'Received from '+(s.cust||''),s.no,s.id,p.no)}));
- L('pur').filter(p=>p.date<=a).forEach(p=>(p.pays||[]).forEach(q=>{if(q.d<=a&&!isCash(q.m)&&!noBk(q.m)&&!isCt(q))add(q.d,-num(q.a),q.bk,(q.rf?'Refund from ':'Paid to ')+(p.sup||''),p.no,p.id,q.no)}));
+ L('sale').forEach(s=>(s.pays||[]).forEach(p=>{if(payD(s,p)<=a&&!isCash(p.m)&&!isCt(p))add(payD(s,p),num(p.a),p.bk,'Received from '+(s.cust||''),s.no,s.id,p.no)}));
+ L('pur').forEach(p=>(p.pays||[]).forEach(q=>{if(payD(p,q)<=a&&!isCash(q.m)&&!noBk(q.m)&&!isCt(q))add(payD(p,q),-num(q.a),q.bk,(q.rf?'Refund from ':'Paid to ')+(p.sup||''),p.no,p.id,q.no)}));
  L('exp').filter(e=>e.date&&e.date<=a&&!isCash(e.method)&&!noBk(e.method)).forEach(e=>add(e.date,-num(e.amt),e.bk,[e.cat,e.payee].filter(Boolean).join(' · '),e.no,e.id,e.pv,e.frp));
  L('loan').filter(l=>l.date<=a&&!isCash(l.method)&&!lkOpen(l.kind)).forEach(l=>add(l.date,lkSign(l.kind)*num(l.amt),l.bk,(l.kind===LKSTF?'Paid back to staff — ':l.kind===LKREL?'Paid back to related company — ':'Director loan — ')+(l.lender||''),l.no,l.id));
- L('stat').filter(x=>x.date<=a&&String(x.month)<=a.slice(0,7)&&!isCash(x.method)).forEach(x=>add(x.date,-num(x.amt),x.bk,(x.agency||'Statutory')+' '+(x.month||''),x.ref,x.id));
+ L('stat').filter(x=>x.date<=a&&!isCash(x.method)).forEach(x=>add(x.date,-num(x.amt),x.bk,(x.agency||'Statutory')+' '+(x.month||''),x.ref,x.id));
  L('pay').forEach(p=>{if(p.paidDate||p.pays)salParts(p).forEach(x=>{if(x.d&&x.d<=a&&!isCash(x.m))add(x.d,-x.a,x.bk,x.n+' — '+(p.staff||'')+(p.month?' ('+fmMon(p.month)+')':''),x.r,p.id)})});
  L('claim').filter(c=>c.status==='Approved'&&c.paidDate&&c.paidDate<=a&&!isCash(c.paidMethod)).forEach(c=>add(c.paidDate,-num(c.amt),c.paidBk,'Claim — '+(c.staff||''),c.no,c.id));
  L('ptc').filter(x=>x.date<=a).forEach(x=>add(x.date,(x.kind==='Return to bank'?1:-1)*num(x.amt),x.bk,'Petty cash '+(x.kind==='Return to bank'?'returned':'top-up'),x.ref,x.id));
@@ -4642,7 +4649,6 @@ function glAccounts(){const C=(sets().coa)||{},out=[],seen=new Set(),add=(k,code
 const glAcc=()=>{const m={};glAccounts().forEach(a=>m[a.k]=a);return m};
 const glCat=k=>k===PPC?'od':k===BAC?'oc':k?'exp:'+k:'cogs';
 const glPay=(m,bk,fac)=>isCash(m)?'cash':isFac(m)?facAc(fac):m===DIM?'loan':m===OWST?'clPay':m===RCM?'rel':m===PPM?'od':'bank:'+(BKAC().length?bkOf(bk):'');
-const glMax=(x,y)=>String(x||'')>String(y||'')?x:y;
 const lineAmt=i=>r2(num(i.qty)*num(i.price));
 function glRevLines(r,sign,cl){const out=[],g={};let ls=0;(r.items||[]).forEach(i=>{const k='rev:'+(i.cat||'Other'),v=lineAmt(i);g[k]=r2((g[k]||0)+v);ls=r2(ls+v)});
  Object.entries(g).forEach(([k,v])=>out.push(sign>0?{a:k,cr:v}:{a:k,dr:v}));const d=r2(cl.sub-ls);if(Math.abs(d)>0.004)out.push(sign>0?{a:'disc',cr:d}:{a:'disc',dr:d});const rd=r2(num(cl.rnd));if(Math.abs(rd)>0.004)out.push(sign>0?{a:'disc',cr:rd}:{a:'disc',dr:rd});return out}
@@ -4657,13 +4663,13 @@ function glJournals(asAt){const J=[],A=asAt||'9999-12-31',push=(date,src,ref,id,
   if(s.ob)push(s.date,'Sales invoice',s.no,s.id,'Opening balance — '+(s.cust||''),[{a:'ar',dr:c.tot},{a:'ob',cr:c.tot}]);
   else push(s.date,'Sales invoice',s.no,s.id,s.cust||'',[{a:'ar',dr:c.tot},...glRevLines(s,1,c),{a:'sst',cr:c.tax}]);
   if(num(s.trans)&&(!dv||s.ship!==dv))push(s.date,'Transport',s.no,s.id,'Transport for '+(s.no||''),[{a:'trans',dr:num(s.trans)},{a:glPay('',''),cr:num(s.trans)}]);
-  (s.pays||[]).filter(p=>!isCt(p)).forEach(p=>push(glMax(s.date,p.d),isRf(p)?'Refund':'Receipt',p.no||s.no,s.id,(isRf(p)?'Refund to ':'Received from ')+(s.cust||'')+(p.no?' · invoice '+(s.no||''):'')+(p.r?' · '+p.r:''),[{a:glPay(p.m,p.bk),dr:num(p.a)},{a:'ar',cr:num(p.a)}]));
-  fxGL(s).forEach(x=>push(glMax(s.date,x.p.d),'Exchange difference',s.no,s.id,'Exchange '+(x.g>0?'gain':'loss')+' — '+(s.cust||'')+' ('+s.fc+')',x.g>0?[{a:'ar',dr:x.g},{a:'fx',cr:x.g}]:[{a:'fx',dr:-x.g},{a:'ar',cr:-x.g}]))});
+  (s.pays||[]).filter(p=>!isCt(p)).forEach(p=>push(payD(s,p),isRf(p)?'Refund':'Receipt',p.no||s.no,s.id,(isRf(p)?'Refund to ':'Received from ')+(s.cust||'')+(p.no?' · invoice '+(s.no||''):'')+(p.r?' · '+p.r:''),[{a:glPay(p.m,p.bk),dr:num(p.a)},{a:'ar',cr:num(p.a)}]));
+  fxGL(s).forEach(x=>push(payD(s,x.p),'Exchange difference',s.no,s.id,'Exchange '+(x.g>0?'gain':'loss')+' — '+(s.cust||'')+' ('+s.fc+')',x.g>0?[{a:'ar',dr:x.g},{a:'fx',cr:x.g}]:[{a:'fx',dr:-x.g},{a:'ar',cr:-x.g}]))});
  L('cn').forEach(n=>{const c=cnc(n);push(n.date,'Credit note',n.no,n.id,(n.cust||'')+(n.inv?' · '+n.inv:''),[...glRevLines(n,-1,c),{a:'sst',dr:c.tax},{a:'ar',cr:c.tot}])});
  L('dn').forEach(n=>{const c=cnc(n);push(n.date,'Debit note',n.no,n.id,(n.cust||'')+(n.inv?' · '+n.inv:''),[{a:'ar',dr:c.tot},...glRevLines(n,1,c),{a:'sst',cr:c.tax}])});
  L('pur').forEach(p=>{const c=pc(p),G={};if(p.ob)G.ob=c.tot;else purParts(p).forEach(x=>{const a=glCat(x.k);G[a]=r2((G[a]||0)+x.a)});if(p.scn)push(p.date,'Supplier credit note',p.no,p.id,(p.sup||'')+(scnBill(p)?' · bill '+(scnBill(p).no||''):''),[{a:'ap',dr:-c.tot},...Object.entries(G).map(([a,v])=>({a,cr:-v}))]);else push(p.date,'Purchase invoice',p.no,p.id,p.sup||'',[...Object.entries(G).map(([a,v])=>({a,dr:v})),{a:'ap',cr:c.tot}]);
-  (p.pays||[]).filter(q=>!isCt(q)).forEach(q=>push(glMax(p.date,q.d),'Payment',q.no||p.no,p.id,(q.rf?'Refund from ':'Paid to ')+(p.sup||'')+(q.no?' · bill '+(p.no||''):'')+(q.rf?' · bill '+(p.no||''):'')+(q.r?' · '+q.r:''),[{a:'ap',dr:num(q.a)},{a:glPay(q.m,q.bk,q.fac),cr:num(q.a)}]));
-  fxGL(p).forEach(x=>push(glMax(p.date,x.p.d),'Exchange difference',p.no,p.id,'Exchange '+(x.g>0?'loss':'gain')+' — '+(p.sup||'')+' ('+p.fc+')',x.g>0?[{a:'fx',dr:x.g},{a:'ap',cr:x.g}]:[{a:'ap',dr:-x.g},{a:'fx',cr:-x.g}]))});
+  (p.pays||[]).filter(q=>!isCt(q)).forEach(q=>push(payD(p,q),'Payment',q.no||p.no,p.id,(q.rf?'Refund from ':'Paid to ')+(p.sup||'')+(q.no?' · bill '+(p.no||''):'')+(q.rf?' · bill '+(p.no||''):'')+(q.r?' · '+q.r:''),[{a:'ap',dr:num(q.a)},{a:glPay(q.m,q.bk,q.fac),cr:num(q.a)}]));
+  fxGL(p).forEach(x=>push(payD(p,x.p),'Exchange difference',p.no,p.id,'Exchange '+(x.g>0?'loss':'gain')+' — '+(p.sup||'')+' ('+p.fc+')',x.g>0?[{a:'fx',dr:x.g},{a:'ap',cr:x.g}]:[{a:'ap',dr:-x.g},{a:'fx',cr:-x.g}]))});
  ctList().forEach(g=>g.rel?push(g.d,'Set-off',g.no,g.S[0].x.id,'Set off with '+g.rel+' · '+g.S.map(o=>o.x.no||'').join(', '),[{a:'rel',dr:g.a},...g.S.map(o=>({a:'ar',cr:o.a}))]):push(g.d,'Contra',g.no,(g.S[0]||g.P[0]).x.id,ctWho(g)+' · set off '+[...g.S,...g.P].map(o=>o.x.no||'').join(', '),[...g.P.map(o=>({a:'ap',dr:o.a})),...g.S.map(o=>({a:'ar',cr:o.a})),...(Math.abs(g.a-g.b)>0.004?[{a:glPay('',''),dr:r2(g.a-g.b)}]:[])]));
  L('exp').forEach(e=>{const v=num(e.amt),pay=glPay(e.method,e.bk),desc=[e.cat,e.payee,e.desc].filter(Boolean).join(' · ');
   if(e.cat==='SST paid to Customs')return push(e.date,'Expense',e.no,e.id,desc,[{a:'sst',dr:v},{a:pay,cr:v}]);
@@ -4675,7 +4681,7 @@ function glJournals(asAt){const J=[],A=asAt||'9999-12-31',push=(date,src,ref,id,
  L('pay').filter(p=>p.month).map(cp).forEach(c=>{const d=c.month+'-01',G=r2(c.gross+c.trav+c.ot+c.bonus),R=r2(c.epfR+c.socR+c.eisR),due=r2(c.epfE+c.epfR+c.pcb+c.socE+c.socR+c.eisE+c.eisR);
   push(d,'Payroll',c.month,c.id,'Payroll '+c.month+' — '+(c.staff||''),[{a:'sal',dr:G},{a:'statR',dr:R},{a:'clPay',dr:c.claims},{a:'salPay',cr:c.net},{a:'dloan',cr:c.adv},{a:'statPay',cr:due}]);
   salParts(c).forEach(x=>{if(x.d)push(x.d,'Salary payment',c.month,c.id,(/payment/.test(x.n)?'Salary ('+x.n+')':x.n)+' paid — '+(c.staff||''),[{a:'salPay',dr:x.a},{a:glPay(x.m,x.bk),cr:x.a}])})});
- L('stat').forEach(x=>{const d=glMax(x.date,String(x.month||'')+'-01');push(d,'Statutory payment',x.ref||x.month,x.id,(x.agency||'')+' '+(x.month||''),[{a:'statPay',dr:num(x.amt)},{a:glPay(x.method,x.bk),cr:num(x.amt)}])});
+ L('stat').forEach(x=>{push(x.date,'Statutory payment',x.ref||x.month,x.id,(x.agency||'')+' '+(x.month||''),[{a:'statPay',dr:num(x.amt)},{a:glPay(x.method,x.bk),cr:num(x.amt)}])});
  L('claim').filter(c=>c.status==='Approved').forEach(c=>push(c.date,'Staff claim',c.no,c.id,[c.staff,c.type||c.desc].filter(Boolean).join(' · '),[{a:'claims',dr:num(c.amt)},{a:'clPay',cr:num(c.amt)}]));
  L('claim').filter(c=>c.status==='Approved'&&c.paidDate).forEach(c=>push(c.paidDate,'Claim payment',c.no,c.id,'Claim paid — '+(c.staff||''),[{a:'clPay',dr:num(c.amt)},{a:glPay(c.paidMethod,c.paidBk),cr:num(c.amt)}]));
  L('loan').forEach(l=>{const v=num(l.amt),who='Loan — '+(l.lender||'');
@@ -5300,7 +5306,7 @@ function consolIC(c,sel){const me=coNorm(c),G=new Map(sel.filter(x=>x!==c).map(x
  const S=L('sale').filter(x=>!x.ob&&!x.cancelled&&isG(x.cust)),P=L('pur').filter(x=>!x.ob&&isG(x.sup)),CN=L('cn').filter(x=>isG(x.cust)),DN=L('dn').filter(x=>isG(x.cust));
  const sIn=S.filter(x=>x.date>=from&&x.date<=to),pIn=P.filter(x=>x.date>=from&&x.date<=to);
  return {sales:r2(sum(sIn,x=>sc(x).sub)-sum(CN.filter(x=>x.date>=from&&x.date<=to),x=>cnc(x).sub)+sum(DN.filter(x=>x.date>=from&&x.date<=to),x=>cnc(x).sub)),pur:r2(sum(pIn,x=>pc(x).sub)),
-  ar:r2(sum(S.filter(x=>x.date<=to),x=>sc(x,to).bal)),ap:r2(sum(P.filter(x=>x.date<=to),x=>pc(x,to).bal)),
+  ar:r2(sum(S,x=>openAt(x,to))),ap:r2(sum(P,x=>openAt(x,to))),
   list:[...sIn.map(x=>({d:x.date,k:'Sale',no:x.no,to:isG(x.cust),a:sc(x).sub})),...pIn.map(x=>({d:x.date,k:'Purchase',no:x.no,to:isG(x.sup),a:pc(x).sub}))]}}
 function consolCalc(sel){const keep=co,kcf=CCF,per={};CCF=null;try{sel.forEach(c=>{co=c;const p=plCalc(from,to),b=bsCalc(to);per[c]={pl:plRows(p),bs:bsRows(b),ic:consolIC(c,sel),ok:Math.abs(b.assets-b.liab-b.eq)<0.01}})}finally{co=keep;CCF=kcf}
  const merge=k=>{const M=[];sel.forEach(c=>{let at=-1;per[c][k].forEach(([l,v,st])=>{const i=M.findIndex(m=>m.l===l);if(i>=0){at=i;return}M.splice(at+1,0,{l,st});at=at+1})});return M};
@@ -5747,7 +5753,7 @@ const brMeta=()=>BRV()!==null&&BRPG.has(view)?[['Branch',brName(BRV())]]:[];
 async function listPdf(){const {cols,rows,title,per}=CUR;const cs=cols.filter(c=>c.h),pr=(per||[from,to]).join(' to ');
  await mk(title+' '+pr,title.toUpperCase(),[['Period',pr],...brMeta()],(d,y)=>{const body=rows.map(r=>cs.map(c=>c.n?fm(num(c.v(r))):String((c.p||c.v)(r)??'')));if(cs.some(c=>c.sum))body.push(cs.map((c,i)=>i===0?'Total':c.sum?fm(sum(rows,c.v)):''));
   const cst={};cs.forEach((c,i)=>{if(c.n||c.ra)cst[i]={halign:'right'}});AT(d,{startY:y,head:[cs.map(c=>c.h)],body,columnStyles:cst,styles:cs.length>12?{fontSize:5.8,cellPadding:{top:1.4,bottom:1.4,left:.8,right:.8}}:{fontSize:cs.length>9?6.5:8},didParseCell:o=>{if(o.section==='body'&&(cs.some(c=>c.sum)&&o.row.index===body.length-1||(rows[o.row.index]||{})._b))o.cell.styles.fontStyle='bold'}})})}
-async function stmtOf(kind,name){const r=aging(kind,to).find(x=>x.name===name);if(!r)return;const p=(kind==='ar'?L('cust'):L('sup')).find(x=>x.name===name)||{};
+async function stmtOf(kind,name){const r=aging(kind,to,true).find(x=>x.name===name);if(!r)return;const p=(kind==='ar'?L('cust'):L('sup')).find(x=>x.name===name)||{};
  await mk('Statement '+name+' '+to,kind==='ar'?'STATEMENT OF ACCOUNT':'SUPPLIER STATEMENT',[['As at',to]],(d,y)=>{y=block(d,y,kind==='ar'?'CUSTOMER':'SUPPLIER',[name,p.addr,cuLn(p)]);
   y=AT(d,{startY:y,head:[['Invoice','Date','Due','Days overdue','Amount','Paid','Balance (RM)']],body:r.docs.map(x=>[x.x.no,x.x.date,x.c.due,String(Math.max(0,x.od)),fm(x.c.tot),fm(x.c.paid),fm(x.c.bal)]),columnStyles:{3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right'}}})+6;
   AT(d,{startY:y,head:[[...BK,'Total due']],body:[[...r.b.map(fm),fm(r.tot)]],styles:{halign:'right'}})})}
