@@ -31,6 +31,7 @@ input.bad,select.bad,textarea.bad{border-color:var(--bad)}
 .ok{text-align:center;padding:26px 16px}.ok .big{font-size:46px}
 .privacy{font-size:13px;color:var(--mute);margin-top:12px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0;font-size:14px}dt{color:var(--mute)}dd{margin:0;font-weight:600;word-break:break-word}
+.msx{display:grid;gap:6px;justify-items:start;margin-top:8px}.msx .note{margin:0;font-size:13px;color:var(--mute)}.msx .btn{white-space:normal;text-align:left;font-size:14px;line-height:1.35;padding:8px 12px;overflow-wrap:anywhere}
 @media(max-width:480px){.row{grid-template-columns:1fr}}
 .chips{display:flex;gap:8px;margin-top:8px}.chips label{display:flex;align-items:center;gap:8px;margin:0;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--ink);cursor:pointer;flex:1}
 .chips input{width:20px;height:20px;min-height:20px;padding:0;accent-color:#7C3AED}
@@ -57,9 +58,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0;font
   <p class="small mute" style="margin:0" data-t="einvnote"></p>
   <div class="row">
    <label><span><span data-t="tin"></span> <b id="tinreq">*</b></span><input name="tin" autocomplete="off" placeholder="C12345678090"></label>
-   <label class="co"><span><span data-t="msic"></span> <b>*</b></span><input name="msic" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="46632"></label>
+   <label class="co"><span><span data-t="msic"></span> <b>*</b></span><input name="msic" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="46633"></label>
   </div>
-  <label class="co"><span><span data-t="msicDesc"></span> <b>*</b></span><input name="msicDesc" autocomplete="off" placeholder="Wholesale of construction materials"></label>
+  <label class="co"><span><span data-t="msicDesc"></span> <b>*</b></span><input name="msicDesc" autocomplete="off" maxlength="200" placeholder="Wholesale of construction materials"></label>
   <p class="small mute co" style="margin:6px 0 0" data-t="msichelp"></p>
   <div class="row co">
    <label><span data-t="sstno"></span><input name="sstno" autocomplete="off" placeholder="W10-1808-32000000"></label>
@@ -92,10 +93,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0;font
 </main>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
+<script src="msic.js?v=1"></script>
 <script>
 (()=>{'use strict';
 const T={
-en:{r_loc:'Malaysian',r_for:'Foreign',trade:'Trade name (if different)',msic:'MSIC code',msicDesc:'Business activity',msichelp:'MSIC is the 5-digit code of your main business activity — it is on your SSM or LHDN records. Not sure? Key in 00000 and “Not applicable”.',ttx:'Tourism tax reg. no. (if any)',gst:'Previous GST reg. no. (if any)',country:'Country',bad_msic:'MSIC code must be 5 digits (00000 if not applicable).',fortin:'Foreign customer without a Malaysian TIN? Leave TIN blank — LHDN’s general foreign TIN (EI00000000020) is used.',title:'Customer details',preview:'<b>Preview only.</b> This is a sample of the form your customers will see. Nothing is saved.',badh:'This link is not valid',badp:'Please ask the supplier for a new link.',
+en:{r_loc:'Malaysian',r_for:'Foreign',trade:'Trade name (if different)',msic:'MSIC code',msicDesc:'Business activity',msichelp:'MSIC is the 5-digit code of your main business activity — it is on your SSM or LHDN records. Key in the code and the activity fills in by itself. No code? Type your business in Business activity (in English) and tap the one that fits. Not sure? Key in 00000.',ms_unk:c=>c+' is not in LHDN’s MSIC list. Please check the number.',ms_own:c=>'You wrote your own description. LHDN’s words for '+c+':',ms_use:'Use:',ms_pick:'Tap the one that fits:',ttx:'Tourism tax reg. no. (if any)',gst:'Previous GST reg. no. (if any)',country:'Country',bad_msic:'MSIC code must be 5 digits (00000 if not applicable).',fortin:'Foreign customer without a Malaysian TIN? Leave TIN blank — LHDN’s general foreign TIN (EI00000000020) is used.',title:'Customer details',preview:'<b>Preview only.</b> This is a sample of the form your customers will see. Nothing is saved.',badh:'This link is not valid',badp:'Please ask the supplier for a new link.',
  intro:'Please fill in your details so we can issue invoices and e-Invoices (LHDN MyInvois) correctly. It takes about 2 minutes. Fields marked * are required.',
  s1:'1. Who are you?',k_co:'Company / business',k_ind:'Individual',name:'Company name (as registered with SSM)',name_i:'Full name (as in IC / passport)',idno:'Business registration no. (BRN)',idtype:'ID type',t_nric:'NRIC',t_pass:'Passport',t_army:'Army / police ID',id_nric:'NRIC no.',id_pass:'Passport no.',id_army:'Army / police ID no.',person:'Contact person',
  s2:'2. e-Invoice details',einvnote:'LHDN needs these to issue you a valid e-Invoice.',tin:'Tax ID no. (TIN)',sstno:'SST registration no. (if registered)',email:'Email (for invoices & e-Invoices)',phone:'Phone',
@@ -105,7 +107,7 @@ en:{r_loc:'Malaysian',r_for:'Foreign',trade:'Trade name (if different)',msic:'MS
  privacy:'Your details go only to this supplier’s customer list in OMNIME ACCOUNTING. They are not shared with anyone else.',
  okh:'Thank you!',okp:'Your details have been sent and saved.',okprev:'Preview: this is what would be sent.',need:'Please fill in: ',agreeq:'Please tick the box to confirm your details.',
  bad_tin:'The TIN looks wrong — it is letters and numbers, e.g. C12345678090 or IG12345678090.',bad_email:'Please check the email address.',bad_pc:'Postcode should have 5 digits.',bad_brn:'Check the registration no. — e.g. 202301012345 (new) or 1234567-A (old).'},
-ms:{r_loc:'Malaysia',r_for:'Luar negara',trade:'Nama perniagaan (jika berbeza)',msic:'Kod MSIC',msicDesc:'Aktiviti perniagaan',msichelp:'MSIC ialah kod 5 digit aktiviti utama perniagaan anda — ada dalam rekod SSM atau LHDN. Tidak pasti? Isi 00000 dan “Not applicable”.',ttx:'No. pendaftaran cukai pelancongan (jika ada)',gst:'No. pendaftaran GST terdahulu (jika ada)',country:'Negara',bad_msic:'Kod MSIC mesti 5 digit (00000 jika tidak berkenaan).',fortin:'Pelanggan luar negara tanpa TIN Malaysia? Biarkan TIN kosong — TIN umum asing LHDN (EI00000000020) akan digunakan.',title:'Maklumat pelanggan',preview:'<b>Pratonton sahaja.</b> Ini contoh borang yang akan dilihat oleh pelanggan anda. Tiada apa-apa disimpan.',badh:'Pautan ini tidak sah',badp:'Sila minta pautan baharu daripada pembekal.',
+ms:{r_loc:'Malaysia',r_for:'Luar negara',trade:'Nama perniagaan (jika berbeza)',msic:'Kod MSIC',msicDesc:'Aktiviti perniagaan',msichelp:'MSIC ialah kod 5 digit aktiviti utama perniagaan anda — ada dalam rekod SSM atau LHDN. Isi kod dan aktiviti akan terisi sendiri. Tiada kod? Taip perniagaan anda di Aktiviti perniagaan (dalam bahasa Inggeris) dan pilih yang sesuai. Tidak pasti? Isi 00000.',ms_unk:c=>c+' tiada dalam senarai MSIC LHDN. Sila semak nombor itu.',ms_own:c=>'Anda menulis keterangan sendiri. Ayat LHDN untuk '+c+':',ms_use:'Guna:',ms_pick:'Pilih yang sesuai:',ttx:'No. pendaftaran cukai pelancongan (jika ada)',gst:'No. pendaftaran GST terdahulu (jika ada)',country:'Negara',bad_msic:'Kod MSIC mesti 5 digit (00000 jika tidak berkenaan).',fortin:'Pelanggan luar negara tanpa TIN Malaysia? Biarkan TIN kosong — TIN umum asing LHDN (EI00000000020) akan digunakan.',title:'Maklumat pelanggan',preview:'<b>Pratonton sahaja.</b> Ini contoh borang yang akan dilihat oleh pelanggan anda. Tiada apa-apa disimpan.',badh:'Pautan ini tidak sah',badp:'Sila minta pautan baharu daripada pembekal.',
  intro:'Sila isi maklumat anda supaya invois dan e-Invois (LHDN MyInvois) dapat dikeluarkan dengan betul. Ambil masa kira-kira 2 minit. Ruangan bertanda * wajib diisi.',
  s1:'1. Siapa anda?',k_co:'Syarikat / perniagaan',k_ind:'Individu',name:'Nama syarikat (seperti didaftarkan dengan SSM)',name_i:'Nama penuh (seperti dalam IC / pasport)',idno:'No. pendaftaran perniagaan (BRN)',idtype:'Jenis pengenalan',t_nric:'Kad pengenalan',t_pass:'Pasport',t_army:'Kad tentera / polis',id_nric:'No. kad pengenalan',id_pass:'No. pasport',id_army:'No. kad tentera / polis',person:'Orang untuk dihubungi',
  s2:'2. Maklumat e-Invois',einvnote:'LHDN memerlukan maklumat ini untuk mengeluarkan e-Invois yang sah.',tin:'No. pengenalan cukai (TIN)',sstno:'No. pendaftaran SST (jika berdaftar)',email:'E-mel (untuk invois & e-Invois)',phone:'Telefon',
@@ -115,7 +117,7 @@ ms:{r_loc:'Malaysia',r_for:'Luar negara',trade:'Nama perniagaan (jika berbeza)',
  privacy:'Maklumat anda hanya dihantar kepada senarai pelanggan pembekal ini dalam OMNIME ACCOUNTING dan tidak dikongsi dengan pihak lain.',
  okh:'Terima kasih!',okp:'Maklumat anda telah dihantar dan disimpan.',okprev:'Pratonton: inilah yang akan dihantar.',need:'Sila isi: ',agreeq:'Sila tandakan kotak untuk mengesahkan maklumat anda.',
  bad_tin:'TIN kelihatan salah — ia huruf dan nombor, cth. C12345678090 atau IG12345678090.',bad_email:'Sila semak alamat e-mel.',bad_pc:'Poskod perlu 5 digit.',bad_brn:'Semak no. pendaftaran — cth. 202301012345 (baharu) atau 1234567-A (lama).'},
-zh:{r_loc:'马来西亚',r_for:'外国',trade:'商号名称（如不同）',msic:'MSIC 代码',msicDesc:'业务活动',msichelp:'MSIC 是您主要业务活动的 5 位数代码，可在 SSM 或 LHDN 记录中找到。不确定？请填 00000 和“Not applicable”。',ttx:'旅游税注册号码（如有）',gst:'前 GST 注册号码（如有）',country:'国家',bad_msic:'MSIC 代码必须是 5 位数字（不适用请填 00000）。',fortin:'外国客户没有马来西亚 TIN？请留空 — 将使用 LHDN 的外国通用 TIN（EI00000000020）。',title:'客户资料',preview:'<b>仅供预览。</b>这是您的客户会看到的表格样本，不会保存任何资料。',badh:'此链接无效',badp:'请向供应商索取新的链接。',
+zh:{r_loc:'马来西亚',r_for:'外国',trade:'商号名称（如不同）',msic:'MSIC 代码',msicDesc:'业务活动',msichelp:'MSIC 是您主要业务活动的 5 位数代码，可在 SSM 或 LHDN 记录中找到。填写代码后，业务活动会自动填上。没有代码？请在“业务活动”用英文输入您的行业，再点选合适的一项。不确定？请填 00000。',ms_unk:c=>c+' 不在 LHDN 的 MSIC 名单内，请检查号码。',ms_own:c=>'您填写了自己的说明。LHDN 对 '+c+' 的说明：',ms_use:'使用：',ms_pick:'请点选合适的一项：',ttx:'旅游税注册号码（如有）',gst:'前 GST 注册号码（如有）',country:'国家',bad_msic:'MSIC 代码必须是 5 位数字（不适用请填 00000）。',fortin:'外国客户没有马来西亚 TIN？请留空 — 将使用 LHDN 的外国通用 TIN（EI00000000020）。',title:'客户资料',preview:'<b>仅供预览。</b>这是您的客户会看到的表格样本，不会保存任何资料。',badh:'此链接无效',badp:'请向供应商索取新的链接。',
  intro:'请填写您的资料，以便我们正确开立发票和电子发票（LHDN MyInvois）。大约需要 2 分钟。标有 * 的为必填项。',
  s1:'1. 您是？',k_co:'公司 / 商业',k_ind:'个人',name:'公司名称（与 SSM 注册相同）',name_i:'全名（与身份证 / 护照相同）',idno:'商业注册号码（BRN）',idtype:'证件类型',t_nric:'身份证',t_pass:'护照',t_army:'军警证件',id_nric:'身份证号码',id_pass:'护照号码',id_army:'军警证件号码',person:'联络人',
  s2:'2. 电子发票资料',einvnote:'LHDN 需要这些资料才能为您开立有效的电子发票。',tin:'税务识别号码（TIN）',sstno:'SST 注册号码（如已注册）',email:'电邮（接收发票与电子发票）',phone:'电话',
@@ -132,7 +134,7 @@ const KEY=(new URLSearchParams(location.hash.slice(1))).get('k')||'',C=window.GL
 const SB=!PREVIEW&&KEY.length>=32&&window.supabase&&C.supabaseUrl?supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}}):null;
 let L=localStorage.getItem('gl.nclang')||'en';
 const kind=()=>f.elements.kind.value==='Individual'?'Individual':'Company',res=()=>f.elements.res.value==='Foreign'?'Foreign':'Local';
-function lbls(){if(res()==='Foreign'&&kind()==='Individual')f.elements.idtype.value='PASSPORT';const ind=kind()==='Individual',it=f.elements.idtype.value;$('#namel').textContent=ind?T[L].name_i:T[L].name;
+function lbls(){document.querySelectorAll('.msx').forEach(e=>{e.hidden=true;e.textContent=''});if(res()==='Foreign'&&kind()==='Individual')f.elements.idtype.value='PASSPORT';const ind=kind()==='Individual',it=f.elements.idtype.value;$('#namel').textContent=ind?T[L].name_i:T[L].name;
  $('#idl').textContent=ind?(it==='PASSPORT'?T[L].id_pass:it==='ARMY'?T[L].id_army:T[L].id_nric):T[L].idno;$('#idtw').hidden=!ind;$('#cpw').hidden=ind;
  f.elements.idno.placeholder=ind?(it==='PASSPORT'?'A12345678':'900101-14-5678'):'202301012345';f.elements.name.autocomplete=ind?'name':'organization';f.elements.tin.placeholder=ind?'IG12345678090':'C12345678090';
  const fo=res()==='Foreign';document.querySelectorAll('.co').forEach(e=>e.hidden=ind);document.querySelectorAll('.my').forEach(e=>e.hidden=fo);$('#tinreq').hidden=fo;
@@ -145,6 +147,7 @@ STATES.forEach(s=>{const o=document.createElement('option');o.value=o.textConten
 COUNTRIES.forEach(s=>{const o=document.createElement('option');o.value=o.textContent=s;f.elements.country.append(o)});
 document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>lang(b.dataset.l));
 f.querySelectorAll('[name=kind],[name=res]').forEach(r=>r.onchange=lbls);f.elements.country.onchange=()=>{if(f.elements.country.value==='Malaysia'&&res()==='Foreign'){f.querySelector('[name=res][value=Local]').checked=true;lbls()}};f.elements.idtype.onchange=lbls;
+if(window.GLMsic)GLMsic.wire(document,()=>({unknown:T[L].ms_unk,own:T[L].ms_own,use:T[L].ms_use,pick:T[L].ms_pick}));
 f.elements.tin.addEventListener('input',()=>{const p=f.elements.tin.selectionStart,v=f.elements.tin.value.toUpperCase().replace(/\s+/g,'');if(v!==f.elements.tin.value){f.elements.tin.value=v;try{f.elements.tin.setSelectionRange(p,p)}catch(e){}}});
 const vals=()=>{const e=f.elements,o={kind:kind(),res:res()};['name','trade','idtype','idno','person','tin','msic','msicDesc','sstno','ttx','gst','email','phone','addr','postcode','city','country','state'].forEach(k=>o[k]=String(e[k].value||'').trim());
  if(o.kind==='Company'){o.idtype='BRN'}else{['person','trade','msic','msicDesc','sstno','ttx','gst'].forEach(k=>o[k]='')}
