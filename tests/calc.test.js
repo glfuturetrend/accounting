@@ -408,6 +408,8 @@ test('month lock: money that moved in the closed month on a later invoice, bill 
   assert.deepEqual(C.lockedPays({ t: 'pur', date: '2026-05-24', pays: [{ a: 5 }] }, lk), []); // no date: counts on the bill date
   assert.deepEqual(C.lockedPays({ t: 'pay', month: '2026-03', paidDate: '2026-02-27', paidMethod: 'Cash', pays: [{ k: 'ot', d: '2026-03-15' }] }, lk), [{ d: '2026-02-27', m: 'Cash' }]);
   assert.deepEqual(C.lockedPays({ t: 'pay', month: '2026-03', paidDate: '2026-03-31' }, lk), []);
+  // the bank rebate of a payment is locked with it
+  assert.deepEqual(C.lockedPays({ t: 'pur', date: '2026-05-24', pays: [{ d: '2026-02-10', a: 188, rb: 2, rbd: '2026-03-01', r: 'x' }] }, lk), [{ d: '2026-02-10', a: 188, rb: 2, rbd: '2026-03-01' }]);
   assert.deepEqual(C.lockedPays({ t: 'exp', date: '2026-03-01' }, lk), []);
   assert.deepEqual(C.lockedPays({ t: 'claim', date: '2026-03-03', status: 'Approved', amt: 80, paidDate: '2026-02-20', paidMethod: 'Bank transfer' }, lk), [{ k: 'Approved', d: '2026-02-20', a: 80, m: 'Bank transfer' }]);
   // a number, a note or empty text on the payment does not count as a change

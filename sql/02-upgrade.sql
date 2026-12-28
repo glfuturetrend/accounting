@@ -64,7 +64,7 @@ create or replace function public.gl_locked_pays(t text, d jsonb, lk text) retur
       where t in ('sale','pur','pay') and jsonb_typeof(x.v) = 'object'
         and coalesce(nullif(x.v->>'d',''), case when t = 'pay' then null else nullif(d->>'date','') end) <= lk)
   , q as (select (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(p.v) e
-      where e.key = any (array['k','d','a','fa','m','bk','fac','fd','who','rf','ct','rel','ac','off']) and e.value not in ('null'::jsonb, '""'::jsonb)) as v from p)
+      where e.key = any (array['k','d','a','fa','m','bk','fac','fd','who','rf','ct','rel','ac','off','rb','rbd']) and e.value not in ('null'::jsonb, '""'::jsonb)) as v from p)
   select coalesce(jsonb_agg(q.v order by q.v), '[]'::jsonb) from q $$;  -- the order of the payments does not count
 
 create or replace function public.gl_recs_guard() returns trigger
@@ -129,7 +129,13 @@ begin
   op := coalesce(old.data->'pays', '[]'::jsonb); np := coalesce(new.data->'pays', '[]'::jsonb);
   if jsonb_array_length(np) < jsonb_array_length(op) then raise exception '%', msg; end if;
   for i in 0 .. jsonb_array_length(op) - 1 loop
-    if op->i is distinct from np->i then raise exception '%', msg; end if;
+    -- The bank rebate of a payment made after the lock date can still be added or corrected (it often comes in later).
+    if op->i is distinct from np->i and not coalesce(op->i->>'d' > lk and np->i->>'d' > lk
+         and coalesce(nullif(op->i->>'rbd', ''), op->i->>'d') > lk and coalesce(nullif(np->i->>'rbd', ''), np->i->>'d') > lk
+         and (select jsonb_object_agg(key, value) from jsonb_each(op->i) where key not in ('rb', 'rbd') and value not in ('null'::jsonb, '""'::jsonb))
+           = (select jsonb_object_agg(key, value) from jsonb_each(np->i) where key not in ('rb', 'rbd') and value not in ('null'::jsonb, '""'::jsonb)), false) then
+      raise exception '%', msg;
+    end if;
   end loop;
   for i in jsonb_array_length(op) .. jsonb_array_length(np) - 1 loop
     if coalesce(np->i->>'d', '') <= lk then raise exception '% — new payments must be dated after the lock date', msg; end if;

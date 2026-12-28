@@ -292,7 +292,7 @@
   /* Money that moved inside the locked period on an invoice, bill, payslip or claim of a later period (a deposit, a salary paid early).
    * It is in the closed books from the day it was paid, so what counts in the books (date, amount, how it was paid) is locked too;
    * numbers and notes are not. The database has the same rule (gl_locked_pays in sql/38-lock-early-payments.sql). */
-  const PAYF = ['k', 'd', 'a', 'fa', 'm', 'bk', 'fac', 'fd', 'who', 'rf', 'ct', 'rel', 'ac', 'off'];
+  const PAYF = ['k', 'd', 'a', 'fa', 'm', 'bk', 'fac', 'fd', 'who', 'rf', 'ct', 'rel', 'ac', 'off', 'rb', 'rbd'];
   function lockedPays(r, lockDate) {
     if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(lockDate || '')) return [];
     const inn = d => !!d && String(d) <= lockDate, T = r.t;
