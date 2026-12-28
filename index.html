@@ -2271,22 +2271,31 @@ const bands=GLCalc.bands;
 function taxOwn(p,n,k,fix){const by={};let emp=r2(num(p.oi&&p.oi.oemp)*k),rent=r2(num(p.oi&&p.oi.oren)*k),pcb=0,ded=0;const nm=new Map();
  oiL(from,to).filter(x=>x.kind===OEMP||x.kind===OREN).forEach(x=>{pcb+=num(x.pcb)*k;const dd=r2(x.cut-num(x.pcb));ded+=dd;const w=n>1?String(x.who||'').trim().replace(/\s+/g,' '):'';if(!w)return;const key=w.toLowerCase();if(!nm.has(key))nm.set(key,w);const o=by[key]=by[key]||{emp:0,rent:0,ded:0};o[x.kind===OEMP?'emp':'rent']+=x.a*k;o.ded+=dd});
  // more names than the number of partners filled in: one partner may be spelt two ways, so all of it is shared equally and the page says so
- const over=fix&&nm.size>n,N=over?n:Math.max(n,nm.size),K=over?[]:[...nm.keys()],le=r2(emp-sum(K,q=>by[q].emp)),lr=r2(rent-sum(K,q=>by[q].rent)),ld=r2(ded-sum(K,q=>by[q].ded));
- return {emp,rent,pcb:r2(pcb),N,warn:over?`Other Income has ${nm.size} partner names (${[...nm.values()].join(', ')}), but the number of partners here is ${n}. Until this is corrected, the salary and rent are shared equally. Use the same spelling for each partner, or change the number of partners.`:'',list:(n>1?taxNames(nm,N,over):[{k:'',name:'Owner'}]).map(q=>{const o=!over&&by[q.k]||{emp:0,rent:0,ded:0};return {name:q.name,only:q.only,emp:r2(o.emp+le/N),rent:r2(o.rent+lr/N),ded:r2(o.ded+ld/N)}})}}
+ const over=fix&&nm.size>n,N=over?n:Math.max(n,nm.size),K=over?[]:[...nm.keys()],T=n>1?taxNames(nm,N,over):[{k:'',name:'Owner'}],le=r2(emp-sum(K,q=>by[q].emp)),lr=r2(rent-sum(K,q=>by[q].rent)),ld=r2(ded-sum(K,q=>by[q].ded));
+ return {emp,rent,pcb:r2(pcb),N,sig:T.sig,warn:over?`Other Income has ${nm.size} partner names (${[...nm.values()].join(', ')}), but the number of partners here is ${n}. Until this is corrected, the salary and rent are shared equally. Use the same spelling for each partner, or change the number of partners.`:'',list:T.map(q=>{const o=!over&&by[q.k]||{emp:0,rent:0,ded:0};return {name:q.name,only:q.only,emp:r2(o.emp+le/N),rent:r2(o.rent+lr/N),ded:r2(o.ded+ld/N)}})}}
 /* Who the N partners are. A period of a few months may have the income of one partner only, so the other names come from the whole year, then from the
- * relief lists saved for the year, then from last year. If more names are left than places, nobody is guessed: "Partner 2". only = known from a saved list, not from this year's income. */
-function taxNames(nm,N,over){const ya=+to.slice(0,4),a=ya+'-01-01',b=ya+'-12-31',txt=new Map(nm),has=new Set(over?[]:nm.keys()),ord=[],oin=(f,t)=>oiL(f,t).filter(x=>x.kind===OEMP||x.kind===OREN).sort((p,q)=>String(p.no).localeCompare(String(q.no),'en',{numeric:true})).map(x=>x.who),lst=y=>rlRec(co,y).sort((p,q)=>num(p.slot)-num(q.slot)).map(r=>r.who);
- const src=over?[lst(ya)]:[oin(from<a?from:a,to>b?to:b),lst(ya),[...oin((ya-1)+a.slice(4),(ya-1)+b.slice(4)),...lst(ya-1)]];let own=0;
- for(const l of src){const c=[];l.forEach(w=>{const s=String(w||'').trim().replace(/\s+/g,' '),k=s.toLowerCase();if(!s||rlGen(s)&&!nm.has(k))return;if(!txt.has(k))txt.set(k,s);if(!ord.includes(k))ord.push(k);if(!has.has(k)&&!c.includes(k))c.push(k)});if(l===src[0]&&!over)own=ord.length;if(c.length>N-has.size)break;c.forEach(k=>has.add(k))}
+ * relief lists saved for the year, then from last year. If more names are left than places, nobody is guessed: "Partner 2", and the page asks. The answer is
+ * kept in the list (ok = the situation it was given in, sig) and counts while that is the same. only = known from a saved list, not from this year's income. */
+function taxNames(nm,N,over){const ya=+to.slice(0,4),a=ya+'-01-01',b=ya+'-12-31',txt=new Map(nm),has=new Set(over?[]:nm.keys()),ord=[],oin=(f,t)=>oiL(f,t).filter(x=>x.kind===OEMP||x.kind===OREN).sort((p,q)=>String(p.no).localeCompare(String(q.no),'en',{numeric:true})).map(x=>x.who),rec=y=>rlRec(co,y).sort((p,q)=>num(p.slot)-num(q.slot)),L=rec(ya),lst=y=>rec(y).map(r=>r.who);
+ const src=over?[lst(ya)]:[oin(from<a?from:a,to>b?to:b),lst(ya),[...oin((ya-1)+a.slice(4),(ya-1)+b.slice(4)),...lst(ya-1)]];let own=0,sig='';
+ for(const l of src){const c=[];l.forEach(w=>{const s=String(w||'').trim().replace(/\s+/g,' '),k=s.toLowerCase();if(!s||rlGen(s)&&!nm.has(k))return;if(!txt.has(k))txt.set(k,s);if(!ord.includes(k))ord.push(k);if(!has.has(k)&&!c.includes(k))c.push(k)});if(l===src[0]&&!over)own=ord.length;
+  // a name that is not among last year's is a new partner or another spelling of one of them: then last year's names are not used, or one person could be here twice
+  if(l===src[2]&&[...has].some(k=>!rlGen(k)&&!l.some(w=>rlLo(w)===k)))break;
+  // a saved list without a name keeps its place too
+  const held=l===src[over?0:1]?new Set(L.filter(r=>rlGen(r.who)&&num(r.slot)>=has.size&&num(r.slot)<N).map(r=>num(r.slot))).size:0;
+  if(c.length>N-has.size-held){sig=N+'/'+(N-has.size);L.filter(r=>r.ok===sig&&!rlGen(r.who)).sort((p,q)=>num(q.u)-num(p.u)).forEach(r=>{if(has.size<N)has.add(rlLo(r.who))});L.forEach(r=>{const k=rlLo(r.who);if(has.has(k)&&!ord.includes(k)){ord.push(k);txt.set(k,r.who)}});break}
+  c.forEach(k=>has.add(k))}
  // "Partner 2" typed as a name on Other Income is the second place
  const out=Array(N).fill(''),rest=ord.filter(k=>has.has(k)).filter(k=>{const m=/^partner (\d+)$/.exec(k),j=m?+m[1]-1:-1;if(j>=0&&j<N&&!out[j]){out[j]=k;return false}return true});
- return out.map((k,i)=>{k=k||rest.shift()||'';return {k,name:k&&k!=='partner '+(i+1)?txt.get(k):'Partner '+(i+1),only:!!k&&ord.indexOf(k)>=own}})}
+ // a partner known only from the saved list keeps the place it was saved in, so the names do not move after a save
+ const inc=rest.filter(k=>ord.indexOf(k)<own).length;L.forEach(r=>{const k=rlLo(r.who),j=num(r.slot),q=rest.indexOf(k);if(q>=0&&ord.indexOf(k)>=own&&j>=inc&&j<N&&!out[j]){out[j]=k;rest.splice(q,1)}});
+ return Object.assign(out.map((k,i)=>{k=k||rest.shift()||'';return {k,name:k&&k!=='partner '+(i+1)?txt.get(k):'Partner '+(i+1),only:!!k&&ord.indexOf(k)>=own}}),{sig})}
 /* Personal tax reliefs (t 'txr'): one record a person and year of assessment {ya, slot, who, v:{relief key: RM, number of children or true}}.
  * The list, limits and sums are in calc.js (GLCalc.reliefList / reliefs). Family details: only an admin log-in can read them (sql/40).
  * A list belongs to the partner with its name. A list without a name (saved before the partners had names) goes by position. Nothing else is guessed:
  * a list that fits nobody is in .left, a second list of the same person in .dup, and the page asks. */
 const rlGen=w=>!w||/^(partner \d+|owner)$/i.test(String(w).trim()),rlLo=x=>String(x||'').trim().replace(/\s+/g,' ').toLowerCase(),rlRec=(c,ya)=>R.filter(r=>r.t==='txr'&&r.co===c&&+r.ya===ya);
-function rlOf(ya,names,c){const T=rlRec(c||co,ya),used=new Set(),free=()=>T.filter(r=>!used.has(r)),take=q=>{if(q)used.add(q);return q||null},same=(r,i)=>rlGen(r.who)?rlGen(names[i])&&num(r.slot)===i:rlLo(r.who)===rlLo(names[i]);
+function rlOf(ya,names,c){const T=rlRec(c||co,ya).sort((p,q)=>(q.ok?1:0)-(p.ok?1:0)),used=new Set(),free=()=>T.filter(r=>!used.has(r)),take=q=>{if(q)used.add(q);return q||null},same=(r,i)=>rlGen(r.who)?rlGen(names[i])&&num(r.slot)===i:rlLo(r.who)===rlLo(names[i]);
  const out=names.map((n,i)=>rlGen(n)?null:take(free().find(r=>same(r,i))));names.forEach((n,i)=>{if(!out[i])out[i]=take(free().find(r=>rlGen(r.who)&&num(r.slot)===i))});
  // the only partner without a name and the only list without a name
  const f=out.map((r,i)=>r?-1:i).filter(i=>i>=0),l=free();if(f.length===1&&l.length===1&&rlGen(names[f[0]])&&rlGen(l[0].who)&&num(l[0].slot)<names.length)out[f[0]]=take(l[0]);
@@ -2302,7 +2311,7 @@ function taxCalc(){const ya=+to.slice(0,4),TT=GLCalc.taxTables(ya),CIT_SME=TT.CI
  // a business loss of the year is taken off the owner's other income of the same year
  const one=(o,i)=>{const share=r2((own?adj:Math.max(0,adj))/n),inc=r2(share+o.emp+o.rent),R=rlSum(ya,RR[i],inc),t=GLCalc.personalTax(ya,inc,R);return {name:o.name,only:o.only,emp:o.emp,rent:o.rent,ded:o.ded,share,inc,R,rec:RR[i],don:t.don,ci:t.ci,b:t.b,rebate:t.rebate,zak:t.zak,per:t.tax}};
  const P=O.list.map(one),A=P[0],same=P.length===1||P.every(x=>x.ci===A.ci&&x.emp===A.emp&&x.rent===A.rent&&!x.rec),tax=r2(sum(P,x=>x.per)),pcb=O.pcb;
- return Object.assign({ya,type,company:false,profit,proj,addb,ca,caLeft,warn:O.warn,oth,adj,n,own,emp:O.emp,rent:O.rent,pcb,P,same,tax,paid,bal:r2(tax-paid-pcb)},{share:A.share,inc:A.inc,ci:r2(sum(P,x=>x.ci)/n),b:A.b,R:A.R,don:A.don,rebate:A.rebate,zak:A.zak,per:A.per})}
+ return Object.assign({ya,type,company:false,profit,proj,addb,ca,caLeft,warn:O.warn,sig:O.sig,oth,adj,n,own,emp:O.emp,rent:O.rent,pcb,P,same,tax,paid,bal:r2(tax-paid-pcb)},{share:A.share,inc:A.inc,ci:r2(sum(P,x=>x.ci)/n),b:A.b,R:A.R,don:A.don,rebate:A.rebate,zak:A.zak,per:A.per})}
 // Lines of one person: donations, each relief that counts, and the total.
 const rlRows=o=>{const l=o.R.rows.filter(r=>r.g!=='off'&&r.a>0.004);return [...(o.don>0.004?[['  Less: donations',-o.don]]:[]),...l.map(r=>['  Less: '+(l.length<2&&r.k==='self'?'personal relief ('+r.t.charAt(0).toLowerCase()+r.t.slice(1)+')':r.t+(r.kind==='num'?' ('+r2(r.a/r.max)+')':'')),-r.a]),...(l.length>1?[['  Total reliefs',-o.R.total,'t']]:[])]},
  rlOff=o=>[...(o.rebate?[['  Less: tax rebate (chargeable income up to RM 35,000)'+(o.R.spouse?', with husband / wife':''),-o.rebate]]:[]),...(o.zak>0.004?[['  Less: zakat / fitrah',-o.zak]]:[])];
@@ -2317,7 +2326,10 @@ function taxRows(x){const r=[['Business profit','','h'],['  Profit before tax (f
  r.push(...(x.pcb?[['  Less: PCB already taken off the salary',-x.pcb]]:[]),['  Less: tax already paid / instalments',-x.paid],[x.bal>=0?'Balance still to pay':'Overpaid (refund due)',Math.abs(x.bal),'t']);return r}
 const taxPc=(T,i)=>Math.round(T[i][1]*100)+'%';
 /* The list of reliefs: a box each, its limit beside it, and what counts worked out while typing. */
+// RLW = the place of the partner shown. While it is the place of the last drawing, the page follows the person (RLB), also when the names move.
 let RLW=0;
+const rlAt=(P,id,name)=>{const i=id?P.findIndex(p=>p.rec&&p.rec.id===id):-1;return i<0?P.findIndex(p=>rlLo(p.name)===rlLo(name)):i},
+ rlGo=(id,name,i)=>{const x=taxCalc(),j=x.company?-1:rlAt(x.P,id,name);RLW=j<0?i:j;RLB=null;render();return x.company?'':x.P[Math.min(RLW,x.P.length-1)].name};
 /* What was typed and not saved yet stays here (only in this browser window) when the page is drawn again. RLB = the list the form was drawn from:
  * person, record id, its version u and values v0, and d = its unsaved typing, one of RLD. TXD = typed boxes of "Adjust the estimate" by company, TXS = the settings that form was drawn from. */
 let RLB=null,RLD=[],TXD={},TXS=null;
@@ -2338,21 +2350,22 @@ const rlFrom=(f,ya)=>{const v={};GLCalc.reliefList(ya).forEach(o=>{const e=f.ele
  rl0=n=>RM(n).replace('.00',''),rlMax=o=>o.kind==='auto'?'':o.kind==='num'?rl0(o.max)+' each':o.kind==='tick'?rl0(o.max):o.k==='don'?'max 10%':o.max==null?'no limit':'max '+rl0(o.max),
  rlIn=o=>o.cap==='sp'?(o.kind==='amt'?'One limit together with husband / wife':''):o.cap&&(GLCalc.RELIEF_CAPS[o.cap]>o.max||o.k==='ld')?'Inside the '+rl0(GLCalc.RELIEF_CAPS[o.cap])+' limit':'';
 const rlWhy=(o,inc)=>o.inp-o.a<0.005?(o.kind==='num'&&o.a?rl0(o.a)+' counts':''):o.need?'Tick “no income” above first':o.of&&o.a<0.005?'Key in the number of disabled children above first':o.a<0.005&&o.one?'Only one house counts':o.k==='don'?'Only '+RM(o.a)+' counts (10% of the income)':o.a<0.005?'Not counted: the shared limit is used up':'Only '+RM(o.a)+' counts';
-function rlCard(x){const i=Math.min(RLW,x.P.length-1),o=x.P[i],ya=x.ya,G=GLCalc.RELIEF_GROUPS,nm=x.P.map(p=>p.name),A=rlOf(ya,nm),D=rlDraft(ya,x.P);x.P.forEach((p,j)=>{if(D[j])D[j]=rlMerge(D[j],p.rec)});const d=D[i],wide=innerWidth>760,ed=rlSave(),past=ed&&!o.rec&&rlOf(ya-1,nm)[i];
+function rlCard(x){const W=RLB&&RLB.co===co&&RLB.i===RLW?rlAt(x.P,RLB.id,RLB.name):-1,i=RLW=W<0?Math.min(RLW,x.P.length-1):W,o=x.P[i],ya=x.ya,G=GLCalc.RELIEF_GROUPS,nm=x.P.map(p=>p.name),A=rlOf(ya,nm),D=rlDraft(ya,x.P);x.P.forEach((p,j)=>{if(D[j])D[j]=rlMerge(D[j],p.rec)});const d=D[i],wide=innerWidth>760,ed=rlSave(),past=ed&&!o.rec&&rlOf(ya-1,nm)[i];
  RLB={co,ya,i,name:o.name,id:o.rec?o.rec.id:'',u:o.rec?num(o.rec.u):0,v0:(o.rec&&o.rec.v)||{},both:!!(d&&d.both),d};
  const v=d?d.v:RLB.v0,R=GLCalc.reliefs(ya,v,o.inc),who=r=>rlGen(r.who)?(x.n>1||num(r.slot)?'partner '+(num(r.slot)+1):'the owner'):r.who,none=x.P.map((p,j)=>j).filter(j=>!x.P[j].rec),
-  use=(id,js)=>js.map(j=>`<button type="button" class="btn s" data-a="rluse" data-id="${esc(id)}" data-i="${j}">${esc(nm[j])}</button>`).join(' '),ask=[];
+  use=(id,js)=>js.map(j=>`<button type="button" class="btn s" data-a="rluse" data-id="${esc(id)}" data-i="${j}">${esc(nm[j])}</button>`).join(' '),
+  join=id=>x.P.map((p,j)=>p.rec?`<button type="button" class="btn s" data-a="rldup" data-id="${esc(id)}" data-i="${j}">Put it together with the list of ${esc(x.n>1?p.name:'the owner')}</button>`:'').filter(Boolean).join(' '),ask=[];
  // the page asks whose list it is when it cannot know
- if(ed){if(none.length)A.left.forEach(r=>ask.push(`<b class="r">A saved list of ${esc(who(r))} is not used now.</b> Whose list is it? ${use(r.id,none)}`));
+ if(ed){A.left.forEach(r=>ask.push(`<b class="r">A saved list of ${esc(who(r))} is not used now.</b> ${none.length?'Whose list is it? '+use(r.id,none):'If it is the same person under another name:'} ${join(r.id)}`));
   if(x.n>1&&o.rec&&rlGen(o.rec.who)&&!rlGen(o.name))ask.push(`<b>This list was saved before the partners had names.</b> Whose list is it? ${use(o.rec.id,x.P.map((p,j)=>j).filter(j=>!x.P[j].rec||rlGen(x.P[j].rec.who)))}`);
-  if(!o.rec&&!o.only&&!rlGen(o.name))x.P.filter(p=>p.only&&p.rec).forEach(p=>ask.push(`${esc(p.name)} has a saved list, but no income on Other Income this year. If it is another spelling of ${esc(o.name)}, use the list for ${use(p.rec.id,[i])}`));
+  const oth=!o.rec&&!o.only&&!rlGen(o.name)?x.P.filter(p=>p.only&&p.rec):[];RLB.q=!o.rec&&(oth.length>0||A.left.some(r=>!rlGen(r.who)));oth.forEach(p=>ask.push(`${esc(p.name)} has a saved list, but no income on Other Income this year. If it is another spelling of ${esc(o.name)}, use the list for ${use(p.rec.id,[i])}`));
   A.dup[i].forEach(r=>ask.push(`<b class="r">There is a second saved list of ${esc(x.n>1?o.name:'the owner')}.</b> <button type="button" class="btn s" data-a="rldup" data-id="${esc(r.id)}">Put both together</button>`));
   D.left.forEach(q=>ask.push(`<b class="r">Amounts typed for ${esc(q.name)} are not saved yet.</b> <button type="button" class="btn s" data-a="rladd" data-k="${esc(q.k)}">Put them in this list</button> <button type="button" class="btn s" data-a="rldrop" data-k="${esc(q.k)}">Discard</button>`))}
  const row=r=>{const id='r_'+r.k,box=r.kind==='auto'?`<b style="text-align:right">${rl0(r.max)}</b>`:r.kind==='tick'?`<input type="checkbox" name="${id}" ${v[r.k]?'checked':''}>`:`<input type="number" name="${id}" min="0" ${r.kind==='num'?'max="30" step="0.5" inputmode="decimal" placeholder="0"':'step="any" inputmode="decimal" placeholder="RM"'} value="${esc(v[r.k]??'')}">`,w=rlWhy(r);
   return `<label class="rlr"><span>${esc(r.t)}<small>${esc([r.h,rlIn(r)].filter(Boolean).join('. '))}${r.k==='epf'&&o.ded>0.004?`<br><b>Other Income shows ${RM(o.ded)} taken off the salary for EPF, SOCSO and EIS together.</b>`:''}</small></span><span style="text-align:right">${box}<em>${rlMax(r)}</em></span><span class="x w" data-rx="${r.k}" ${w?'':'hidden'}>${esc(w)}</span></label>`};
  return `<div class="card" id="rlc" ${d&&d.sv?'inert':''} style="margin-top:14px"><b>Personal tax reliefs${x.n>1?' of '+esc(o.name):''}, year ${ya}</b><p class="note" style="margin-top:2px">Key in what ${x.n>1?'this partner':'the owner'} paid in ${ya}. Each amount is cut to its legal limit for you. Leave the rest blank.</p>
- ${x.n>1?`<div class="rowa" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${x.P.map((p,j)=>`<button type="button" class="btn s ${j===i?'p':''}" data-a="rlwho" data-i="${j}">${esc(p.name)}${j!==i&&D[j]&&ed?' • not saved':''}</button>`).join('')}</div>`:''}
- ${ask.map(h=>`<p class="note">${h}</p>`).join('')}
+ ${x.n>1?`<div class="rowa" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${x.P.map((p,j)=>`<button type="button" class="btn s ${j===i?'p':''}" data-a="rlwho" data-i="${j}" data-id="${esc(p.rec?p.rec.id:'')}" data-n="${esc(p.name)}">${esc(p.name)}${j!==i&&D[j]&&ed?' • not saved':''}</button>`).join('')}</div>`:''}
+ ${ed?'':'<p class="note">View only: you can try amounts here, but they are not saved.</p>'}${ask.map(h=>`<p class="note">${h}</p>`).join('')}
  ${d&&d.both?'<p class="note"><b class="r">The saved list has changed since you started typing.</b> What you typed is added to it here. Check it, then save.</p>':''}
  ${o.R.old?`<p class="note"><b>The earlier total of ${RM(o.R.total)} is used until you save this list.</b></p>`:''}
  <form id="rlf" data-i="${i}" data-ya="${ya}" data-inc="${o.inc}"><div class="rlg">${Object.keys(G).map(g=>{const l=R.rows.filter(r=>r.g===g);if(!l.length)return '';const t=r2(sum(l,r=>r.a));return `<details ${wide||g==='fam'||t>0?'open':''}><summary>${esc(G[g])}<span data-rg="${g}" class="${t?'':'z'}">${t?RM(t):'0'}</span></summary>${l.map(row).join('')}</details>`}).join('')}</div>
@@ -2368,7 +2381,7 @@ async function taxSave0(o){const f=$('#taxf'),q=$('#rlf'),c0=co,s0=sets(),B=q&&R
  // everything is read before the first save, so opening another company meanwhile changes nothing
  if(B&&B.co===c0){const x=taxCalc(),p=x.company?null:x.P[B.i],r=p&&p.rec,v=rlFrom(q,B.ya),un=rlKey(v)!==rlKey(B.v0);if(!x.company)nm.push(...x.P.map(y=>y.name));
   if(un)rlKeep(q);
-  if(un||o.force){if(!p||x.ya!==B.ya||p.name!==B.name||(r?r.id:'')!==B.id||(r?num(r.u):0)!==B.u){render();toast('This list was changed meanwhile. Check it, then press Save reliefs again');return false}
+  if((un||o.force)&&!(o.tab&&B.q)){if(!p||x.ya!==B.ya||p.name!==B.name||(r?r.id:'')!==B.id||(r?num(r.u):0)!==B.u){render();toast('This list was changed meanwhile. Check it, then press Save reliefs again');return false}
    if(un||!r||!rlGen(p.name)&&rlGen(r.who))rl=Object.assign(r?clean(r):{t:'txr',id:'txr-'+uid()},{co:c0,ya:B.ya,slot:B.i,who:rlGen(p.name)?'':p.name,v})}}
  // only the boxes changed here are saved, so a colleague's change to another box stays
  {const d=txDiff(f);if(Object.keys(d).some(k=>d[k]!==txv(s0,k)))ts=Object.assign({},s0,{t:'set',co:c0,id:s0.id||('set-'+uid())},d)}
@@ -2385,8 +2398,11 @@ async function taxSave0(o){const f=$('#taxf'),q=$('#rlf'),c0=co,s0=sets(),B=q&&R
 // The buttons under the partners' names: whose list it is, two lists of one person, typing that fits nobody.
 async function rlFix(a,b){const q=$('#rlf'),x=taxCalc(),B=RLB,i=+b.dataset.i,r=byId(b.dataset.id);if(!q||x.company||!B||!rlSave())return;
  if(a==='rluse'){const p=x.P[i],z=p&&p.rec;if(!p||!r||r.t!=='txr'||z&&z!==r&&!rlGen(z.who))return render();const s=num(r.slot);
-  await put(Object.assign({},r,{slot:i,who:rlGen(p.name)?'':p.name}),{inForm:true});if(z&&z!==r)await put(Object.assign({},z,{slot:s,who:''}),{inForm:true});RLW=i;render();return toast('This list is now used for '+p.name)}
- if(a==='rldup'){const p=x.P[B.i],z=p&&p.rec;if(!z||!r||r===z)return render();const v=Object.assign({},r.v,z.v);if(rlKey(v)!==rlKey(z.v))await put(Object.assign({},z,{v}),{inForm:true});await del(r.id);render();return toast('Both lists are together now. Check the amounts')}
+  // a place without a name takes the name of the list
+  const g=rlGen(p.name),w=!g?p.name:x.n>1&&!rlGen(r.who)?r.who:'',N=Object.assign({},r,{slot:i,who:w});delete N.ok;if(g&&w)N.ok=x.sig;
+  await put(N,{inForm:true});if(z&&z!==r)await put(Object.assign({},z,{slot:s,who:''}),{inForm:true});return toast('This list is now used for '+rlGo(r.id,p.name,i))}
+ if(a==='rldup'){const o=b.dataset.i!==undefined,j=o?i:B.i,p=x.P[j],z=p&&p.rec;if(!z||!r||r.t!=='txr'||r===z)return render();if(o&&!confirm(`Put both lists together in the list of ${x.n>1?p.name:'the owner'}? Where both have an amount, the one of ${x.n>1?p.name:'the owner'} stays.`))return;
+  const v=Object.assign({},r.v,z.v),nm=o&&x.n>1&&rlGen(z.who)&&!rlGen(p.name);if(nm||rlKey(v)!==rlKey(z.v))await put(Object.assign({},z,{v},nm?{slot:j,who:p.name}:{}),{inForm:true});await del(r.id);rlGo(z.id,p.name,j);return toast('Both lists are together now. Check the amounts')}
  const d=RLD.find(y=>y.k===b.dataset.k);if(!d)return render();
  if(a==='rladd'){rlKeep(q);const v=rlTop(d,rlFrom(q,B.ya));RLD=RLD.filter(y=>y!==d&&y!==B.d);if(rlKey(v)!==rlKey(B.v0))RLD.push({k:uid(),co,ya:B.ya,i:B.i,name:B.name,id:B.id,u:B.u,v0:B.v0,both:B.both,v})}
  else RLD=RLD.filter(y=>y!==d);
@@ -6375,9 +6391,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='loanstmt'){const n=b.dataset.n;const LN=loanAll().filter(l=>l.lender===n&&l.date<=to).sort((x,y)=>lkSort(x).localeCompare(lkSort(y)));let bal=0;const body=LN.map(l=>{const sg=lkSign(l.kind),i=sg>0?num(l.amt):0,o=sg<0?num(l.amt):0;bal=r2(bal+i-o);return [l.sal?fmMon(l.src.month):l.date,l.no||'',lkLbl(l.kind),l.desc||'',i?fm(i):'',o?fm(o):'',fm(bal)]});
   mk('Loan statement '+n+' '+to,'LOAN STATEMENT',[['Name',n],['As at',to]],(d,y)=>{y=AT(d,{startY:y,head:[['Date','Ref','Type','Description','In (RM)','Out (RM)','Balance (RM)']],body,columnStyles:{4:{halign:'right'},5:{halign:'right'},6:{halign:'right'}}})+4;d.setFontSize(8);d.setTextColor(110);d.text('Balance: + = the company owes '+n+';  - = '+n+' owes the company.',14,y+2);d.setTextColor(0);y+=6;totals(d,y,[[bal<-0.005?'Balance owed to the company (RM)':'Balance owed by the company (RM)',fm(Math.abs(bal)),1]])})}
  else if(a==='savetax'||a==='saverl'){b.disabled=true;try{if(await taxSave({force:a==='saverl'})!==false)toast(a==='saverl'?'Reliefs saved. The estimate is updated':'Tax estimate updated')}finally{b.disabled=false}}
- else if(a==='rlwho'){const c=co;if(!rlSave()||await taxSave()!==false){if(c===co){RLW=+b.dataset.i;render()}}}
+ else if(a==='rlwho'){const c=co,{id,n,i}=b.dataset;if(!rlSave()||await taxSave({tab:true})!==false){if(c===co)rlGo(id,n,+i)}}
  else if(['rluse','rldup','rladd','rldrop'].includes(a)){b.disabled=true;try{await rlFix(a,b)}catch(e){render();if(e&&e.conflict)toast('Someone else changed this list. Check it, then try again')}finally{b.disabled=false}}
- else if(a==='rlcopy'){const x=taxCalc(),q=$('#rlf'),i=+q.dataset.i,r=rlOf(x.ya-1,x.P.map(p=>p.name))[i];if(r){GLCalc.reliefList(x.ya).forEach(o=>{const e=q.elements['r_'+o.k],w=(r.v||{})[o.k];if(!e||w===undefined)return;if(o.kind==='tick')e.checked=!!w;else e.value=w});rlKeep(q);rlShow(q);toast('Copied from '+(x.ya-1)+'. Correct the amounts, then press Save reliefs')}}
+ else if(a==='rlcopy'){const x=taxCalc(),q=$('#rlf'),i=+q.dataset.i,r=rlOf(x.ya-1,x.P.map(p=>p.name))[i];if(r){GLCalc.reliefList(x.ya).forEach(o=>{const e=q.elements['r_'+o.k],w=(r.v||{})[o.k];if(!e||w===undefined)return;if(o.kind==='tick')e.checked=!!w;else e.value=w});rlKeep(q);rlShow(q);const w=x.n>1&&rlGen(r.who)&&!rlGen(x.P[i].name)?` the list of partner ${num(r.slot)+1} of ${x.ya-1}. Check that it is the list of ${x.P[i].name}, then`:` ${x.ya-1}. Correct the amounts, then`;toast('Copied from'+w+' press Save reliefs')}}
  else if(a==='taxpdf'){const x=taxCalc();mk('Tax estimate '+co+' '+from+' to '+to,'TAX ESTIMATE',[['Company type',x.type],['Profit period',from+' to '+to]],(d,y)=>{y=stmtPdf(d,y,taxRows(x))+6;d.setFontSize(8);d.setTextColor(90);const tx=d.splitTextToSize((x.warn?x.warn+' ':'')+taxNote(x),182);if(y+tx.length*4>280){d.addPage();y=20}d.text(tx,14,y);d.setTextColor(0)})}
  else if(a==='plpdf'){const p=plV(from,to),bn=brMeta();mk('Profit and Loss '+(bn.length?bn[0][1]+' ':'')+from+' to '+to,'PROFIT & LOSS',[['Period',from+' to '+to],...bn],(d,y)=>stmtPdf(d,y,plRows(p)))}
  else if(a==='bspdf'){const bb=bsCalc(to);mk('Balance Sheet '+to,'BALANCE SHEET',[['As at',to]],(d,y)=>stmtPdf(d,y,bsRows(bb)))}

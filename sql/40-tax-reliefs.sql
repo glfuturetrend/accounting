@@ -2,7 +2,8 @@
 -- Only those who can open that page may read them, also in the change history: an admin, the owner of a demo company,
 -- and an accounting firm's owner or accountant for a company they have a log-in for. Other log-ins of the company do not get them.
 -- For every other record type the rule is the same as before. No table or data is changed. Safe to run again.
--- After running 13 or 18 again, run 34, 37 and 39 and then this file again, in this order (they write the same rules in an older form).
+-- After running 13 again, run 18, 34, 37, 39 and then this file; after running 18 again, run 34, 37, 39 and then this file, in this order
+-- (they write the same rules in an older form).
 create or replace function public.gl_can_read_t(c text, t text) returns boolean
   language sql stable security definer set search_path = public as $$
   select gl_can_read(c) and (gl_admin_on(c) or gl_demo_owns(c)
