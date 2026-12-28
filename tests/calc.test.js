@@ -424,3 +424,100 @@ test('month lock: an EPF or SOCSO payment goes by the day it is paid, not the pa
   assert.equal(C.isLocked({ t: 'stat', month: '2026-12', date: '2026-11-28' }, '2026-11-30'), true); // paid early: it left the bank in the closed month
   assert.equal(C.isLocked({ t: 'pay', month: '2026-11', date: '2026-12-10' }, '2026-11-30'), true);
 });
+
+test('tax tables for YA 2027 (Budget 2027)', () => {
+  const t = C.taxTables(2027), o = C.taxTables(2026);
+  assert.equal(C.bands(100000, t.PIT).tot, 9100);
+  assert.equal(C.bands(1000000, t.PIT).tot, 247600); // PwC and KPMG tables
+  assert.equal(C.bands(2000000, t.PIT).tot, 547600);
+  assert.equal(C.bands(2000000, o.PIT).tot, 528400);
+  assert.equal(C.bands(600000, t.CIT_SME).tot, 21000 + 72000);
+  assert.equal(C.taxTables(2030), t);
+});
+
+test('PCB: 2027 salaries use the relief of 12,000 and the new rates, 2026 salaries do not', () => {
+  assert.equal(C.pcb({ month: '2027-01', gross: 5000, epf: 550 }).pcb, 95);
+  assert.equal(C.pcb({ month: '2026-01', gross: 5000, epf: 550 }).pcb, 110);
+  for (const y of [2026, 2027]) for (const P of [6000, 20000, 34999, 42000, 69000, 99999, 120000, 149999, 200000, 399999, 500000, 900000, 1500000, 3000000]) {
+    const r = C.pcb({ month: y + '-01', gross: (P + (y >= 2027 ? 12000 : 9000)) / 12, epf: 0 });
+    const want = C.bands(P, C.taxTables(y).PIT).tot - (P <= 35000 ? 400 : 0);
+    assert.ok(Math.abs((r.P - r.M) * r.R + r.B - want) < 0.2, y + ' ' + P);
+  }
+  // the bonus of a year is worked out with the same rules
+  const o = { month: '2027-12', gross: 10000, epf: 1100, prevGross: 110000, prevEpf: 12100, prevPcb: 0, bonus: 10000, bonusEpf: 1100 };
+  const tax = C.bands(130000 - 4000 - 12000, C.taxTables(2027).PIT).tot;
+  assert.ok(Math.abs(C.pcbBonus(o).pcb - tax) < 0.2);
+});
+
+const REL = (ya, v, inc) => { const r = C.reliefs(ya, v, inc); r.k = Object.fromEntries(r.rows.map(x => [x.k, x.a])); return r; };
+test('tax reliefs: limits of each year', () => {
+  const max = ya => Object.fromEntries(C.reliefList(ya).map(o => [o.k, o.max]));
+  assert.deepEqual([2024, 2025, 2026, 2027].map(y => max(y).self), [9000, 9000, 9000, 12000]);
+  assert.deepEqual([2024, 2025, 2026, 2027].map(y => max(y).dis), [6000, 7000, 7000, 7000]);
+  assert.deepEqual([2024, 2025, 2026, 2027].map(y => max(y).dsp), [5000, 6000, 6000, 6000]);
+  assert.deepEqual([2024, 2025, 2026, 2027].map(y => max(y).c4), [6000, 8000, 8000, 8000]);
+  assert.deepEqual([2024, 2025, 2026, 2027].map(y => max(y).ld), [4000, 6000, 10000, 10000]);
+  assert.deepEqual([2024, 2025, 2026, 2027].map(y => max(y).emi), [3000, 4000, 4000, 4000]);
+  assert.deepEqual([2024, 2025, 2026, 2027].map(y => max(y).tour), [undefined, undefined, 1000, 1000]);
+  assert.deepEqual([2024, 2025, 2026, 2027].map(y => max(y).loan7), [undefined, 7000, 7000, 7000]);
+  assert.deepEqual([2024, 2025, 2026, 2027].map(y => max(y).post), [undefined, undefined, undefined, 3000]);
+  assert.deepEqual(C.reliefList(2020).map(o => o.k), C.reliefList(2024).map(o => o.k));
+  assert.deepEqual(C.reliefList(2031), C.reliefList(2027));
+  for (const y of [2024, 2025, 2026, 2027]) { const l = C.reliefList(y); assert.equal(new Set(l.map(o => o.k)).size, l.length); assert.ok(l.every(o => C.RELIEF_GROUPS[o.g] && o.t)); }
+  // grandparents count from 2025; hobby courses are a lifestyle relief until 2026
+  const txt = (ya, k) => { const o = C.reliefList(ya).find(x => x.k === k); return o.t + ' ' + o.h; };
+  assert.deepEqual([2024, 2025].map(y => /grandparents/.test(txt(y, 'par') + txt(y, 'parc'))), [false, true]);
+  assert.deepEqual([2026, 2027].map(y => /hobby/i.test(txt(y, 'life'))), [true, false]);
+});
+
+test('tax reliefs: nothing filled in gives the individual relief only', () => {
+  assert.equal(REL(2026, {}, 50000).total, 9000);
+  assert.equal(REL(2026, undefined, 0).total, 9000);
+});
+
+test('tax reliefs: each amount and each shared limit is capped', () => {
+  const r = REL(2026, { life: 9000, sport: 400, par: 7900, parc: 5000, med: 9500, vac: 2000, ld: 9000, edu: 6500, up: 2000, epf: 5000, li: 5000, soc: 999, ev: -50 }, 90000);
+  assert.deepEqual([r.k.life, r.k.sport, r.k.par, r.k.parc, r.k.med, r.k.vac, r.k.ld, r.k.edu, r.k.up, r.k.epf, r.k.li, r.k.soc, r.k.ev], [2500, 400, 7900, 100, 9500, 500, 0, 6500, 500, 4000, 3000, 350, 0]);
+  assert.equal(r.total, 9000 + 2500 + 400 + 8000 + 10000 + 7000 + 7000 + 350);
+  // breastfeeding equipment is on its own until 2026, inside the medical limit from 2027
+  assert.equal(REL(2026, { med: 10000, bf: 1000 }).total - 9000, 11000);
+  assert.equal(REL(2027, { med: 10000, bf: 1000 }).total - 12000, 10000);
+  // 2027: skills courses 3,000 and hobby courses / tuition 2,000, together with the study fees at most 7,000
+  assert.equal(REL(2027, { up: 5000 }).total, 15000);
+  assert.equal(REL(2027, { up: 5000, tui: 5000 }).total, 17000);
+  assert.equal(REL(2027, { edu: 4000, up: 3000, tui: 2000 }).total, 19000);
+  assert.equal(REL(2026, { up: 5000, tui: 5000 }).total, 11000);
+});
+
+test('tax reliefs: family', () => {
+  assert.equal(REL(2026, { sp: true, dsp: true }).total, 9000 + 4000 + 6000);
+  assert.equal(REL(2026, { dsp: true }).total, 9000); // needs the husband / wife relief
+  assert.equal(REL(2026, { sp: true, alim: 3000 }).total, 13000); // one limit
+  assert.equal(REL(2026, { alim: 3000 }).total, 12000);
+  assert.equal(REL(2026, { c1: 2, c2: 1, c3: 0.5 }).total, 9000 + 4000 + 2000 + 4000);
+  assert.equal(REL(2026, { c4: 1, c5: 3 }).total, 9000 + 8000 + 8000); // not more students than disabled children
+  assert.equal(REL(2024, { c4: 1, c5: 1 }).total, 9000 + 6000 + 8000);
+});
+
+test('tax reliefs: only one first home counts', () => {
+  assert.equal(REL(2026, { loan7: 6000, loan5: 9000 }).total, 15000);
+  assert.equal(REL(2026, { loan7: 1000, loan5: 9000 }).total, 14000);
+  assert.equal(REL(2026, { loan7: 5000, loan5: 5000 }).total, 14000);
+});
+
+test('personal tax: donations, rebates and zakat', () => {
+  let R = C.reliefs(2026, { don: 20000 }, 80000), t = C.personalTax(2026, 80000, R);
+  assert.equal(t.don, 8000); assert.equal(t.ci, 63000); assert.equal(R.total, 9000);
+  // a gift to the Government counts in full, only approved bodies have the 10% limit
+  assert.equal(C.personalTax(2026, 40000, C.reliefs(2026, { don: 10000, gov: 10000 }, 40000)).don, 14000);
+  assert.equal(C.personalTax(2026, 5000, C.reliefs(2026, { gov: 9000 }, 5000)).ci, 0);
+  t = C.personalTax(2026, 40000, C.reliefs(2026, {}, 40000)); // 31,000: 150 + 330 − 400
+  assert.equal(t.tax, 80); assert.equal(t.rebate, 400);
+  t = C.personalTax(2026, 44000, C.reliefs(2026, { sp: true }, 44000)); // 31,000 with a husband / wife without income
+  assert.equal(t.rebate, 480); assert.equal(t.tax, 0);
+  t = C.personalTax(2026, 80000, C.reliefs(2026, { zak: 99999 }, 80000));
+  assert.equal(t.tax, 0); assert.equal(t.zak, t.b.tot); // never paid back
+  t = C.personalTax(2026, 80000, C.reliefs(2026, { zak: 100 }, 80000));
+  assert.equal(t.tax, 3790); // 71,000: 3,700 + 190, less 100
+  assert.equal(C.personalTax(2026, -500, C.reliefs(2026, { don: 50 }, -500)).tax, 0);
+});
