@@ -179,6 +179,23 @@ Needs SQL steps 1, 2 and 3 re-run (in that order) after this update. Demo compan
 ## Recurring Entries
 Press **Repeat** next to an expense or a sales invoice to repeat it every month, every 3 or 6 months, or every year, with an optional stop date. **Recurring Entries** lists them. When a date comes, the dashboard shows a reminder; press **Create now** (or **Create all due**) and the entries are made with new numbers. Missed dates are caught up. Nothing is created without pressing the button. Repeated sales invoices start unpaid. The day of the month is kept: the 31st becomes the last day in shorter months.
 
+Other income (salary, rent received) is never made ahead, because the money may not have come in yet: on each date there is a reminder, then **Key in** opens a filled-in form.
+
+## Other income
+**Other Income** (Sales) records money that does not come from sales. Type `oin` in the `recs` table; only admins and accountants see it (clerks and branch log-ins do not).
+- **Employment income** (enterprise and partnership only): the owner's gross salary, with the PCB and the EPF, SOCSO and EIS taken off. **Rental income**, **Bank rebate / cashback** and **Other income** are for every company.
+- **Received into** the company's bank or cash, or the **owner's own account**. Money kept outside the company, and what was taken off a salary, shows as *Owner's drawings* on the Balance Sheet, so the bank balance stays right.
+- Profit & Loss lists it after *Profit before other income*. Accounts: 530 other income, 533 bank rebate, 534 rental, 535 employment, 130 owner's drawings.
+- **Tax Estimation** of an enterprise or partnership counts salary and rent as the owner's own income, takes a business loss off it, and takes off the PCB already paid. In a partnership, *Whose income?* decides which partner is taxed on it (blank = shared).
+
+## Bank rebate on a payment
+Expenses, the Pay boxes for supplier bills and statutory payments have **Bank rebate / cashback received** and the date it came in. The payment stays at the full amount; the rebate is money in, under Other income. It is stored on the payment (`rb`, `rbd`) and goes when the payment is deleted. One payment for several bills has one rebate. `sql/39-bank-rebate.sql` locks it with the payment in a closed month. The rebate of a payment made after the lock date can still be added or corrected, also on a bill of a closed month; for a payment inside the closed month, key the rebate in on Other Income. The same file hides the reminders of the owner's salary and rent from log-ins limited to one branch.
+
+**Bank Statement Match** uses each entry in the books for one bank line only, puts an unpaid invoice or bill named in the bank text first, and also knows a payment the bank took less its rebate.
+
+## Expense categories
+The category lists are the expense accounts of the Chart of Accounts, with the same numbers, names and order. Records keep the original category key, so renaming an account changes old records and reports too.
+
 ## Invoice sent to customer
 Sales Invoices has a **Sent to customer** column with two ticks, **Email** and **WhatsApp**. Press one after sending the invoice; it saves today's date (press again to untick). The dates can also be changed in the invoice form. A note above the list counts invoices in the period not yet sent.
 
