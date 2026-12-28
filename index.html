@@ -244,6 +244,10 @@ tr.hh td{font-weight:600;background:var(--soft)}
 td.nw,th{white-space:nowrap}
 .hd h1{flex:1 1 260px}@media(max-width:600px){.hd{align-items:center}.hd h1{flex:1 1 auto;margin:0}.hd .acts{display:flex;flex-wrap:wrap;gap:8px}.hd .acts:has(.srch){width:100%}.hd .srch{flex:1 0 100%;width:auto;max-width:none}.hd .acts:has(.srch)>.btn,.hd .acts:has(.srch)>.colsel{flex:1 1 auto}.hd .acts:has(.srch)>.colsel{display:flex}.hd .acts:has(.srch)>.colsel>summary{flex:1;justify-content:center}}.srch{width:220px}
 .fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.rlg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;align-items:start;margin:10px 0}
+.rlg details{border:1px solid var(--line);border-radius:10px;padding:0 12px}.rlg summary{overflow:hidden;cursor:pointer;padding:10px 0;font-weight:600}.rlg summary span{float:right;font-weight:600}.rlg summary span.z{color:var(--mute);font-weight:400}
+.rlr{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.rlr small{display:block;color:var(--mute);line-height:1.35}.rlr input[type=number]{width:100%;text-align:right}.rlr input[type=checkbox]{width:22px;height:22px;min-height:0;justify-self:end;margin:0}.rlr .x{grid-column:1/-1;font-size:13px}.rlr em{display:block;text-align:right;font-style:normal;font-size:12.5px;color:var(--mute);margin-top:3px;white-space:nowrap}
+.rlsum b{white-space:nowrap}.rlsum{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .g2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
 @media(max-width:1000px){.g2{grid-template-columns:1fr}}
 .alert{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.alert:last-child{border:0}
@@ -450,7 +454,7 @@ body.ro [data-a=ppnew],body.ro [data-a=mkscn],body.ro [data-a=ppuse],body.ro [da
 
 <script>if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location=window.self.location}catch(e){}}</script><script src="config.js"></script>
 <script src="supabase.js"></script>
-<script src="calc.js?v=20261228a"></script>
+<script src="calc.js?v=20261228b"></script>
 <script src="qrcode.js"></script>
 <script src="stmtmatch.js?v=3"></script>
 <script src="bankrec.js?v=1"></script>
@@ -618,7 +622,7 @@ async function loadMeta(){
  {const {data:tr,error:te}=await sb.from('trials').select('email,company,started,ends,paid').order('ends');TRIALS=te?[]:(tr||[])}
  {const a=await sb.from('firms').select('*').order('name'),b=await sb.from('firm_staff').select('firm_id,email,role'),c=await sb.from('firm_clients').select('firm_id,company,added_at').order('company');FIRMS=a.error?[]:(a.data||[]);FSTAFF=b.error?[]:(b.data||[]);FCLI=c.error?[]:(c.data||[]);firmBrand()}META_OK=true}
 const myEmail=()=>String(ME&&ME.email||'').toLowerCase();
-const SUS_OK=['go','close','suslang','signout','edit','hist','audit','attview','taskgo','pendgo','stkprj','stkprjx','stklay','pgmore','pgall','rowmore'],SUS_MSG={en:'view only. Chat with us on WhatsApp to restore it.',zh:'仅可查看。请通过 WhatsApp 联系我们恢复。',ms:'lihat sahaja. Hubungi kami di WhatsApp untuk memulihkannya.'};
+const SUS_OK=['go','close','rlwho','suslang','signout','edit','hist','audit','attview','taskgo','pendgo','stkprj','stkprjx','stklay','pgmore','pgall','rowmore'],SUS_MSG={en:'view only. Chat with us on WhatsApp to restore it.',zh:'仅可查看。请通过 WhatsApp 联系我们恢复。',ms:'lihat sahaja. Hubungi kami di WhatsApp untuk memulihkannya.'};
 const isSus=em=>SUS.some(x=>String(x.email).toLowerCase()===String(em).toLowerCase());
 /* ---------- Free 14-day trial ---------- */
 const myTrial=()=>TRIALS.find(x=>String(x.email).toLowerCase()===myEmail());
@@ -835,7 +839,7 @@ function boot(){
  $('#aeye').addEventListener('click',()=>{const i=$('#apass'),show=i.type==='password';i.type=show?'text':'password';$('#aeye').textContent=show?'Hide':'Show';$('#aeye').setAttribute('aria-label',show?'Hide password':'Show password')});
  if(!sb){showAuth();msg('This website is not connected to its database yet. Fill in config.js (see README).',true);$('#ago').disabled=true;return}
  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){showAuth();setAM('newpw');return}
-  if(session&&session.user){if(AM!=='newpw')enter(session.user)}else if(ev==='SIGNED_OUT'||!inApp){showAuth()}});
+  if(session&&session.user){if(AM!=='newpw')enter(session.user)}else if(ev==='SIGNED_OUT'||!inApp){if(ev==='SIGNED_OUT'){RLB=null;RLD=[];TXD={}}showAuth()}});
  sb.auth.getSession().then(({data})=>{if(data.session&&AM!=='newpw')enter(data.session.user);else if(!inApp)showAuth()});
 }
 
@@ -2303,31 +2307,148 @@ function agingView(kind){const a=to,rows=aging(kind,a,true,true),title=kind==='a
 const bands=GLCalc.bands;
 // Enterprise / partnership: the owner's own salary and rent are separate from the business. Whose they are (partner's name) matters for the tax of each partner;
 // with no name they are shared by all partners.
-function taxOwn(p,n,k,fix){const by={};let emp=r2(num(p.oi&&p.oi.oemp)*k),rent=r2(num(p.oi&&p.oi.oren)*k),pcb=0;const nm=new Map();
- oiL(from,to).filter(x=>x.kind===OEMP||x.kind===OREN).forEach(x=>{pcb+=num(x.pcb)*k;const w=n>1?String(x.who||'').trim().replace(/\s+/g,' '):'';if(!w)return;const key=w.toLowerCase();if(!nm.has(key))nm.set(key,w);const o=by[key]=by[key]||{emp:0,rent:0};o[x.kind===OEMP?'emp':'rent']+=x.a*k});
+function taxOwn(p,n,k,fix){const by={};let emp=r2(num(p.oi&&p.oi.oemp)*k),rent=r2(num(p.oi&&p.oi.oren)*k),pcb=0,ded=0;const nm=new Map();
+ oiL(from,to).filter(x=>x.kind===OEMP||x.kind===OREN).forEach(x=>{pcb+=num(x.pcb)*k;const dd=r2(x.cut-num(x.pcb));ded+=dd;const w=n>1?String(x.who||'').trim().replace(/\s+/g,' '):'';if(!w)return;const key=w.toLowerCase();if(!nm.has(key))nm.set(key,w);const o=by[key]=by[key]||{emp:0,rent:0,ded:0};o[x.kind===OEMP?'emp':'rent']+=x.a*k;o.ded+=dd});
  // more names than the number of partners filled in: one partner may be spelt two ways, so all of it is shared equally and the page says so
- const over=fix&&nm.size>n,N=over?n:Math.max(n,nm.size),K=over?[]:[...nm.keys()],le=r2(emp-sum(K,q=>by[q].emp)),lr=r2(rent-sum(K,q=>by[q].rent));
- return {emp,rent,pcb:r2(pcb),N,warn:over?`Other Income has ${nm.size} partner names (${[...nm.values()].join(', ')}), but the number of partners here is ${n}. Until this is corrected, the salary and rent are shared equally. Use the same spelling for each partner, or change the number of partners.`:'',list:Array.from({length:N},(_,i)=>{const o=by[K[i]]||{emp:0,rent:0};return {name:nm.get(K[i])||(N>1?'Partner '+(i+1):'Owner'),emp:r2(o.emp+le/N),rent:r2(o.rent+lr/N)}})}}
+ const over=fix&&nm.size>n,N=over?n:Math.max(n,nm.size),K=over?[]:[...nm.keys()],T=n>1?taxNames(nm,N,over):[{k:'',name:'Owner'}],le=r2(emp-sum(K,q=>by[q].emp)),lr=r2(rent-sum(K,q=>by[q].rent)),ld=r2(ded-sum(K,q=>by[q].ded));
+ return {emp,rent,pcb:r2(pcb),N,sig:T.sig,warn:over?`Other Income has ${nm.size} partner names (${[...nm.values()].join(', ')}), but the number of partners here is ${n}. Until this is corrected, the salary and rent are shared equally. Use the same spelling for each partner, or change the number of partners.`:'',list:T.map(q=>{const o=!over&&by[q.k]||{emp:0,rent:0,ded:0};return {name:q.name,only:q.only,emp:r2(o.emp+le/N),rent:r2(o.rent+lr/N),ded:r2(o.ded+ld/N)}})}}
+/* Who the N partners are. A period of a few months may have the income of one partner only, so the other names come from the whole year, then from the
+ * relief lists saved for the year, then from last year. If more names are left than places, nobody is guessed: "Partner 2", and the page asks. The answer is
+ * kept in the list (ok = the situation it was given in, sig) and counts while that is the same. only = known from a saved list, not from this year's income. */
+function taxNames(nm,N,over){const ya=+to.slice(0,4),a=ya+'-01-01',b=ya+'-12-31',txt=new Map(nm),has=new Set(over?[]:nm.keys()),ord=[],oin=(f,t)=>oiL(f,t).filter(x=>x.kind===OEMP||x.kind===OREN).sort((p,q)=>String(p.no).localeCompare(String(q.no),'en',{numeric:true})).map(x=>x.who),rec=y=>rlRec(co,y).sort((p,q)=>num(p.slot)-num(q.slot)),L=rec(ya),lst=y=>rec(y).map(r=>r.who);
+ const src=over?[lst(ya)]:[oin(from<a?from:a,to>b?to:b),lst(ya),[...oin((ya-1)+a.slice(4),(ya-1)+b.slice(4)),...lst(ya-1)]];let own=0,sig='';
+ for(const l of src){const c=[];l.forEach(w=>{const s=String(w||'').trim().replace(/\s+/g,' '),k=s.toLowerCase();if(!s||rlGen(s)&&!nm.has(k))return;if(!txt.has(k))txt.set(k,s);if(!ord.includes(k))ord.push(k);if(!has.has(k)&&!c.includes(k))c.push(k)});if(l===src[0]&&!over)own=ord.length;
+  // a name that is not among last year's is a new partner or another spelling of one of them: then last year's names are not used, or one person could be here twice
+  if(l===src[2]&&[...has].some(k=>!rlGen(k)&&!l.some(w=>rlLo(w)===k)))break;
+  // a saved list without a name keeps its place too
+  const held=l===src[over?0:1]?new Set(L.filter(r=>rlGen(r.who)&&num(r.slot)>=has.size&&num(r.slot)<N).map(r=>num(r.slot))).size:0;
+  if(c.length>N-has.size-held){sig=N+'/'+(N-has.size);L.filter(r=>r.ok===sig&&!rlGen(r.who)).sort((p,q)=>num(q.u)-num(p.u)).forEach(r=>{if(has.size<N)has.add(rlLo(r.who))});L.forEach(r=>{const k=rlLo(r.who);if(has.has(k)&&!ord.includes(k)){ord.push(k);txt.set(k,r.who)}});break}
+  c.forEach(k=>has.add(k))}
+ // "Partner 2" typed as a name on Other Income is the second place
+ const out=Array(N).fill(''),rest=ord.filter(k=>has.has(k)).filter(k=>{const m=/^partner (\d+)$/.exec(k),j=m?+m[1]-1:-1;if(j>=0&&j<N&&!out[j]){out[j]=k;return false}return true});
+ // a partner known only from the saved list keeps the place it was saved in, so the names do not move after a save
+ const inc=rest.filter(k=>ord.indexOf(k)<own).length;L.forEach(r=>{const k=rlLo(r.who),j=num(r.slot),q=rest.indexOf(k);if(q>=0&&ord.indexOf(k)>=own&&j>=inc&&j<N&&!out[j]){out[j]=k;rest.splice(q,1)}});
+ return Object.assign(out.map((k,i)=>{k=k||rest.shift()||'';return {k,name:k&&k!=='partner '+(i+1)?txt.get(k):'Partner '+(i+1),only:!!k&&ord.indexOf(k)>=own}}),{sig})}
+/* Personal tax reliefs (t 'txr'): one record a person and year of assessment {ya, slot, who, v:{relief key: RM, number of children or true}}.
+ * The list, limits and sums are in calc.js (GLCalc.reliefList / reliefs). Family details: only an admin log-in can read them (sql/40).
+ * A list belongs to the partner with its name. A list without a name (saved before the partners had names) goes by position. Nothing else is guessed:
+ * a list that fits nobody is in .left, a second list of the same person in .dup, and the page asks. */
+const rlGen=w=>!w||/^(partner \d+|owner)$/i.test(String(w).trim()),rlLo=x=>String(x||'').trim().replace(/\s+/g,' ').toLowerCase(),rlRec=(c,ya)=>R.filter(r=>r.t==='txr'&&r.co===c&&+r.ya===ya);
+function rlOf(ya,names,c){const T=rlRec(c||co,ya).sort((p,q)=>(q.ok?1:0)-(p.ok?1:0)),used=new Set(),free=()=>T.filter(r=>!used.has(r)),take=q=>{if(q)used.add(q);return q||null},same=(r,i)=>rlGen(r.who)?rlGen(names[i])&&num(r.slot)===i:rlLo(r.who)===rlLo(names[i]);
+ const out=names.map((n,i)=>rlGen(n)?null:take(free().find(r=>same(r,i))));names.forEach((n,i)=>{if(!out[i])out[i]=take(free().find(r=>rlGen(r.who)&&num(r.slot)===i))});
+ // the only partner without a name and the only list without a name
+ const f=out.map((r,i)=>r?-1:i).filter(i=>i>=0),l=free();if(f.length===1&&l.length===1&&rlGen(names[f[0]])&&rlGen(l[0].who)&&num(l[0].slot)<names.length)out[f[0]]=take(l[0]);
+ out.dup=names.map((n,i)=>out[i]?free().filter(r=>same(r,i)):[]);out.left=free().filter(r=>!out.dup.some(d=>d.includes(r)));return out}
+// The earlier single total (tx_rel) counts until the list of that year is saved.
+const rlSum=(ya,rec,inc)=>{const o=sets().tx_rel,R=GLCalc.reliefs(ya,rec?rec.v:{},inc);return rec||o===undefined||o===''||o===null?R:Object.assign(R,{old:1,total:num(o),rows:[{k:'old',g:'fam',t:'Personal reliefs (one total, keyed in earlier)',a:num(o),inp:num(o)}]})};
 function taxCalc(){const ya=+to.slice(0,4),TT=GLCalc.taxTables(ya),CIT_SME=TT.CIT_SME,CIT_STD=TT.CIT_STD,PIT=TT.PIT,s=sets(),p=plCalc(from,to),days=diff(from,to)+1,proj=!!s.tx_proj&&days<360,k=proj?365/days:1,sole=(s.ctype||'SDN BHD')!=='SDN BHD';
  const profit=r2((p.net-(sole?num(p.oi.oemp)+num(p.oi.oren):0))*k),addb=r2(num(s.tx_add)+num(p.dep)*k),ca0=num(s.tx_ca),oth=num(s.tx_oth),type=s.ctype||'SDN BHD',
   // an owner's capital allowances only reduce the profit of the business: what is left goes to next year, never against salary or rent
   ca=sole?r2(Math.min(ca0,Math.max(0,profit+addb-oth))):ca0,caLeft=r2(ca0-ca),adj=r2(profit+addb-ca-oth),paid=num(s.tx_paid);
  if(type==='SDN BHD'){const sme=s.tx_sme!=='no',ci=Math.max(0,adj),b=bands(ci,sme?CIT_SME:CIT_STD);return {ya,type,company:true,profit,proj,addb,ca,oth,adj,ci,b,tax:b.tot,paid,bal:r2(b.tot-paid),sme,n:1}}
- const O=taxOwn(p,type==='Partnership'?Math.max(1,Math.round(num(s.tx_n)||2)):1,k,num(s.tx_n)>0),n=O.N,own=O.emp>0.004||O.rent>0.004,rel=(s.tx_rel===undefined||s.tx_rel==='')?9000:num(s.tx_rel);
+ const O=taxOwn(p,type==='Partnership'?Math.max(1,Math.round(num(s.tx_n)||2)):1,k,num(s.tx_n)>0),n=O.N,own=O.emp>0.004||O.rent>0.004,RR=rlOf(ya,O.list.map(o=>o.name));
  // a business loss of the year is taken off the owner's other income of the same year
- const one=o=>{const share=r2((own?adj:Math.max(0,adj))/n),inc=r2(share+o.emp+o.rent),ci=Math.max(0,r2(Math.max(0,inc)-rel)),b=bands(ci,PIT),rebate=ci>0&&ci<=35000?Math.min(400,b.tot):0;return {name:o.name,emp:o.emp,rent:o.rent,share,inc,ci,b,rebate,per:r2(b.tot-rebate)}};
- const P=O.list.map(one),A=P[0],same=P.every(x=>x.ci===A.ci&&x.emp===A.emp&&x.rent===A.rent),tax=r2(sum(P,x=>x.per)),pcb=O.pcb;
- return Object.assign({ya,type,company:false,profit,proj,addb,ca,caLeft,warn:O.warn,oth,adj,n,rel,own,emp:O.emp,rent:O.rent,pcb,P,same,tax,paid,bal:r2(tax-paid-pcb)},{share:A.share,inc:A.inc,ci:r2(sum(P,x=>x.ci)/n),b:A.b,rebate:A.rebate,per:A.per})}
+ const one=(o,i)=>{const share=r2((own?adj:Math.max(0,adj))/n),inc=r2(share+o.emp+o.rent),R=rlSum(ya,RR[i],inc),t=GLCalc.personalTax(ya,inc,R);return {name:o.name,only:o.only,emp:o.emp,rent:o.rent,ded:o.ded,share,inc,R,rec:RR[i],don:t.don,ci:t.ci,b:t.b,rebate:t.rebate,zak:t.zak,per:t.tax}};
+ const P=O.list.map(one),A=P[0],same=P.length===1||P.every(x=>x.ci===A.ci&&x.emp===A.emp&&x.rent===A.rent&&!x.rec),tax=r2(sum(P,x=>x.per)),pcb=O.pcb;
+ return Object.assign({ya,type,company:false,profit,proj,addb,ca,caLeft,warn:O.warn,sig:O.sig,oth,adj,n,own,emp:O.emp,rent:O.rent,pcb,P,same,tax,paid,bal:r2(tax-paid-pcb)},{share:A.share,inc:A.inc,ci:r2(sum(P,x=>x.ci)/n),b:A.b,R:A.R,don:A.don,rebate:A.rebate,zak:A.zak,per:A.per})}
+// Lines of one person: donations, each relief that counts, and the total.
+const rlRows=o=>{const l=o.R.rows.filter(r=>r.g!=='off'&&r.a>0.004);return [...(o.don>0.004?[['  Less: donations',-o.don]]:[]),...l.map(r=>['  Less: '+(l.length<2&&r.k==='self'?'personal relief ('+r.t.charAt(0).toLowerCase()+r.t.slice(1)+')':r.t+(r.kind==='num'?' ('+r2(r.a/r.max)+')':'')),-r.a]),...(l.length>1?[['  Total reliefs',-o.R.total,'t']]:[])]},
+ rlOff=o=>[...(o.rebate?[['  Less: tax rebate (chargeable income up to RM 35,000)'+(o.R.spouse?', with husband / wife':''),-o.rebate]]:[]),...(o.zak>0.004?[['  Less: zakat / fitrah',-o.zak]]:[])];
 function taxRows(x){const r=[['Business profit','','h'],['  Profit before tax (from Profit & Loss'+(x.own?', without salary and rent received':'')+')'+(x.proj?', projected to 12 months':''),x.profit],['  Add: non-deductible expenses',x.addb],['  Less: capital allowances'+(x.caLeft>0.004?' (RM '+fm(x.caLeft)+' not used, goes to next year)':''),-x.ca],['  Less: other deductions / exempt income',-x.oth],['Adjusted business income',x.adj,'t']];
  if(x.own)r.push(['Other income of the owner'+(x.n>1?'s':''),'','h'],...(x.emp?[['  Employment income (gross salary)',x.emp]]:[]),...(x.rent?[['  Rental income',x.rent]]:[]),['Total income',r2(x.adj+x.emp+x.rent),'t']);
- if(!x.company&&!x.same){x.P.forEach(o=>r.push([o.name,'','h'],['  Share of the business (1/'+x.n+')',o.share],...(o.emp?[['  Employment income',o.emp]]:[]),...(o.rent?[['  Rental income',o.rent]]:[]),['  Less: personal reliefs',-x.rel],['  Chargeable income',o.ci],...(o.rebate?[['  Less: tax rebate (chargeable income ≤ RM 35,000)',-o.rebate]]:[]),['Tax of '+o.name,o.per,'t']));r.push(['Total tax for '+x.n+' partners',x.tax,'t'],...(x.pcb?[['  Less: PCB already taken off the salaries',-x.pcb]]:[]),['  Less: tax already paid / instalments',-x.paid],[x.bal>=0?'Balance still to pay':'Overpaid (refund due)',Math.abs(x.bal),'t']);return r}
- if(!x.company){if(x.n>1)r.push(['  Each partner’s share (1/'+x.n+')',x.own?x.inc:x.share]);r.push(['  Less: personal reliefs',-x.rel])}
+ if(!x.company&&!x.same){x.P.forEach(o=>r.push([o.name,'','h'],['  Share of the business (1/'+x.n+')',o.share],...(o.emp?[['  Employment income',o.emp]]:[]),...(o.rent?[['  Rental income',o.rent]]:[]),...rlRows(o),['  Chargeable income',o.ci],['  Income tax',o.b.tot],...rlOff(o),['Tax of '+o.name,o.per,'t']));r.push(['Total tax for '+x.n+' partners',x.tax,'t'],...(x.pcb?[['  Less: PCB already taken off the salaries',-x.pcb]]:[]),['  Less: tax already paid / instalments',-x.paid],[x.bal>=0?'Balance still to pay':'Overpaid (refund due)',Math.abs(x.bal),'t']);return r}
+ if(!x.company){if(x.n>1)r.push(['  Each partner’s share (1/'+x.n+')',x.own?x.inc:x.share]);r.push(...rlRows(x))}
  r.push(['Chargeable income'+(x.company?'':' per '+(x.n>1?'partner':'owner')),x.ci,'t'],[x.company?(x.sme?'Company tax — SME rates':'Company tax — standard rate'):'Personal income tax','','h']);
  x.b.rows.forEach(b=>r.push(['  '+fm(b.a)+' to '+(isFinite(b.b)?fm(b.b):'above')+' at '+Math.round(b.r*100)+'%',b.t]));
- if(!x.company){r.push(['  Less: tax rebate (chargeable income ≤ RM 35,000)',-x.rebate],['Tax per '+(x.n>1?'partner':'owner'),x.per,'t']);if(x.n>1)r.push(['Total for '+x.n+' partners',x.tax,'t'])}
+ if(!x.company){r.push(...rlOff(x),['Tax per '+(x.n>1?'partner':'owner'),x.per,'t']);if(x.n>1)r.push(['Total for '+x.n+' partners',x.tax,'t'])}
  else r.push(['Estimated company tax',x.tax,'t']);
  r.push(...(x.pcb?[['  Less: PCB already taken off the salary',-x.pcb]]:[]),['  Less: tax already paid / instalments',-x.paid],[x.bal>=0?'Balance still to pay':'Overpaid (refund due)',Math.abs(x.bal),'t']);return r}
-const TAXNOTE='Estimate only. Uses Year of Assessment 2026 rates: companies 15% on the first RM 150,000, 17% up to RM 600,000 and 24% above (SME rates need paid-up capital of RM 2.5 million or less, gross business income of RM 50 million or less and no more than 20% foreign ownership; otherwise 24%). Enterprise and partnership profits are taxed as the owners’ personal income at 0% to 30%, with a RM 400 rebate when chargeable income is RM 35,000 or less. Budget 2027 proposes lower rates from YA 2027, not yet law. Confirm with your tax agent before filing or paying.';
+const taxPc=(T,i)=>Math.round(T[i][1]*100)+'%';
+/* The list of reliefs: a box each, its limit beside it, and what counts worked out while typing. */
+// RLW = the place of the partner shown. While it is the place of the last drawing, the page follows the person (RLB), also when the names move.
+let RLW=0;
+const rlAt=(P,id,name)=>{const i=id?P.findIndex(p=>p.rec&&p.rec.id===id):-1;return i<0?P.findIndex(p=>rlLo(p.name)===rlLo(name)):i},
+ rlGo=(id,name,i)=>{const x=taxCalc(),j=x.company?-1:rlAt(x.P,id,name);RLW=j<0?i:j;RLB=null;render();return x.company?'':x.P[Math.min(RLW,x.P.length-1)].name};
+/* What was typed and not saved yet stays here (only in this browser window) when the page is drawn again. RLB = the list the form was drawn from:
+ * person, record id, its version u and values v0, and d = its unsaved typing, one of RLD. TXD = typed boxes of "Adjust the estimate" by company, TXS = the settings that form was drawn from. */
+let RLB=null,RLD=[],TXD={},TXS=null;
+const rlSave=()=>canKey()&&!SUSP;
+// Unsaved typing belongs to its record; without a record, to the person's name. What fits nobody is offered on the page.
+const rlDraft=(ya,P)=>{const D=RLD.filter(d=>d.co===co&&d.ya===ya),out=P.map(p=>D.find(d=>d.id&&p.rec&&p.rec.id===d.id)||D.find(d=>rlLo(d.name)===rlLo(p.name)&&(!d.id||!byId(d.id)))||null);out.left=D.filter(d=>!out.includes(d));return out};
+// Put only the lines typed here (v against v0) on top of other values.
+const rlTop=(d,on)=>{const v=Object.assign({},on);new Set([...Object.keys(d.v),...Object.keys(d.v0)]).forEach(k=>{if(d.v[k]!==d.v0[k]){if(d.v[k]===undefined)delete v[k];else v[k]=d.v[k]}});return v};
+// The saved list changed after the typing started.
+function rlMerge(d,rec){const id=rec?rec.id:'',u=rec?num(rec.u):0,th=(rec&&rec.v)||{};if(d.id!==id||d.u!==u){const v=rlTop(d,th);if(rlKey(th)!==rlKey(d.v0))d.both=true;Object.assign(d,{id,u,v0:th,v})}if(rlKey(d.v)!==rlKey(d.v0))return d;RLD=RLD.filter(x=>x!==d);return null}
+function rlKeep(f){const B=RLB;if(!B)return;const v=rlFrom(f,B.ya),un=rlKey(v)!==rlKey(B.v0);RLD=RLD.filter(d=>d!==B.d);B.d=un?{k:B.d?B.d.k:uid(),co:B.co,ya:B.ya,i:B.i,name:B.name,id:B.id,u:B.u,v0:B.v0,both:B.both,v}:null;if(un)RLD.push(B.d);const n=$('#rlns');if(n)n.hidden=!un}
+const TXK=['tx_add','tx_ca','tx_oth','tx_n','tx_paid','tx_sme','tx_proj'],txv=(s,k)=>k==='tx_proj'?!!s.tx_proj:k==='tx_sme'?(s.tx_sme==='no'?'no':'yes'):String(s[k]??''),
+ txDiff=f=>{const d={};TXK.forEach(k=>{const e=f.elements[k];if(!e||!TXS)return;const v=k==='tx_proj'?e.checked:e.value.trim();if(v!==TXS[k])d[k]=v});return d};
+function txKeep(f){const d=txDiff(f),un=Object.keys(d).length>0;if(un)TXD[co]=d;else delete TXD[co];const n=$('#txns');if(n)n.hidden=!un}
+// Typed boxes that still differ from what is saved and have a box for this type of company.
+function txTyped(type){const s=sets(),d=TXD[co];if(d)Object.keys(d).forEach(k=>{if(d[k]===txv(s,k)||k==='tx_n'&&type!=='Partnership'||k==='tx_sme'&&type!=='SDN BHD')delete d[k]});if(d&&!Object.keys(d).length)delete TXD[co];TXS={};TXK.forEach(k=>TXS[k]=txv(s,k));return TXD[co]}
+const rlFrom=(f,ya)=>{const v={};GLCalc.reliefList(ya).forEach(o=>{const e=f.elements['r_'+o.k];if(!e)return;if(o.kind==='tick'){if(e.checked)v[o.k]=true}else{const n=Math.max(0,num(e.value));if(n>0)v[o.k]=o.kind==='num'?Math.min(30,Math.round(n*2)/2):r2(n)}});return v},
+ rl0=n=>RM(n).replace('.00',''),rlMax=o=>o.kind==='auto'?'':o.kind==='num'?rl0(o.max)+' each':o.kind==='tick'?rl0(o.max):o.k==='don'?'max 10%':o.max==null?'no limit':'max '+rl0(o.max),
+ rlIn=o=>o.cap==='sp'?(o.kind==='amt'?'One limit together with husband / wife':''):o.cap&&(GLCalc.RELIEF_CAPS[o.cap]>o.max||o.k==='ld')?'Inside the '+rl0(GLCalc.RELIEF_CAPS[o.cap])+' limit':'';
+const rlWhy=(o,inc)=>o.inp-o.a<0.005?(o.kind==='num'&&o.a?rl0(o.a)+' counts':''):o.need?'Tick “no income” above first':o.of&&o.a<0.005?'Key in the number of disabled children above first':o.a<0.005&&o.one?'Only one house counts':o.k==='don'?'Only '+RM(o.a)+' counts (10% of the income)':o.a<0.005?'Not counted: the shared limit is used up':'Only '+RM(o.a)+' counts';
+function rlCard(x){const W=RLB&&RLB.co===co&&RLB.i===RLW?rlAt(x.P,RLB.id,RLB.name):-1,i=RLW=W<0?Math.min(RLW,x.P.length-1):W,o=x.P[i],ya=x.ya,G=GLCalc.RELIEF_GROUPS,nm=x.P.map(p=>p.name),A=rlOf(ya,nm),D=rlDraft(ya,x.P);x.P.forEach((p,j)=>{if(D[j])D[j]=rlMerge(D[j],p.rec)});const d=D[i],wide=innerWidth>760,ed=rlSave(),past=ed&&!o.rec&&rlOf(ya-1,nm)[i];
+ RLB={co,ya,i,name:o.name,id:o.rec?o.rec.id:'',u:o.rec?num(o.rec.u):0,v0:(o.rec&&o.rec.v)||{},both:!!(d&&d.both),d};
+ const v=d?d.v:RLB.v0,R=GLCalc.reliefs(ya,v,o.inc),who=r=>rlGen(r.who)?(x.n>1||num(r.slot)?'partner '+(num(r.slot)+1):'the owner'):r.who,none=x.P.map((p,j)=>j).filter(j=>!x.P[j].rec),
+  use=(id,js)=>js.map(j=>`<button type="button" class="btn s" data-a="rluse" data-id="${esc(id)}" data-i="${j}">${esc(nm[j])}</button>`).join(' '),
+  join=id=>x.P.map((p,j)=>p.rec?`<button type="button" class="btn s" data-a="rldup" data-id="${esc(id)}" data-i="${j}">Put it together with the list of ${esc(x.n>1?p.name:'the owner')}</button>`:'').filter(Boolean).join(' '),ask=[];
+ // the page asks whose list it is when it cannot know
+ if(ed){A.left.forEach(r=>ask.push(`<b class="r">A saved list of ${esc(who(r))} is not used now.</b> ${none.length?'Whose list is it? '+use(r.id,none):'If it is the same person under another name:'} ${join(r.id)}`));
+  if(x.n>1&&o.rec&&rlGen(o.rec.who)&&!rlGen(o.name))ask.push(`<b>This list was saved before the partners had names.</b> Whose list is it? ${use(o.rec.id,x.P.map((p,j)=>j).filter(j=>!x.P[j].rec||rlGen(x.P[j].rec.who)))}`);
+  const oth=!o.rec&&!o.only&&!rlGen(o.name)?x.P.filter(p=>p.only&&p.rec):[];RLB.q=!o.rec&&(oth.length>0||A.left.some(r=>!rlGen(r.who)));oth.forEach(p=>ask.push(`${esc(p.name)} has a saved list, but no income on Other Income this year. If it is another spelling of ${esc(o.name)}, use the list for ${use(p.rec.id,[i])}`));
+  A.dup[i].forEach(r=>ask.push(`<b class="r">There is a second saved list of ${esc(x.n>1?o.name:'the owner')}.</b> <button type="button" class="btn s" data-a="rldup" data-id="${esc(r.id)}">Put both together</button>`));
+  D.left.forEach(q=>ask.push(`<b class="r">Amounts typed for ${esc(q.name)} are not saved yet.</b> <button type="button" class="btn s" data-a="rladd" data-k="${esc(q.k)}">Put them in this list</button> <button type="button" class="btn s" data-a="rldrop" data-k="${esc(q.k)}">Discard</button>`))}
+ const row=r=>{const id='r_'+r.k,box=r.kind==='auto'?`<b style="text-align:right">${rl0(r.max)}</b>`:r.kind==='tick'?`<input type="checkbox" name="${id}" ${v[r.k]?'checked':''}>`:`<input type="number" name="${id}" min="0" ${r.kind==='num'?'max="30" step="0.5" inputmode="decimal" placeholder="0"':'step="any" inputmode="decimal" placeholder="RM"'} value="${esc(v[r.k]??'')}">`,w=rlWhy(r);
+  return `<label class="rlr"><span>${esc(r.t)}<small>${esc([r.h,rlIn(r)].filter(Boolean).join('. '))}${r.k==='epf'&&o.ded>0.004?`<br><b>Other Income shows ${RM(o.ded)} taken off the salary for EPF, SOCSO and EIS together.</b>`:''}</small></span><span style="text-align:right">${box}<em>${rlMax(r)}</em></span><span class="x w" data-rx="${r.k}" ${w?'':'hidden'}>${esc(w)}</span></label>`};
+ return `<div class="card" id="rlc" ${d&&d.sv?'inert':''} style="margin-top:14px"><b>Personal tax reliefs${x.n>1?' of '+esc(o.name):''}, year ${ya}</b><p class="note" style="margin-top:2px">Key in what ${x.n>1?'this partner':'the owner'} paid in ${ya}. Each amount is cut to its legal limit for you. Leave the rest blank.</p>
+ ${x.n>1?`<div class="rowa" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${x.P.map((p,j)=>`<button type="button" class="btn s ${j===i?'p':''}" data-a="rlwho" data-i="${j}" data-id="${esc(p.rec?p.rec.id:'')}" data-n="${esc(p.name)}">${esc(p.name)}${j!==i&&D[j]&&ed?' • not saved':''}</button>`).join('')}</div>`:''}
+ ${ed?'':'<p class="note">View only: you can try amounts here, but they are not saved.</p>'}${ask.map(h=>`<p class="note">${h}</p>`).join('')}
+ ${d&&d.both?'<p class="note"><b class="r">The saved list has changed since you started typing.</b> What you typed is added to it here. Check it, then save.</p>':''}
+ ${o.R.old?`<p class="note"><b>The earlier total of ${RM(o.R.total)} is used until you save this list.</b></p>`:''}
+ <form id="rlf" data-i="${i}" data-ya="${ya}" data-inc="${o.inc}"><div class="rlg">${Object.keys(G).map(g=>{const l=R.rows.filter(r=>r.g===g);if(!l.length)return '';const t=r2(sum(l,r=>r.a));return `<details ${wide||g==='fam'||t>0?'open':''}><summary>${esc(G[g])}<span data-rg="${g}" class="${t?'':'z'}">${t?RM(t):'0'}</span></summary>${l.map(row).join('')}</details>`}).join('')}</div>
+ <div class="rlsum"><span>Total reliefs <b id="rltot" style="font-size:18px">${RM(R.total)}</b></span><span>${x.n>1?'Tax of '+esc(o.name):'Income tax'} <b id="rltax" style="font-size:18px">${RM(GLCalc.personalTax(ya,o.inc,R).tax)}</b></span><span class="rowa">${ed?`<small id="rlns" class="r" ${d?'':'hidden'}>${d&&d.sv?'Saving…':'Not saved yet'}</small>`:''}${past?`<button class="btn" type="button" data-a="rlcopy">Copy from ${ya-1}</button>`:''}${ed?'<button class="btn p" type="button" data-a="saverl">Save reliefs</button>':''}</span></div></form></div>`}
+document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('#rlf, #taxf');if(f&&f.id==='rlf'){rlKeep(f);rlShow(f)}else if(f)txKeep(f)});
+function rlShow(f){const R=GLCalc.reliefs(+f.dataset.ya,rlFrom(f,+f.dataset.ya),num(f.dataset.inc)),G={};R.rows.forEach(r=>{G[r.g]=(G[r.g]||0)+r.a;const el=f.querySelector('[data-rx="'+r.k+'"]'),w=rlWhy(r);if(el){el.textContent=w;el.hidden=!w}});
+ f.querySelectorAll('[data-rg]').forEach(s=>{const t=r2(G[s.dataset.rg]||0);s.textContent=t?RM(t):'0';s.className=t?'':'z'});const t=$('#rltot'),u=$('#rltax');if(t)t.textContent=RM(R.total);if(u)u.textContent=RM(GLCalc.personalTax(+f.dataset.ya,num(f.dataset.inc),R).tax)}
+// Both forms of the page are saved together, so what was typed in the other one is not lost.
+const rlKey=v=>JSON.stringify(Object.entries(v||{}).filter(([,x])=>x).sort());
+// One save after the other. A second press waits, then saves only what is still not saved. Gives false when it was not saved (the reason is on the screen).
+let TXB=Promise.resolve();const taxSave=o=>{const c=co,run=()=>co===c&&$('#taxf')?taxSave0(o||{}):false;return TXB=TXB.then(run,run)};
+async function taxSave0(o){const f=$('#taxf'),q=$('#rlf'),c0=co,s0=sets(),B=q&&RLB,nm=[];let rl=null,ts=null,n=0;
+ // everything is read before the first save, so opening another company meanwhile changes nothing
+ if(B&&B.co===c0){const x=taxCalc(),p=x.company?null:x.P[B.i],r=p&&p.rec,v=rlFrom(q,B.ya),un=rlKey(v)!==rlKey(B.v0);if(!x.company)nm.push(...x.P.map(y=>y.name));
+  if(un)rlKeep(q);
+  if((un||o.force)&&!(o.tab&&B.q)){if(!p||x.ya!==B.ya||p.name!==B.name||(r?r.id:'')!==B.id||(r?num(r.u):0)!==B.u){render();toast('This list was changed meanwhile. Check it, then press Save reliefs again');return false}
+   if(un||!r||!rlGen(p.name)&&rlGen(r.who))rl=Object.assign(r?clean(r):{t:'txr',id:'txr-'+uid()},{co:c0,ya:B.ya,slot:B.i,who:rlGen(p.name)?'':p.name,v})}}
+ // only the boxes changed here are saved, so a colleague's change to another box stays
+ {const d=txDiff(f);if(Object.keys(d).some(k=>d[k]!==txv(s0,k)))ts=Object.assign({},s0,{t:'set',co:c0,id:s0.id||('set-'+uid())},d)}
+ if(!rl&&!ts){render();return 0}
+ // what was typed stays in RLD / TXD until it is really saved; the drawing after the save finds it equal to the saved list and drops it (rlMerge, txTyped)
+ const box=[$('#rlc'),f].filter(Boolean),d0=rl&&B.d;if(d0)d0.sv=true;box.forEach(e=>e.inert=true);['#rlns','#txns'].forEach((s,i)=>{const e=$(s);if(e&&(i?ts:rl)){e.textContent='Saving…';e.hidden=false}});
+ try{if(rl){// a first list: somebody else may have made one a moment ago
+   if(!B.id&&navigator.onLine&&mode==='db'){let N=[];try{N=(await fetchRecs(y=>y.eq('co',c0).eq('t','txr'))).map(fromRow).filter(r=>!byId(r.id))}catch(e){}if(N.length){R.push(...N);if(rlOf(B.ya,nm,c0)[B.i]){const e=new Error('conflict');e.conflict=true;throw e}}}
+   await put(rl,{inForm:true});n++;RLD=RLD.filter(d=>d!==d0)}
+  if(ts){await put(ts);n++}}
+ catch(e){if(d0)d0.sv=false;if(c0===co)render();if(e&&e.conflict&&!n&&rl)toast('Someone else changed this list. Their changes and yours are both here now: check, then press Save reliefs again');console.warn('tax page: not saved',e);return false} // put() has already told the user why
+ finally{box.forEach(e=>e.inert=false)}
+ return n}
+// The buttons under the partners' names: whose list it is, two lists of one person, typing that fits nobody.
+async function rlFix(a,b){const q=$('#rlf'),x=taxCalc(),B=RLB,i=+b.dataset.i,r=byId(b.dataset.id);if(!q||x.company||!B||!rlSave())return;
+ if(a==='rluse'){const p=x.P[i],z=p&&p.rec;if(!p||!r||r.t!=='txr'||z&&z!==r&&!rlGen(z.who))return render();const s=num(r.slot);
+  // a place without a name takes the name of the list
+  const g=rlGen(p.name),w=!g?p.name:x.n>1&&!rlGen(r.who)?r.who:'',N=Object.assign({},r,{slot:i,who:w});delete N.ok;if(g&&w)N.ok=x.sig;
+  await put(N,{inForm:true});if(z&&z!==r)await put(Object.assign({},z,{slot:s,who:''}),{inForm:true});return toast('This list is now used for '+rlGo(r.id,p.name,i))}
+ if(a==='rldup'){const o=b.dataset.i!==undefined,j=o?i:B.i,p=x.P[j],z=p&&p.rec;if(!z||!r||r.t!=='txr'||r===z)return render();if(o&&!confirm(`Put both lists together in the list of ${x.n>1?p.name:'the owner'}? Where both have an amount, the one of ${x.n>1?p.name:'the owner'} stays.`))return;
+  const v=Object.assign({},r.v,z.v),nm=o&&x.n>1&&rlGen(z.who)&&!rlGen(p.name);if(nm||rlKey(v)!==rlKey(z.v))await put(Object.assign({},z,{v},nm?{slot:j,who:p.name}:{}),{inForm:true});await del(r.id);rlGo(z.id,p.name,j);return toast('Both lists are together now. Check the amounts')}
+ const d=RLD.find(y=>y.k===b.dataset.k);if(!d)return render();
+ if(a==='rladd'){rlKeep(q);const v=rlTop(d,rlFrom(q,B.ya));RLD=RLD.filter(y=>y!==d&&y!==B.d);if(rlKey(v)!==rlKey(B.v0))RLD.push({k:uid(),co,ya:B.ya,i:B.i,name:B.name,id:B.id,u:B.u,v0:B.v0,both:B.both,v})}
+ else RLD=RLD.filter(y=>y!==d);
+ render()}
+function taxNote(x){const T=GLCalc.taxTables(x.ya).CIT_SME,ya=x.ya;return 'Estimate only. '+(ya>2027?'Uses the 2027 rates'+(x.company?'':' and relief limits')+', the latest we have. ':'Uses Year of Assessment '+ya+' rates'+(x.company?'':ya<2024?' and the relief limits of 2024':' and relief limits')+(ya===2027?', as passed by Parliament in December 2026':'')+'. ')
+ +(x.company?'Companies pay '+taxPc(T,0)+' on the first RM '+fm(T[0][0]).replace('.00','')+(T.length>2?', '+taxPc(T,1)+' up to RM '+fm(T[1][0]).replace('.00',''):'')+' and 24% above (SME rates need paid-up capital of RM 2.5 million or less, gross business income of RM 50 million or less and no more than 20% foreign ownership; otherwise 24%).'
+ :'Enterprise and partnership profits are taxed as the owners’ personal income at 0% to 30%. When chargeable income is RM 35,000 or less there is a rebate of RM 400, and RM 400 more for a husband / wife with no income. Keep the receipts of every relief for 7 years.')+' Confirm with your tax agent before filing or paying.'}
 function eaData(y){const P=L('pay').filter(p=>String(p.month||'').startsWith(y+'-')).map(cp),by={},ids={},up=x=>String(x||'').trim().toUpperCase();
  L('pay').forEach(p=>{if(p.cas&&p.staff&&up(p.nric)){const k=up(p.staff);(ids[k]=ids[k]||new Set()).add(up(p.nric))}});const idOf=p=>up(p.nric)||(x=>x&&x.size===1?[...x][0]:'')(ids[up(p.staff)]);
  P.forEach(p=>{const nm=p.staff||'(no name)',no=p.cas?idOf(p):'',k=p.cas?nm.toLowerCase()+'|'+no:nm;const o=by[k]=by[k]||{name:nm,cas:p.cas?{nric:no,pos:'Casual worker'}:null,months:new Set(),sal:0,allow:0,trav:0,ot:0,bonus:0,epfE:0,socE:0,eisE:0,pcb:0,epfR:0,socR:0,eisR:0,claims:0};
@@ -2350,7 +2471,7 @@ V.formea=()=>{const y=Q.eaYear||String(+today().slice(0,4)-(today().slice(5,7)<=
  <p class="note" style="margin:10px 0 0">Deadlines for year ${esc(y)}: give each employee Borang EA by <b>28 Feb ${+y+1}</b>; submit Form E with C.P.8D through e-Filing by <b>31 Mar ${+y+1}</b>.${x.miss.length?` <b class="r">Missing NRIC or tax no.: ${esc(x.miss.join(', '))}</b> — add them in Company Setup.`:''}</p></div>`
  +`<h2 style="margin-top:0">C.P.8D — remuneration by employee</h2>`+tbl(cols,x.rows,{tot:true,empty:'No payroll recorded for this year.'})
  +`<p class="note">Built from saved payroll. Salary is basic less unpaid leave; claims reimbursed are not income and are left out. Bonuses, commissions and benefits-in-kind aren’t in payroll — add them on the official forms if any. Only you (admin) can see this page.</p>`};
-V.tax=()=>{const s=sets(),x=taxCalc();
+V.tax=()=>{const x=taxCalc(),td=txTyped(x.type),s=Object.assign({},sets(),td),ed=rlSave();
  const inp=(k,l,ph)=>`<label class="f"><span>${l}</span><input name="${k}" type="number" step="any" value="${esc(s[k]??'')}" placeholder="${ph||'0'}"></label>`;
  return head('Tax estimation',`<button class="btn" data-a="taxpdf">PDF</button>`,false)
  +`<p class="mute" style="margin-top:-8px">${esc(co)} · ${esc(x.type)}${s.ctype?'':' (company type not set — assumed SDN BHD; set it in Company Setup)'} · profit ${from} to ${to}${x.proj?', projected to a full year':''} · YA ${x.ya} tax rates</p>
@@ -2363,13 +2484,13 @@ V.tax=()=>{const s=sets(),x=taxCalc();
  ${inp('tx_add','Non-deductible expenses to add back (RM)','e.g. 50% of entertainment, fines, private use')}
  ${inp('tx_ca','Capital allowances on assets (RM)','e.g. machines, vehicles, computers')}
  ${inp('tx_oth','Other deductions or exempt income (RM)')}
- ${x.company?`<label class="f"><span>SME rates (15% / 17%)?</span><select name="tx_sme"><option value="yes" ${x.sme?'selected':''}>Yes — paid-up ≤ RM 2.5m, income ≤ RM 50m, ≤ 20% foreign-owned</option><option value="no" ${x.sme?'':'selected'}>No — 24% on everything</option></select></label>`
-  :`${x.type==='Partnership'?inp('tx_n','Number of partners (equal share)','2'):''}${inp('tx_rel','Personal reliefs per '+(x.type==='Partnership'?'partner':'owner')+' (RM)','9000 (self relief)')}`}
+ ${x.company?`<label class="f"><span>SME rates (${(T=>T.slice(0,-1).map((_,i)=>taxPc(T,i)).join(' / '))(GLCalc.taxTables(x.ya).CIT_SME)})?</span><select name="tx_sme"><option value="yes" ${s.tx_sme!=='no'?'selected':''}>Yes — paid-up ≤ RM 2.5m, income ≤ RM 50m, ≤ 20% foreign-owned</option><option value="no" ${s.tx_sme!=='no'?'':'selected'}>No — 24% on everything</option></select></label>`
+  :x.type==='Partnership'?inp('tx_n','Number of partners (equal share)','2'):''}
  ${inp('tx_paid',x.company?'Tax already paid / CP204 instalments (RM)':'Tax already paid / CP500 instalments (RM)')}
  <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="tx_proj" style="width:auto;min-height:0" ${s.tx_proj?'checked':''}><span style="margin:0">Project this period’s profit to a full year</span></label>
- <div class="f"><button class="btn p" type="button" data-a="savetax">Update estimate</button></div></form></div></div>
- ${x.own?`<p class="note">Salary and rent come from the ${go('oinc','','Other Income')} page. EPF, SOCSO and insurance reliefs are not worked out by the system: add them to <b>Personal reliefs</b>. The costs of the rented property (assessment, quit rent, repairs) are already in the business profit if you keyed them in as expenses.</p>`:''}
- <p class="note">${TAXNOTE}</p>`};
+ <div class="f">${ed?`<button class="btn p" type="button" data-a="savetax">Update estimate</button> <small id="txns" class="r" ${td?'':'hidden'}>Not saved yet</small>`:''}</div></form></div></div>${x.company?'':rlCard(x)}
+ ${x.own?`<p class="note">Salary and rent come from the ${go('oinc','','Other Income')} page. The costs of the rented property (assessment, quit rent, repairs) are already in the business profit if you keyed them in as expenses.</p>`:''}
+ <p class="note">${esc(taxNote(x))}</p>`};
 V.appt=()=>{const bk=BKS(),d=Q.apptDay||today(),A=filt(L('appt'));
  const pill=a=>`<span class="pill ${a.status==='Pending'?'w':a.status==='Cancelled'||a.status==='No-show'?'r':'g'}">${esc(a.status||'')}</span>${a.src==='online'?' <small class="mute">online</small>':''}${a.cancelBy?`<br><small class="mute">by customer${a.cancelAt?' '+esc(a.cancelAt):''}</small>`:''}`;
  const aa=a=>{const open=['Pending','Confirmed'].includes(a.status);return `<div class="rowa" style="flex-wrap:wrap;justify-content:flex-start">${a.status==='Pending'?`<button class="btn s p" data-a="aconf" data-id="${esc(a.id)}">Confirm</button>`:''}${a.phone?`<button class="btn s" data-a="awa" data-id="${esc(a.id)}">WhatsApp</button>`:''}${a.inv?go('sales',a.inv):open?`<button class="btn s" data-a="adone" data-id="${esc(a.id)}">Complete &amp; invoice</button>`:''}${open?`<button class="btn s" data-a="anos" data-id="${esc(a.id)}">No-show</button><button class="btn s" data-a="acan" data-id="${esc(a.id)}">Cancel</button>`:''}</div>`+acts(a)};
@@ -3700,7 +3821,7 @@ async function apCollect(opt) {
   const TN = { sale: 'Sales invoice', pur: 'Purchase invoice', exp: 'Expense', pay: 'Payroll', stat: 'Statutory payment', loan: 'Director loan', cn: 'Credit note', dn: 'Debit note', claim: 'Staff claim', oin: 'Other income', cust: 'Customer', sup: 'Supplier', staff: 'Staff', quo: 'Quotation', ptc: 'Petty cash', set: 'Company settings' };
   add({ title: 'Audit Trail — Changes Log', sheet: 'Audit trail', sub: per + ' · ' + AT.length + ' change(s)', land: true, small: 1, cols: [C('When', 'when'), C('By', 'by'), C('Action', 'act'), C('Record', 't'), C('Doc no.', 'no'), C('Fields changed', 'what')],
     rows: AT.map(a => { const od = (a.old && a.old.data) || {}, nd = (a.new && a.new.data) || {}; const ks = [...new Set([...Object.keys(od), ...Object.keys(nd)])].filter(k => k !== 'u' && JSON.stringify(od[k]) !== JSON.stringify(nd[k])); const at = new Date(a.at);
-      return { when: at.toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour12: false }).replace(',', ''), by: a.by_email || 'system', act: a.action, t: TN[a.t] || a.t || '', no: nd.no || od.no || nd.name || od.name || nd.staff || od.staff || '', what: a.action === 'changed' ? ks.slice(0, 8).join(', ') : '' }; }),
+      return { when: at.toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour12: false }).replace(',', ''), by: a.by_email || 'system', act: a.action, t: TN[a.t] || AUDT[a.t] || a.t || '', no: nd.no || od.no || nd.name || od.name || nd.staff || od.staff || '', what: a.action === 'changed' ? ks.slice(0, 8).join(', ') : '' }; }),
     notes: ['Every add, change and delete is recorded by the database itself and cannot be edited from the portal.'] });
 
   // ---- Source documents index + files ----
@@ -5028,6 +5149,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
    S0.ecats=[...ECOWN(),k].join('\n');C['exp:'+k]={code,...(k!==name?{name}:{})}}
   else if(sec==='I'){const l=cset('cats');if(l.some(x=>x.toLowerCase()===name.toLowerCase()))return toast('That category already exists — use Edit codes & names to give it a number');S0.cats=[...l,name].join('\n');C['rev:'+name]={code}}
   else C['c:'+uid()]={code,name,sec};S0.coa=C;try{await put(S0)}catch(err){return}closeM();toast(name+' added');return render()}});
+Object.assign(HELP,{tax:['How much income tax to expect for the dates at the top.',['Choose the From / To dates of the whole year, or tick <b>Project this period’s profit to a full year</b>.','Fill in <b>Adjust the estimate</b> and press <b>Update estimate</b>.','Enterprise and partnership: key in the owner’s <b>Personal tax reliefs</b> (family, medical, education, EPF, insurance…) and press <b>Save reliefs</b>. The limits of the year are applied for you.','Partnership: tap a partner’s name to key in their own reliefs.','Reliefs are kept for each year. In a new year, <b>Copy from</b> last year and correct the amounts.','Salary and rent of the owner come from the Other Income page.']]});
 Object.assign(HELP,{oinc:['Money that does not come from sales: the owner’s salary from a job, rent received, bank rebates, interest.',['Press <b>+ New other income</b>, choose the type and the date the money was received, and who it is from.','<b>Employment income</b> (enterprise and partnership): key in the gross salary, then the PCB and the EPF, SOCSO and EIS taken off. Attach the payslip if you have it.','<b>Received into:</b> choose the company’s bank or cash. If the money went to the owner’s own account, choose <b>Owner’s own account</b>: it still counts as income, but the company’s bank balance does not change (it shows as Owner’s drawings on the Balance Sheet).','Same salary or rent every month? Choose <b>Repeat</b>. You are reminded on the day; press <b>Key in</b> and Save once the money is in.','A tenant who pays later can be billed with a normal sales invoice instead, so you see what is still owed.','For an enterprise or partnership, the Tax Estimation page adds salary and rent to the business profit and takes off the PCB already paid.']]});
 Object.assign(HELP,{coa:['All the accounts in your books.',['Tap an account to see its ledger.','<b>Edit codes &amp; names</b> lets you renumber accounts to match your accountant’s chart; press <b>Save</b>.','The <b>Expense</b> accounts are the categories you pick in Expenses and Purchase Invoices, with the same number, name and order. A new name here shows on old records and reports too.','<b>+ Add account</b> adds your own account (e.g. Bad debts written off): an expense account can be picked in Expenses straight away.']],
  gl:['Every entry on one account.',['Choose the account and the dates at the top.','Each line shows where it came from — tap the reference to open the invoice, bill or expense.','Press <b>CSV</b> to give it to your accountant.']],
@@ -5491,7 +5613,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
 
 /* ---------- Audit trail: every change, with filters ---------- */
 let AUD={k:'',rows:null,err:'',busy:false};
-const AUDT={oin:'Other income',brec:'Bank reconciliation',frp:'Bank facility repayment',stm:'Statement kept',sale:'Sales invoice',pur:'Purchase invoice',exp:'Expense',pay:'Payroll',stat:'Statutory payment',loan:'Director loan',cn:'Credit note',dn:'Debit note',claim:'Staff claim',cust:'Customer',sup:'Supplier',staff:'Staff',quo:'Quotation',so:'Sales order',tdo:'Delivery order',po:'Purchase order',ptc:'Petty cash',set:'Company settings',item:'Stock item',smv:'Stock movement',jv:'Journal',fa:'Fixed asset',att:'Attendance',leave:'Leave',appt:'Appointment',mem:'Member'};
+const AUDT={txr:'Tax reliefs',oin:'Other income',brec:'Bank reconciliation',frp:'Bank facility repayment',stm:'Statement kept',sale:'Sales invoice',pur:'Purchase invoice',exp:'Expense',pay:'Payroll',stat:'Statutory payment',loan:'Director loan',cn:'Credit note',dn:'Debit note',claim:'Staff claim',cust:'Customer',sup:'Supplier',staff:'Staff',quo:'Quotation',so:'Sales order',tdo:'Delivery order',po:'Purchase order',ptc:'Petty cash',set:'Company settings',item:'Stock item',smv:'Stock movement',jv:'Journal',fa:'Fixed asset',att:'Attendance',leave:'Leave',appt:'Appointment',mem:'Member'};
 const audT=x=>{const d=(x.new&&x.new.data)||(x.old&&x.old.data)||{};return x.t||d.t||''};
 async function audLoad(){const k=co+'|'+from+'|'+to;if(AUD.busy||AUD.k===k&&AUD.rows)return;AUD={k,rows:null,err:'',busy:true};const out=[];let o=0;
  for(;;){const {data,error}=await sb.from('recs_audit').select('at,by_email,action,rec_id,old,new').eq('co',co).gte('at',from+'T00:00:00+08:00').lte('at',to+'T23:59:59+08:00').order('at',{ascending:false}).range(o,o+999);
@@ -5797,7 +5919,7 @@ function chart(){const box=$('#chart');if(!box)return;const s=box.querySelector(
 
 /* ---------- PDF ---------- */
 /* ---------- Download all my data: one .zip with a CSV per record type (opens in Excel) + a full JSON backup ---------- */
-const XNAMES={sale:'Sales invoices',quo:'Quotations',cn:'Credit notes',pur:'Supplier bills',exp:'Expenses',loan:'Director loans',stat:'EPF SOCSO EIS PCB payments',pay:'Payroll',claim:'Staff claims',oin:'Other income',leave:'Leave',appt:'Appointments',mem:'Members',cust:'Customers',sup:'Suppliers',staff:'Staff',set:'Company settings',cp204:'CP204 tax',idate:'Important dates'};
+const XNAMES={sale:'Sales invoices',quo:'Quotations',cn:'Credit notes',pur:'Supplier bills',exp:'Expenses',loan:'Director loans',stat:'EPF SOCSO EIS PCB payments',pay:'Payroll',claim:'Staff claims',oin:'Other income',txr:'Tax reliefs',leave:'Leave',appt:'Appointments',mem:'Members',cust:'Customers',sup:'Suppliers',staff:'Staff',set:'Company settings',cp204:'CP204 tax',idate:'Important dates'};
 const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
 function zipBlob(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
@@ -6049,8 +6171,9 @@ async function obAdd(t){const g=k=>($('#ob'+t+k)||{}).value||'',who=t==='sale'?'
 function failedCard(){const fl=getFailed();if(!fl.length)return '';
  return `<div class="card" style="margin-top:14px;border-color:#e0a0a0"><b>${plural(fl.length,'change')} made offline could not be saved</b><p class="note" style="margin-top:2px">They are kept on this device only.</p><ul>${fl.slice(0,20).map(x=>`<li>${esc(x.op==='del'?'Delete':(x.rec&&(defT(x.rec.t,x.rec)||{}).title||'Record'))} ${esc(x.rec&&(x.rec.no||x.rec.name||x.rec.staff)||'')} — <span class="r">${esc(x.why||'')}</span></li>`).join('')}</ul><div class="mb" style="justify-content:flex-start"><button class="btn" type="button" data-a="fdl">Download</button><button class="btn" type="button" data-a="fretry">Try again</button><button class="btn" type="button" data-a="fdisc">Discard</button></div></div>`}
 const AUD_SQL='Change history is not set up yet — run sql/02-upgrade.sql in Supabase';
-const audLabel=x=>{const r=x.new||x.old||{};return esc((defT(r.t,r)||{}).title||r.t||'')+' '+esc(r.no||r.name||r.staff||r.cust||'')};
-function audDiff(o,n){if(!o)return 'created';if(!n)return 'deleted';const ks=[...new Set([...Object.keys(o),...Object.keys(n)])].filter(k=>k!=='u'&&JSON.stringify(o[k])!==JSON.stringify(n[k]));
+const audLabel=x=>{const r=x.new||x.old||{};return esc((defT(r.t,r)||{}).title||AUDT[r.t]||r.t||'')+' '+esc(r.no||r.name||r.staff||r.cust||'')};
+function audDiff(o,n){if(!o)return 'created';if(!n)return 'deleted';if(n.t==='txr')return 'reliefs of '+esc(n.ya||o.ya)+' changed'; // family and health details stay on the Tax Estimation page
+ const ks=[...new Set([...Object.keys(o),...Object.keys(n)])].filter(k=>k!=='u'&&JSON.stringify(o[k])!==JSON.stringify(n[k]));
  const sh=v=>{const t=typeof v==='object'&&v!==null?JSON.stringify(v):String(v??'');return t.length>60?t.slice(0,57)+'…':t};
  return ks.length?ks.slice(0,8).map(k=>`<b>${esc(k==='br'?'Branch':k)}</b>: ${esc(k==='br'?brName(o[k]):sh(o[k]))} → ${esc(k==='br'?brName(n[k]):sh(n[k]))}`).join('<br>'):'no visible change'}
 async function showHistory(id){const {data,error}=await sb.from('recs_audit').select('at,by_email,action,old,new').eq('rec_id',id).order('at',{ascending:false}).limit(50);
@@ -6307,8 +6430,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='stmt')stmtOf(b.dataset.k,b.dataset.n);
  else if(a==='loanstmt'){const n=b.dataset.n;const LN=loanAll().filter(l=>l.lender===n&&l.date<=to).sort((x,y)=>lkSort(x).localeCompare(lkSort(y)));let bal=0;const body=LN.map(l=>{const sg=lkSign(l.kind),i=sg>0?num(l.amt):0,o=sg<0?num(l.amt):0;bal=r2(bal+i-o);return [l.sal?fmMon(l.src.month):l.date,l.no||'',lkLbl(l.kind),l.desc||'',i?fm(i):'',o?fm(o):'',fm(bal)]});
   mk('Loan statement '+n+' '+to,'LOAN STATEMENT',[['Name',n],['As at',to]],(d,y)=>{y=AT(d,{startY:y,head:[['Date','Ref','Type','Description','In (RM)','Out (RM)','Balance (RM)']],body,columnStyles:{4:{halign:'right'},5:{halign:'right'},6:{halign:'right'}}})+4;d.setFontSize(8);d.setTextColor(110);d.text('Balance: + = the company owes '+n+';  - = '+n+' owes the company.',14,y+2);d.setTextColor(0);y+=6;totals(d,y,[[bal<-0.005?'Balance owed to the company (RM)':'Balance owed by the company (RM)',fm(Math.abs(bal)),1]])})}
- else if(a==='savetax'){const f=$('#taxf'),v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['tx_add','tx_ca','tx_oth','tx_n','tx_rel','tx_paid'].forEach(k=>{if(f.elements[k])v[k]=f.elements[k].value.trim()});if(f.elements.tx_sme)v.tx_sme=f.elements.tx_sme.value;v.tx_proj=f.elements.tx_proj.checked;await put(v);toast('Tax estimate updated')}
- else if(a==='taxpdf'){const x=taxCalc();mk('Tax estimate '+co+' '+from+' to '+to,'TAX ESTIMATE',[['Company type',x.type],['Profit period',from+' to '+to]],(d,y)=>{y=stmtPdf(d,y,taxRows(x))+6;d.setFontSize(8);d.setTextColor(90);d.text(d.splitTextToSize((x.warn?x.warn+' ':'')+TAXNOTE,182),14,y);d.setTextColor(0)})}
+ else if(a==='savetax'||a==='saverl'){b.disabled=true;try{if(await taxSave({force:a==='saverl'})!==false)toast(a==='saverl'?'Reliefs saved. The estimate is updated':'Tax estimate updated')}finally{b.disabled=false}}
+ else if(a==='rlwho'){const c=co,{id,n,i}=b.dataset;if(!rlSave()||await taxSave({tab:true})!==false){if(c===co)rlGo(id,n,+i)}}
+ else if(['rluse','rldup','rladd','rldrop'].includes(a)){b.disabled=true;try{await rlFix(a,b)}catch(e){render();if(e&&e.conflict)toast('Someone else changed this list. Check it, then try again')}finally{b.disabled=false}}
+ else if(a==='rlcopy'){const x=taxCalc(),q=$('#rlf'),i=+q.dataset.i,r=rlOf(x.ya-1,x.P.map(p=>p.name))[i];if(r){GLCalc.reliefList(x.ya).forEach(o=>{const e=q.elements['r_'+o.k],w=(r.v||{})[o.k];if(!e||w===undefined)return;if(o.kind==='tick')e.checked=!!w;else e.value=w});rlKeep(q);rlShow(q);const w=x.n>1&&rlGen(r.who)&&!rlGen(x.P[i].name)?` the list of partner ${num(r.slot)+1} of ${x.ya-1}. Check that it is the list of ${x.P[i].name}, then`:` ${x.ya-1}. Correct the amounts, then`;toast('Copied from'+w+' press Save reliefs')}}
+ else if(a==='taxpdf'){const x=taxCalc();mk('Tax estimate '+co+' '+from+' to '+to,'TAX ESTIMATE',[['Company type',x.type],['Profit period',from+' to '+to]],(d,y)=>{y=stmtPdf(d,y,taxRows(x))+6;d.setFontSize(8);d.setTextColor(90);const tx=d.splitTextToSize((x.warn?x.warn+' ':'')+taxNote(x),182);if(y+tx.length*4>280){d.addPage();y=20}d.text(tx,14,y);d.setTextColor(0)})}
  else if(a==='plpdf'){const p=plV(from,to),bn=brMeta();mk('Profit and Loss '+(bn.length?bn[0][1]+' ':'')+from+' to '+to,'PROFIT & LOSS',[['Period',from+' to '+to],...bn],(d,y)=>stmtPdf(d,y,plRows(p)))}
  else if(a==='bspdf'){const bb=bsCalc(to);mk('Balance Sheet '+to,'BALANCE SHEET',[['As at',to]],(d,y)=>stmtPdf(d,y,bsRows(bb)))}
  else if(a==='dashpdf'){const p=plV(from,to),bb=bsCalc(to),al=alerts(),bn=brMeta(),wc=bn.length?' (whole company)':'';if(MYB()!==null){const AG=k=>fm(sum(aging(k,to,false,true),r=>r.tot));return mk('Dashboard '+from+' to '+to,'MANAGEMENT SUMMARY',[['Period',from+' to '+to],...bn],(d,y)=>{y=AT(d,{startY:y,head:[['Measure','RM']],body:[['Sales (excl. SST)',fm(p.revT)],...(stkGL()?[]:[['Gross profit',fm(p.gp)],['Net profit',fm(p.net)]]),['Trade receivables',AG('ar')],['Trade payables',AG('ap')]],columnStyles:{1:{halign:'right'}}})+6;if(al.length)AT(d,{startY:y,head:[['Needs attention']],body:al.map(x=>[x[1]])})})}mk('Dashboard '+from+' to '+to,'MANAGEMENT SUMMARY',[['Period',from+' to '+to],...bn],(d,y)=>{y=AT(d,{startY:y,head:[['Measure','RM']],body:[['Sales (excl. SST)',fm(p.revT)],['Gross profit',fm(p.gp)+'  ('+pct(p.revT?p.gp/p.revT:0)+')'],['Net profit',fm(p.net)+'  ('+pct(p.revT?p.net/p.revT:0)+')'],['Cash & bank (est.)'+wc,fm(bb.cash)],['Trade receivables'+wc,fm(bb.ar)],['Trade payables'+wc,fm(bb.ap)]],columnStyles:{1:{halign:'right'}}})+6;if(al.length)AT(d,{startY:y,head:[['Needs attention']],body:al.map(x=>[x[1]])})})}
@@ -6476,7 +6602,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});v.lv={scales:{A:{al:A,ml:M},B:{al:B,ml:M}},start:E.start.value,mth:E.mth.value,svc:E.svc.value,cfMax:Math.max(0,num(E.cfMax.value)),sat:E.sat.value};await put(v);toast(low?'Leave policy saved — days below the Employment Act minimum are raised to the minimum automatically':'Leave policy saved')}
  else if(a==='savepayset'){const f=$('#payset');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['etin','epfno','socsono','whours'].forEach(k=>{v[k]=f.elements[k]?f.elements[k].value.trim():'';if(NA(v[k]))v[k]='N/A'});const ot=f.elements.ph.value.split(/[\s,;]+/).filter(Boolean),bad=ot.filter(x=>!GLHol.parse(x).length);if(bad.length)return toast('This is not a date: '+bad[0]+' — type it like 24/12/2027');if(f.elements.state.value)v.state=f.elements.state.value;v.ph=GLHol.parse([...[...f.querySelectorAll('[name=phd]:checked')].map(x=>x.value),...ot]).join(', ');await put(v);toast('Payroll settings saved')}
  else if(a==='saveset'){const f=$('#setf');const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid())});['ctype','ssm','fye','cp204new','reg','sstno','phone','email','addr','tin','msic','bizdesc','city','postcode','state','einvCls','biz','ecats','units'].forEach(k=>{v[k]=f.elements[k]?f.elements[k].value.trim():'';if(k!=='ecats'&&k!=='ph'&&NA(v[k]))v[k]='N/A'});{const e=f.elements.ecats;if(e&&e.value===e.defaultValue)v.ecats=ECOWN().join('\n');else if(e){const x=exKeys(e.value);v.ecats=x.ecats;v.coa=x.coa}}if(phSt(v))v.ph=GLHol.move(phRaw(),phSt(),phSt(v)).join(', ');{const e=f.elements.invno,x=e?e.value.trim():'';if(e&&x!==e.defaultValue.trim()){if(!x||NA(x))delete v.invno;else{const st=GLCalc.docStyle(x,today());if(!st){toast('Next sales invoice number: please end it with a number from 1 up, for example IV26-0001');e.focus();return}v.invno=st}}}v.round5=f.elements.round5?f.elements.round5.value:'';if(f.elements.ulDay)v.ulDay=f.elements.ulDay.value;if(f.elements.szp&&f.elements.szp.value!==(szOn()?'1':'0'))v.szp=f.elements.szp.value;if(BOSS())v.lockdt=f.elements.lockdt.value;if(v.ctype==='SDN BHD')v.ssm='';v.ccRate=num(f.elements.ccRate.value);v.cp204amt=num(f.elements.cp204amt.value);if(v.ctype!=='SDN BHD'){v.fye='';v.cp204amt=0;v.cp204new=''}else if(v.fye&&!v.cpFrom)v.cpFrom=today();v.dcRate=num(f.elements.dcRate.value);v.capital=num(v.bankOpen)+num(v.cashOpen);await put(v);toast("Company details saved");const em=String(v.email||'').trim().toLowerCase();if(BOSS()&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)&&!ACC.some(x=>x.email===em&&x.company===co)){const {error}=await sb.from('company_access').upsert({email:em,company:co,role:'editor'});if(!error){toast(em+' can now sign in to '+co);await refreshMeta()}}}
- else if(a==='signout'){await sb.auth.signOut();R=[];COMP=[];ACC=[];showAuth();setAM('in')}
+ else if(a==='signout'){await sb.auth.signOut();R=[];COMP=[];ACC=[];RLB=null;RLD=[];TXD={};showAuth();setAM('in')}
  else if(a==='sus'){const em=b.dataset.e;if(em===myEmail())return toast('You cannot suspend your own admin account');F={t:'confirm',fn:null};$('#mf').innerHTML=`<h3>Suspend ${esc(em)}?</h3><p class="mute">They can still sign in and view their records, but cannot add, change, download or send anything until you reactivate them. Their records are kept.</p><label class="f"><span>Reason (optional, only you see it)</span><input name="sr" placeholder="e.g. Invoice Dec 2026 unpaid"></label><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="susok" data-e="${esc(em)}">Suspend</button></div>`;$('#modal').hidden=false}
  else if(a==='susok'){const em=b.dataset.e,rs=($('#mf').elements.sr.value||'').trim();const {error}=await sb.from('suspended').upsert({email:em,reason:rs});closeM();if(error)return toast(/relation|does not exist|schema cache/i.test(error.message)?'Run the suspension SQL in Supabase first':'Could not suspend: '+error.message);toast(em+' suspended');await refreshMeta()}
  else if(a==='unsus'){const em=b.dataset.e;const {error}=await sb.from('suspended').delete().eq('email',em);if(error)return toast('Could not reactivate: '+error.message);toast(em+' reactivated');await refreshMeta()}
@@ -6523,7 +6649,7 @@ new MutationObserver(()=>{if(MPUSH)setTimeout(()=>{MSNAP=mSnap()},80)}).observe(
 window.addEventListener('popstate',()=>{if(!MPUSH||$('#modal').hidden)return;
  if(mSnap()!==MSNAP&&!confirm('Close this form? What you typed will not be saved.')){history.pushState({glm:1},'');return}
  MPUSH=false;$('#modal').hidden=true;F=null});
-const TYPES=['dn','tdo','ptc','att','nsreq','idate','appt','mem','loan','stat','cp204','sale','pur','exp','pay','leave','claim','staff','cust','sup','set','ltr','quo','cn','rpt','item','smv','bom','prj','drw','po','fa','bud','so','btr','jv','stm','frp','brec','oin'];
+const TYPES=['dn','tdo','ptc','att','nsreq','idate','appt','mem','loan','stat','cp204','sale','pur','exp','pay','leave','claim','staff','cust','sup','set','ltr','quo','cn','rpt','item','smv','bom','prj','drw','po','fa','bud','so','btr','jv','stm','frp','brec','oin','txr'];
 document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;const f=e.target.files[0];e.target.value='';if(!f)return;
  let arr;try{arr=JSON.parse(await f.text())}catch(x){return toast('That file is not a valid backup')}
  if(!Array.isArray(arr))return toast('That file is not a valid backup');

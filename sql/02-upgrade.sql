@@ -200,7 +200,18 @@ create index if not exists recs_audit_rec on public.recs_audit (rec_id, at desc)
 create index if not exists recs_audit_co on public.recs_audit (co, at desc);
 alter table public.recs_audit enable row level security;
 drop policy if exists gl_audit_read on public.recs_audit;
-create policy gl_audit_read on public.recs_audit for select to authenticated using (gl_can_read(co));
+-- Files 13 and 34 make this rule narrower (by record type, by branch). When this file is run again later, their rule is kept.
+do $$ begin
+  if to_regprocedure('public.gl_br_see(text,text,jsonb)') is not null and to_regprocedure('public.gl_br_user()') is not null then
+    execute $p$ create policy gl_audit_read on public.recs_audit for select to authenticated
+      using (gl_can_read_t(co, t) and (not (select gl_br_user())
+             or ((old is null or gl_br_see(co, t, old -> 'data')) and (new is null or gl_br_see(co, t, new -> 'data'))))) $p$;
+  elsif to_regprocedure('public.gl_can_read_t(text,text)') is not null then
+    execute $p$ create policy gl_audit_read on public.recs_audit for select to authenticated using (gl_can_read_t(co, t)) $p$;
+  else
+    create policy gl_audit_read on public.recs_audit for select to authenticated using (gl_can_read(co));
+  end if;
+end $$;
 revoke all on public.recs_audit from anon;
 revoke insert, update, delete on public.recs_audit from authenticated;  -- only the trigger writes
 grant select on public.recs_audit to authenticated;

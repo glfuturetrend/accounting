@@ -19,6 +19,10 @@
     { from: 2023, // Budget 2023: lower middle bands for individuals, 15% first band for SMEs
       PIT: [[5000, 0], [20000, .01], [35000, .03], [50000, .06], [70000, .11], [100000, .19], [400000, .25], [600000, .26], [2000000, .28], [Infinity, .30]],
       CIT_SME: [[150000, .15], [600000, .17], [Infinity, .24]],
+      CIT_STD: [[Infinity, .24]] },
+    { from: 2027, // Budget 2027 (Finance Bill 2026, passed by Parliament in December 2026)
+      PIT: [[5000, 0], [20000, .01], [35000, .03], [50000, .06], [70000, .11], [100000, .18], [150000, .24], [400000, .25], [600000, .26], [1000000, .28], [Infinity, .30]],
+      CIT_SME: [[150000, .14], [600000, .16], [Infinity, .24]],
       CIT_STD: [[Infinity, .24]] }
   ];
   function taxTables(ya) {
@@ -35,6 +39,87 @@
       rows.push({ a: prev, b: top, amt, r, t }); tot += t; prev = cap;
     }
     return { rows, tot: r2(tot) };
+  }
+
+  /* ---------- personal tax reliefs (resident individuals), by year of assessment ----------
+   * Limits from LHDN's lists for YA 2024 to 2026 and, for YA 2027, Budget 2027 as passed by Parliament in December 2026.
+   * Each line: k key, g group, kind (auto = given to everyone, tick, num = number of children, amt = RM paid), max (per child for num),
+   * cap = lines that share one limit, one = only the larger of these lines counts, need / of = depends on another line. */
+  const RELIEF_YA = [2024, 2027];
+  const RELIEF_CAPS = { sp: 4000, par: 8000, med: 10000, edu: 7000 };
+  const RELIEF_GROUPS = { fam: 'Self and family', med: 'Medical and care', edu: 'Education and lifestyle', sav: 'EPF and insurance', home: 'Home', off: 'Donations and zakat' };
+  function reliefList(ya) {
+    const y = Math.min(RELIEF_YA[1], Math.max(RELIEF_YA[0], Math.round(num(ya)) || RELIEF_YA[1])), L = [], who = y >= 2025 ? 'Parents or grandparents' : 'Parents';
+    const add = (g, k, kind, max, t, h, o) => L.push(Object.assign({ k, g, kind, max, t, h: h || '' }, o));
+    add('fam', 'self', 'auto', y >= 2027 ? 12000 : 9000, 'Self and dependent relatives', 'Given to everyone');
+    add('fam', 'dis', 'tick', y >= 2025 ? 7000 : 6000, 'Disabled (self)', 'Registered with JKM (OKU card)');
+    add('fam', 'sp', 'tick', 4000, 'Husband / wife has no income', '', { cap: 'sp' });
+    add('fam', 'dsp', 'tick', y >= 2025 ? 6000 : 5000, 'This husband / wife is disabled', 'Together with the line above', { need: 'sp' });
+    add('fam', 'alim', 'amt', 4000, 'Alimony paid to a former wife', 'Formal agreement needed', { cap: 'sp' });
+    add('fam', 'c1', 'num', 2000, 'Children under 18', 'Unmarried. Married couple: only one of you counts each child. Divorced and both claim: type 0.5');
+    add('fam', 'c2', 'num', 2000, 'Children 18 or older: A-Level, matriculation, certificate', 'Unmarried, full-time study');
+    add('fam', 'c3', 'num', 8000, 'Children 18 or older: diploma or degree', 'Unmarried, full-time study. Overseas: degree or higher');
+    add('fam', 'c4', 'num', y >= 2025 ? 8000 : 6000, 'Disabled children', 'Count them here only, not in the lines above');
+    add('fam', 'c5', 'num', 8000, 'Of these, 18 or older in diploma or degree', 'Extra for a disabled child who is studying', { of: 'c4' });
+    add('med', 'par', 'amt', 8000, who + (y >= 2027 ? ': medical and care' : ': medical, special needs, carer'), y >= 2027 ? 'Also care at home, a day care or a care centre' : 'Confirmed by a doctor', { cap: 'par' });
+    add('med', 'parc', 'amt', 1000, who + ': full check-up' + (y >= 2025 ? ' and vaccination' : ''), '', { cap: 'par' });
+    add('med', 'med', 'amt', 10000, 'Serious illness or fertility treatment', 'Self, husband / wife or child', { cap: 'med' });
+    add('med', 'vac', 'amt', 1000, 'Vaccination', 'Self, husband / wife or child' + (y >= 2026 ? '' : '. Only flu, HPV, pneumococcal, rotavirus, chickenpox, meningococcal, Tdap and COVID-19'), { cap: 'med' });
+    add('med', 'den', 'amt', 1000, 'Dental check-up and treatment', 'Not for looks', { cap: 'med' });
+    add('med', 'chk', 'amt', 1000, y >= 2025 ? 'Full check-up, mental health, disease tests, health monitor' : 'Full check-up, mental health, COVID-19 test', 'Self, husband / wife or child', { cap: 'med' });
+    add('med', 'ld', 'amt', y >= 2026 ? 10000 : y >= 2025 ? 6000 : 4000, 'Child with a learning disability', 'Aged 18 or below: diagnosis, early help, therapy', { cap: 'med' });
+    if (y >= 2027) add('med', 'post', 'amt', 3000, 'Confinement (postnatal) care', '', { cap: 'med' });
+    add('med', 'bf', 'amt', 1000, 'Breastfeeding equipment', y >= 2027 ? 'Child aged 2 or below. Self or husband / wife' : 'Mother only, for her own use. Child aged 2 or below. Once every 2 years', y >= 2027 ? { cap: 'med' } : {});
+    add('med', 'equip', 'amt', 6000, 'Equipment for a disabled person', 'Wheelchair, hearing aid… for self, husband / wife, child or parent');
+    add('edu', 'edu', 'amt', 7000, 'Study fees (self)', y >= 2027 ? 'Certificate to PhD in any field, at a recognised local institution' : 'Approved courses; Master’s or PhD in any field', { cap: 'edu' });
+    if (y >= 2027) {
+      add('edu', 'up', 'amt', 3000, 'Skills courses (TVET)', 'Recognised by the Department of Skills Development. Self or husband / wife', { cap: 'edu' });
+      add('edu', 'tui', 'amt', 2000, 'Hobby courses, children’s tuition', 'Courses not for work: self or husband / wife. Tuition: STEM, arts, languages, religion', { cap: 'edu' });
+    } else add('edu', 'up', 'amt', 2000, 'Short courses (upskilling)', 'Recognised by the Department of Skills Development', { cap: 'edu' });
+    add('edu', 'life', 'amt', 2500, 'Lifestyle', 'Books, phone, computer, tablet, home internet' + (y >= 2027 ? ', AI apps, pet adoption and vaccination' : ', hobby courses'));
+    add('edu', 'sport', 'amt', 1000, 'Sports', 'Equipment, gym, court fees, competitions' + (y >= 2027 ? ', sports shoes up to RM 300' : '') + (y >= 2025 ? '. Also for parents' : ''));
+    if (y >= 2026) add('edu', 'tour', 'amt', 1000, 'Entrance fees', 'Tourist places, arts and culture programmes');
+    add('edu', 'cc', 'amt', 3000, 'Childcare or kindergarten fees', y >= 2026 ? 'Registered centre. Kindergarten to age 6; day care and after-school care to age 12. One parent only' : 'Registered centre, child aged 6 or below. One parent only');
+    add('edu', 'sspn', 'amt', 8000, 'SSPN savings', 'Deposits less withdrawals this year. One parent only');
+    add('sav', 'epf', 'amt', 4000, 'EPF', 'Employee share, or self-contribution');
+    add('sav', 'li', 'amt', 3000, 'Life insurance or family takaful', (y >= 2026 ? 'Self, husband / wife or child' : 'Self or husband / wife') + '. Also extra voluntary EPF above RM 4,000');
+    add('sav', 'emi', 'amt', y >= 2025 ? 4000 : 3000, 'Education and medical insurance', 'Self, husband / wife or child');
+    add('sav', 'prs', 'amt', 3000, 'Private Retirement Scheme (PRS)', 'Also deferred annuity');
+    add('sav', 'soc', 'amt', 350, 'SOCSO and EIS', 'Employee share' + (y >= 2027 ? ', or compulsory LINDUNG Kendiri (transport, delivery, hawkers)' : ''));
+    if (y >= 2027) add('sav', 'soc2', 'amt', 150, 'Voluntary LINDUNG contributions', 'LINDUNG 24 Jam, or LINDUNG Kendiri in other trades');
+    if (y >= 2025) {
+      add('home', 'loan7', 'amt', 7000, 'First home loan interest: price up to RM 500,000', 'You live in it, not rented out. Agreement signed 2025 to 2027. First 3 years', { one: 'loan' });
+      add('home', 'loan5', 'amt', 5000, 'First home loan interest: price RM 500,001 to RM 750,000', 'You live in it, not rented out. Agreement signed 2025 to 2027. First 3 years', { one: 'loan' });
+    }
+    add('home', 'ev', 'amt', 2500, y >= 2026 ? 'EV charger, food-waste machine, home CCTV' : y >= 2025 ? 'EV charger, food-waste composting machine' : 'EV charger', 'For your home, not for business' + (y >= 2025 ? '. Composting machine: once in 2025 to 2027' : '') + (y >= 2026 ? '. Food-waste grinder and CCTV: once in 2026 or 2027' : ''));
+    add('off', 'don', 'amt', null, 'Donations to approved bodies', 'Up to 10% of your income. Keep the receipt');
+    add('off', 'gov', 'amt', null, 'Money given to the Government, a state or a local council', 'Counts in full. Keep the receipt');
+    add('off', 'zak', 'amt', null, 'Zakat or fitrah paid', 'Taken off the tax itself');
+    return L;
+  }
+  /* What was filled in (v) → what counts. inc = the year's income before reliefs (for the 10% limit on donations to approved bodies). */
+  function reliefs(ya, v, inc) {
+    v = v || {};
+    const L = reliefList(ya), left = Object.assign({}, RELIEF_CAPS), ok = {}, amt = k => Math.max(0, r2(num(v[k]))), kids = k => Math.min(30, Math.round(Math.max(0, num(v[k])) * 2) / 2);
+    const rows = L.map(o => {
+      let a = 0, inp = 0;
+      if (o.kind === 'auto') a = inp = o.max;
+      else if (o.kind === 'tick') { inp = v[o.k] ? o.max : 0; a = o.need && !v[o.need] ? 0 : inp; }
+      else if (o.kind === 'num') { inp = r2(kids(o.k) * o.max); a = o.of ? Math.min(inp, r2(kids(o.of) * o.max)) : inp; }
+      else { inp = amt(o.k); a = o.k === 'don' ? Math.min(inp, r2(Math.max(0, num(inc)) * .1)) : o.max == null ? inp : Math.min(inp, o.max); }
+      if (o.cap) { a = Math.min(a, left[o.cap]); left[o.cap] = r2(left[o.cap] - a); }
+      ok[o.k] = a;
+      return Object.assign({}, o, { inp, a });
+    });
+    rows.filter(o => o.one).forEach(o => { if (rows.some(q => q !== o && q.one === o.one && (q.a > o.a || q.a === o.a && rows.indexOf(q) < rows.indexOf(o)))) o.a = 0; });
+    return { rows, don: r2(ok.don + ok.gov), zak: ok.zak, spouse: !!v.sp, total: r2(rows.filter(o => o.g !== 'off').reduce((t, o) => t + o.a, 0)) };
+  }
+  /* Tax of one person: income − donations − reliefs, then the RM400 rebates (chargeable income up to RM35,000) and zakat. */
+  function personalTax(ya, inc, R) {
+    inc = Math.max(0, num(inc));
+    const don = Math.min(num(R.don), inc), ci = Math.max(0, r2(inc - don - num(R.total))), b = bands(ci, taxTables(ya).PIT);
+    const rebate = ci > 0 && ci <= 35000 ? Math.min(R.spouse ? 800 : 400, b.tot) : 0, zak = r2(Math.min(num(R.zak), b.tot - rebate));
+    return { don, ci, b, rebate, zak, tax: r2(b.tot - rebate - zak) };
   }
 
   /* ---------- EPF / SOCSO / EIS ----------
@@ -118,14 +203,18 @@
    * Y: gross paid in earlier months of the year, K: their EPF (employee),
    * Y1/K1: this month, Y2/K2: estimate for each remaining month (= this month),
    * EPF counted for relief is capped at RM4,000 a year,
-   * D: individual relief 9,000; S: spouse relief 4,000 (category 2 only);
+   * D: individual relief 9,000 (12,000 from 2027); S: spouse relief 4,000 (category 2 only);
    * Q×C: 2,000 per child; Z: zakat paid this year before this month; X: PCB paid earlier this year.
    * Category 1 = single, 2 = married and spouse not working, 3 = married and spouse working.
    * Bonuses: see pcbBonus(). Not covered: disability reliefs, TP1 claims.
    * Non-residents pay a flat 30%. Results are an estimate: check against LHDN's e-PCB calculator. */
-  const PCB_D = 9000, PCB_S = 4000, PCB_Q = 2000, PCB_EPF_CAP = 4000;
+  const pcbD = ya => ya >= 2027 ? 12000 : 9000, PCB_S = 4000, PCB_Q = 2000, PCB_EPF_CAP = 4000;
   // [P from, P to, M, R, B for categories 1 & 3, B for category 2]; a row applies when M < P <= P to
   const PCB_TBL = {
+    2027: [[5001, 20000, 5000, .01, -400, -800], [20001, 35000, 20000, .03, -250, -650], [35001, 50000, 35000, .06, 600, 600],
+           [50001, 70000, 50000, .11, 1500, 1500], [70001, 100000, 70000, .18, 3700, 3700], [100001, 150000, 100000, .24, 9100, 9100],
+           [150001, 400000, 150000, .25, 21100, 21100], [400001, 600000, 400000, .26, 83600, 83600],
+           [600001, 1000000, 600000, .28, 135600, 135600], [1000001, Infinity, 1000000, .30, 247600, 247600]],
     2023: [[5001, 20000, 5000, .01, -400, -800], [20001, 35000, 20000, .03, -250, -650], [35001, 50000, 35000, .06, 600, 600],
            [50001, 70000, 50000, .11, 1500, 1500], [70001, 100000, 70000, .19, 3700, 3700], [100001, 400000, 100000, .25, 9400, 9400],
            [400001, 600000, 400000, .26, 84400, 84400], [600001, 2000000, 600000, .28, 136400, 136400], [2000001, Infinity, 2000000, .30, 528400, 528400]],
@@ -134,6 +223,7 @@
            [250001, 400000, 250000, .245, 46700, 46700], [400001, 600000, 400000, .25, 83450, 83450], [600001, 1000000, 600000, .26, 133450, 133450],
            [1000001, 2000000, 1000000, .28, 237450, 237450], [2000001, Infinity, 2000000, .30, 517450, 517450]]
   };
+  const pcbTbl = ya => PCB_TBL[ya >= 2027 ? 2027 : ya >= 2023 ? 2023 : 2020];
   const PCB_CATS = ['Single', 'Married — spouse not working', 'Married — spouse working'];
   const pcbCat = s => s === PCB_CATS[1] ? 2 : s === PCB_CATS[2] ? 3 : 1;
   const up5sen = x => Math.ceil(r2(x) * 20 - 1e-9) / 20;
@@ -153,10 +243,10 @@
     const K1 = Math.min(num(o.epf), Math.max(0, PCB_EPF_CAP - K));
     const K2 = n > 0 ? Math.min(num(o.epf), Math.max(0, (PCB_EPF_CAP - K - K1) / n)) : 0;
     const Kt = Math.min(num(o.bonusEpf), Math.max(0, PCB_EPF_CAP - K - K1 - K2 * n));
-    const relief = PCB_D + (cat === 2 ? PCB_S : 0) + PCB_Q * kids;
-    const P = r2((Y - K) + (y1 - K1) + (y1 - K2) * n + (Yt - Kt) - relief);
     const ya = parseInt(month.slice(0, 4), 10) || new Date().getFullYear();
-    const row = (ya >= 2023 ? PCB_TBL[2023] : PCB_TBL[2020]).find(r => P > r[2] && P <= r[1]);
+    const relief = pcbD(ya) + (cat === 2 ? PCB_S : 0) + PCB_Q * kids;
+    const P = r2((Y - K) + (y1 - K1) + (y1 - K2) * n + (Yt - Kt) - relief);
+    const row = pcbTbl(ya).find(r => P > r[2] && P <= r[1]);
     const T = row ? (P - row[2]) * row[3] + (cat === 2 ? row[5] : row[4]) : 0;
     const cs = T - (num(o.prevZakat) + num(o.prevPcb) + Math.max(0, num(base.raw)) * (n + 1));
     const onBonus = cs > 0 ? up5sen(cs) : 0;
@@ -175,11 +265,10 @@
     const Y = num(o.prevGross), K = Math.min(num(o.prevEpf), PCB_EPF_CAP);
     const K1 = Math.min(num(o.epf), Math.max(0, PCB_EPF_CAP - K));
     const K2 = n > 0 ? Math.min(num(o.epf), Math.max(0, (PCB_EPF_CAP - K - K1) / n)) : 0;
-    const relief = PCB_D + (cat === 2 ? PCB_S : 0) + PCB_Q * kids;
-    const P = r2((Y - K) + (y1 - K1) + (y1 - K2) * n - relief);
     const ya = parseInt(month.slice(0, 4), 10) || new Date().getFullYear();
-    const tbl = ya >= 2023 ? PCB_TBL[2023] : PCB_TBL[2020];
-    const row = tbl.find(r => P > r[2] && P <= r[1]);
+    const relief = pcbD(ya) + (cat === 2 ? PCB_S : 0) + PCB_Q * kids;
+    const P = r2((Y - K) + (y1 - K1) + (y1 - K2) * n - relief);
+    const row = pcbTbl(ya).find(r => P > r[2] && P <= r[1]);
     if (!row) return { pcb: 0, raw: 0, P, n, cat };
     const [, , M, R, B1, B2] = row, B = cat === 2 ? B2 : B1;
     const raw = r2(((P - M) * R + B - (num(o.prevZakat) + num(o.prevPcb))) / (n + 1));
@@ -407,7 +496,7 @@
     return { rows, total, int: intT, eir: i * 1200, flat: intT / P / (n / 12) * 100 };
   }
 
-  const api = { loanIns, loanPlan, num, r2, TAX_TABLES, taxTables, bands, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
+  const api = { loanIns, loanPlan, num, r2, TAX_TABLES, taxTables, bands, RELIEF_YA, RELIEF_CAPS, RELIEF_GROUPS, reliefList, reliefs, personalTax, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
     PCB_CATS, pcb, nextDocNo, docStyle, nextStyleNo, monthLast, recDate, isLocked, lockedPays, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf,
     SZ_MAT, sizeOne, sizePrice, sizeRate, szRate, sizeText, sizeDesc, sizeBase, sizeNote, sizeRead };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;

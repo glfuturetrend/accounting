@@ -1,6 +1,7 @@
 -- GL Accounting — clerk access for the newer features, and safe numbering when several people work at once.
 -- Run AFTER 13-clerk-role.sql, in Supabase: SQL Editor → New query → paste → Run.
 -- Safe to run more than once. One transaction: if anything fails, nothing changes.
+-- If 34 and 40 are already in use: after running this file again, run 34, 37, 39 and 40 again too, in this order (they narrow these rules).
 --
 -- 1. A Clerk log-in may now also read and key in: temporary orders (tdo), purchase invoices (pur),
 --    suppliers (sup), petty cash top-ups (ptc) and cash expenses (exp); and read debit notes (dn) so
