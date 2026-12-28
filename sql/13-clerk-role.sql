@@ -4,6 +4,7 @@
 -- purchases, expenses, loans or reports, cannot delete records, and cannot submit e-Invoices.
 -- Run in Supabase: SQL Editor → New query → paste this whole file → Run. Safe to run more than once.
 -- Needs 01-security.sql (and 02-upgrade.sql for the change history) first.
+-- If 34 and 40 are already in use: after running this file again, run 18, 34, 37, 39 and 40 again too, in this order (they narrow these rules).
 
 begin;
 

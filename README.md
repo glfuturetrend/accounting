@@ -188,6 +188,15 @@ Other income (salary, rent received) is never made ahead, because the money may 
 - Profit & Loss lists it after *Profit before other income*. Accounts: 530 other income, 533 bank rebate, 534 rental, 535 employment, 130 owner's drawings.
 - **Tax Estimation** of an enterprise or partnership counts salary and rent as the owner's own income, takes a business loss off it, and takes off the PCB already paid. In a partnership, *Whose income?* decides which partner is taxed on it (blank = shared).
 
+## Personal tax reliefs
+**Tax Estimation** of an enterprise or partnership has the list of personal reliefs, each with its own box and legal limit: family, medical, education and lifestyle, EPF and insurance, home, donations and zakat. What counts, the total and the tax are worked out while typing.
+- The list and the limits of each year of assessment (2024 to 2027) are in `calc.js` (`reliefList`), with the shared limits (`RELIEF_CAPS`). `reliefs()` works out what counts and `personalTax()` the tax. **When LHDN changes a limit, change it there** and add a line in `tests/calc.test.js`. Sources: LHDN's relief lists for 2024 to 2026; Budget 2027, passed by Parliament in December 2026.
+- One record (`txr`) for each person and year. Partners each have their own; a partner is found by name. The names come from *Whose income?* on Other Income of the whole year, then from the saved lists, then from last year (only when this year has no name that last year did not have, so a corrected spelling never makes two partners). While there is no name, the position counts. When it is not clear whose list it is (a corrected name, a partner who left, two lists of one person), the page asks instead of guessing.
+- The earlier single total (`tx_rel`) is still used for a year until its list is saved.
+- What was typed and not saved stays on the page (*Not saved yet*) while the window is open. If somebody else saves the same list meanwhile, both changes are put together and shown before saving.
+- `sql/40-tax-reliefs.sql`: only log-ins that can open the page can read these records (admin, demo owner, a firm's owner or accountant), also in the change history. After running `sql/13` again, run `sql/18`, `sql/34`, `sql/37`, `sql/39` and `sql/40`; after running `sql/18` again, run `sql/34`, `sql/37`, `sql/39` and `sql/40`, in this order.
+- **2027 rates**: `TAX_TABLES` (persons and companies, SME 14% / 16% / 24%) and the PCB tables (relief of RM 12,000 and the new rates, for salaries from January 2027) are in `calc.js`.
+
 ## Bank rebate on a payment
 Expenses, the Pay boxes for supplier bills and statutory payments have **Bank rebate / cashback received** and the date it came in. The payment stays at the full amount; the rebate is money in, under Other income. It is stored on the payment (`rb`, `rbd`) and goes when the payment is deleted. One payment for several bills has one rebate. `sql/39-bank-rebate.sql` locks it with the payment in a closed month. The rebate of a payment made after the lock date can still be added or corrected, also on a bill of a closed month; for a payment inside the closed month, key the rebate in on Other Income. The same file hides the reminders of the owner's salary and rent from log-ins limited to one branch.
 
@@ -230,7 +239,7 @@ Government rates live in `calc.js`. When one changes:
 - **Payroll rules from the December 2026 payroll**: overtime counts for SOCSO and EIS (not EPF). Staff aged 60+ (date of birth in the staff record) get no employee EPF, 4% employer EPF, SOCSO employment injury only, and no EIS. Earlier payslips are calculated as before.
 - **Leave** is never below the Employment Act minimums: annual 8/12/16 and medical 14/18/22 days (under 2, 2–5, 5+ years), hospitalisation 60 days including medical days, maternity 98 days, paternity 7 days. Medical leave applies from the first day of work.
 - **e-Invoice**: the app produces the MyInvois JSON (UBL 2.1, version 1.0, unsigned) and checks the required details. It doesn't submit to LHDN, which needs MyInvois API credentials, usually through an e-Invoice service provider. Once LHDN validates an invoice, paste its UUID and long ID into the invoice, and the PDF will carry the QR code.
-- **Offline**: changes made without internet are kept in that browser and sent when it reconnects. Anything that can't be saved then is listed in Company Setup.
+- **Offline**: changes made without internet are kept in that browser and sent when it reconnects. Anything that can't be saved then is listed in Company Setup. A bill paid in parts is several records that must add up, so it can only be saved or changed with the internet on.
 
 ## Menu and dashboard
 
