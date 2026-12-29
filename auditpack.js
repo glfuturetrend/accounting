@@ -89,13 +89,17 @@ const pdfTxt = v => String(v ?? '').replace(/✓/g, '(OK)').replace(/[·•]/g, 
 APB.pdf = function (rep, pack, env) {
   const d = new env.jsPDF({ unit: 'mm', format: 'a4', orientation: rep.land ? 'landscape' : 'portrait', compress: true });
   const W = d.internal.pageSize.getWidth(), H = d.internal.pageSize.getHeight();
+  // The company name wraps beside the report name; the lines it adds push the rest of the page down.
+  d.setFont('helvetica', 'bold'); d.setFontSize(13); const titleW = d.getTextWidth(pdfTxt(rep.title));
+  d.setFont('helvetica', 'normal'); d.setFontSize(8.5); const subW = d.getTextWidth(pdfTxt(rep.sub || ''));
+  d.setFont('helvetica', 'bold'); d.setFontSize(12); const one = d.getTextWidth(pdfTxt(pack.co)) <= W - 34 - titleW, coL = one ? [pdfTxt(pack.co)] : d.splitTextToSize(pdfTxt(pack.co), Math.max(60, W - 34 - Math.max(titleW, subW))), X = (coL.length - 1) * 4.8;
   const head = () => {
-    d.setFont('helvetica', 'bold'); d.setFontSize(12); d.setTextColor(20); d.text(pdfTxt(pack.co), 14, 13);
+    d.setFont('helvetica', 'bold'); d.setFontSize(12); d.setTextColor(20); coL.forEach((l, i) => d.text(l, 14, 13 + i * 4.8));
     d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(90);
-    d.text([pack.reg ? 'Reg. No. ' + pack.reg : '', pack.tin ? 'TIN ' + pack.tin : ''].filter(Boolean).join('   ') || ' ', 14, 18);
+    d.text([pack.reg ? 'Reg. No. ' + pack.reg : '', pack.tin ? 'TIN ' + pack.tin : ''].filter(Boolean).join('   ') || ' ', 14, 18 + X);
     d.setFont('helvetica', 'bold'); d.setFontSize(13); d.setTextColor(20); d.text(pdfTxt(rep.title), W - 14, 13, { align: 'right' });
     d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(90); d.text(pdfTxt(rep.sub || ''), W - 14, 18, { align: 'right' });
-    d.setDrawColor(124, 58, 237); d.setLineWidth(0.6); d.line(14, 21, W - 14, 21); d.setTextColor(0);
+    d.setDrawColor(124, 58, 237); d.setLineWidth(0.6); d.line(14, 21 + X, W - 14, 21 + X); d.setTextColor(0);
   };
   const cols = rep.cols, num = cols.map(c => !!c.n);
   const body = rep.rows.map(r => cols.map(c => { const v = r[c.k]; return c.n ? (v === '' || v === null || v === undefined ? '' : fmN(v)) : c.d ? dmy(v) : pdfTxt(v); }));
@@ -103,10 +107,10 @@ APB.pdf = function (rep, pack, env) {
   const foot = rep.tot && rep.rows.length ? [cols.map((c, i) => i === 0 ? 'Total' : rep.tot.includes(c.k) ? fmN(rep.rows.reduce((t, x) => t + (Number(x[c.k]) || 0), 0)) : '')] : undefined;
   const colStyles = {}; cols.forEach((c, i) => { colStyles[i] = { halign: c.n ? 'right' : 'left' }; if (c.w) colStyles[i].cellWidth = c.w; });
   d.autoTable({
-    startY: 26, head: [cols.map(c => pdfTxt(c.h))], body: body.length ? body : [[{ content: rep.empty || 'Nothing recorded in this period.', colSpan: cols.length, styles: { halign: 'center', textColor: 120 } }]], foot,
+    startY: 26 + X, head: [cols.map(c => pdfTxt(c.h))], body: body.length ? body : [[{ content: rep.empty || 'Nothing recorded in this period.', colSpan: cols.length, styles: { halign: 'center', textColor: 120 } }]], foot,
     theme: 'grid', styles: { fontSize: rep.small ? 7 : 8, cellPadding: 1.5, lineColor: [215, 217, 222], overflow: 'linebreak' },
     headStyles: { fillColor: [20, 21, 23], textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: [237, 233, 254], textColor: 20, fontStyle: 'bold' },
-    columnStyles: colStyles, margin: { left: 14, right: 14, top: 26, bottom: 20 }, showFoot: 'lastPage',
+    columnStyles: colStyles, margin: { left: 14, right: 14, top: 26 + X, bottom: 20 }, showFoot: 'lastPage',
     didParseCell: h => {
       if (h.section === 'head' || h.section === 'foot') { if (num[h.column.index]) h.cell.styles.halign = 'right'; return; }
       const s = style[h.row.index]; if (s === 'h') { h.cell.styles.fontStyle = 'bold'; h.cell.styles.fillColor = [244, 245, 246]; } if (s === 't') { h.cell.styles.fontStyle = 'bold'; h.cell.styles.fillColor = [237, 233, 254]; }
@@ -115,7 +119,7 @@ APB.pdf = function (rep, pack, env) {
   });
   let y = d.lastAutoTable.finalY + 6;
   d.setFontSize(8); d.setTextColor(90);
-  for (const n of rep.notes || []) { const ls = d.splitTextToSize(pdfTxt(n), W - 28); if (y + ls.length * 3.6 > H - 22) { d.addPage(); head(); y = 28; } d.text(ls, 14, y); y += ls.length * 3.6 + 1.5; }
+  for (const n of rep.notes || []) { const ls = d.splitTextToSize(pdfTxt(n), W - 28); if (y + ls.length * 3.6 > H - 22) { d.addPage(); head(); y = 28 + X; } d.text(ls, 14, y); y += ls.length * 3.6 + 1.5; }
   const n = d.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     d.setPage(i);
