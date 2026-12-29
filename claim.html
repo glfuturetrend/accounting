@@ -18,9 +18,11 @@ main{max-width:640px;margin:0 auto;padding:16px 16px 48px}
 h2{font-size:18px;margin:0 0 10px}
 .mute{color:var(--mute)}.small{font-size:13px}
 .bals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.bal{background:var(--soft);border-radius:12px;padding:12px;text-align:center}
-.bal b{display:block;font-size:26px;line-height:1.1}.bal span{font-size:13px;color:var(--mute)}
+.bal{background:var(--soft);border-radius:12px;padding:12px 6px;text-align:center}
+.bal b{display:block;font-size:clamp(14px,2.9vw,20px);line-height:1.2;white-space:nowrap}
+.bal span{font-size:13px;color:var(--mute)}
 .bal small{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+@media(max-width:480px){.bals{grid-template-columns:1fr;gap:6px}.bal{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 12px;text-align:start}.bal b{font-size:17px;flex:none}.bal span{font-size:14px}}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-top:10px}
 input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%;color:var(--ink);font-size:16px}
 textarea{min-height:80px}
@@ -35,11 +37,20 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .ok{color:var(--good)}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}
-.list li:first-child{border-top:0}
+.list li:first-child{border-top:0}.list li>div:first-child{overflow-wrap:anywhere}
 .pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:600;background:var(--soft)}
 .pill.g{color:var(--good)}.pill.r{color:var(--bad)}.pill.w{color:var(--warn)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111214;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw}
 .tot{font-size:15px;margin-top:6px}
+.mon{border-top:1px solid var(--line)}.mon:first-child{border-top:0}
+.mon>summary{list-style:none;cursor:pointer;padding:12px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;align-items:baseline}
+.mon>summary::-webkit-details-marker{display:none}
+.mon>summary b{font-size:17px}.mon>summary .amt{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.mon .ty{flex:0 0 100%;display:grid;gap:2px;margin:4px 0 2px;font-size:15px}.mon .ty span{display:flex;justify-content:space-between;gap:12px}
+.mon .ty i{font-style:normal;font-variant-numeric:tabular-nums}
+.mon .see{color:var(--acc);font-weight:600;font-size:14px}.mon .see::after{content:"See the records ▾"}.mon[open] .see::after{content:"Hide the records ▴"}
+.mon .st{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin-inline-start:auto}
+.mon .list{border-top:1px solid var(--line);margin-bottom:8px;padding-inline-start:12px}
 </style></head>
 <body>
 <header><div class="in"><img src="gl-icon.png?v=2" alt=""><div><h1>My claims</h1><p id="who">Loading…</p></div></div></header>
@@ -64,7 +75,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
    <div class="err" id="ferr"></div>
    <button class="btn p" type="submit" id="go">Send claim</button>
   </form>
-  <div class="card"><h2>My claims</h2><ul class="list" id="mine"></ul></div>
+  <div class="card"><h2>My claims</h2><div id="mine"></div></div>
   <p class="small mute" style="text-align:center;margin-top:18px">This link is personal to you. Bookmark it, and don’t share it.</p>
  </div>
 </main>
@@ -76,16 +87,17 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 const C=window.GL_CONFIG||window.CONFIG||{};const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmD=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return d||'';const [y,m,dd]=d.split('-');return +dd+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+' '+y};
+const fmM=m=>{const [y,x]=String(m).split('-'),n=['January','February','March','April','May','June','July','August','September','October','November','December'][+x-1];return n?n+' '+y:m};
 const RM=v=>'RM '+(Number(v)||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,4000)};
 const msg=e=>String((e&&(e.message||e.error_description))||e||'').replace(/^.*?ERROR:\s*/,'')||'Something went wrong. Please try again.';
 const key=(new URLSearchParams(location.hash.slice(1))).get('k')||'';
 const bad=t=>{$('#who').textContent='';$('#badt').textContent=t;$('#bad').hidden=false;$('#app').hidden=true};
 if(!C.supabaseUrl||!window.supabase)return bad('The page could not load. Please refresh.');
-if(key.length<32)return bad('Please open the full link your employer sent you.');
+if(key.length<32)return bad('Please open the full link that was sent to you.');
 const sb=supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}});
 const DEFT=['Medical','Dental','Optical','Safety shoes','Accommodation','Travel / mileage','Parking & toll','Meals','Phone & internet','Materials & supplies','Entertainment','Others'];
-let D=null,DOC=null;
+let D=null,DOC=null,NEWM='';const boss=()=>D&&D.dir?'the office':'your employer',Boss=()=>D&&D.dir?'The office':'Your employer';
 async function load(){
  const {data,error}=await sb.rpc('gl_staff_claim',{k:key});
  if(error||!data)return bad(error?msg(error):'This claim link is not valid any more.');
@@ -94,8 +106,14 @@ async function load(){
  const f=$('#f');f.date.max=D.today;if(!f.date.value)f.date.value=D.today;
  const L=D.claims||[],y=D.today.slice(0,4),s=(a)=>a.reduce((t,c)=>t+(Number(c.amt)||0),0),paid=c=>!!(c.paidDate||c.paidIn);
  $('#sP').textContent=RM(s(L.filter(c=>c.status==='Pending')));$('#sA').textContent=RM(s(L.filter(c=>c.status==='Approved'&&!paid(c))));$('#sD').textContent=RM(s(L.filter(c=>c.status==='Approved'&&paid(c)&&String(c.date).startsWith(y))));
- $('#mine').innerHTML=L.length?L.map(c=>{const st=c.status==='Approved'?(paid(c)?'<span class="pill g">Paid</span>':'<span class="pill g">Approved</span>'):c.status==='Rejected'?'<span class="pill r">Rejected</span>':'<span class="pill w">Waiting</span>';
-  return `<li><div><b>${esc(c.type)}</b> · ${esc(RM(c.amt))}<br><span class="small mute">${esc(fmD(c.date))}${c.desc?' · '+esc(c.desc):''}${c.doc?'<br>📎 '+esc(c.doc):''}${c.paidIn?'<br>Paid with '+esc(c.paidIn)+' salary':c.paidDate?'<br>Paid on '+esc(fmD(c.paidDate)):''}</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${st}${c.status==='Pending'&&c.via==='Staff link'?`<button type="button" class="btn s" data-add="${esc(c.id)}">${c.doc?'Change receipt':'Add receipt'}</button><button type="button" class="btn s" data-x="${esc(c.id)}">Withdraw</button>`:''}</div></li>`}).join(''):'<li class="mute">No claims yet.</li>';
+ // One block per month with a total for each claim type; the records are behind it. Rejected claims are listed but not counted.
+ const M=new Map();L.forEach(c=>{const m=String(c.date||'').slice(0,7);if(!M.has(m))M.set(m,[]);M.get(m).push(c)});
+ const was=new Set([...document.querySelectorAll('#mine .mon[open]')].map(d=>d.dataset.m)),first=!document.querySelector('#mine .mon');
+ const row=c=>{const st=c.status==='Approved'?(paid(c)?'<span class="pill g">Paid</span>':'<span class="pill g">Approved</span>'):c.status==='Rejected'?'<span class="pill r">Rejected</span>':'<span class="pill w">Waiting</span>';
+  return `<li><div><b>${esc(c.type)}</b> · ${esc(RM(c.amt))}<br><span class="small mute">${esc(fmD(c.date))}${c.desc?' · '+esc(c.desc):''}${c.doc?'<br>📎 '+esc(c.doc):''}${c.paidIn?'<br>Paid with '+esc(c.paidIn)+' salary':c.paidDate?'<br>Paid on '+esc(fmD(c.paidDate)):''}</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${st}${c.status==='Pending'&&/ link$/.test(c.via||'')?`<button type="button" class="btn s" data-add="${esc(c.id)}">${c.doc?'Change receipt':'Add receipt'}</button><button type="button" class="btn s" data-x="${esc(c.id)}">Withdraw</button>`:''}</div></li>`};
+ $('#mine').innerHTML=L.length?[...M.keys()].sort().reverse().map((m,i)=>{const A=M.get(m),ok=A.filter(c=>c.status!=='Rejected'),T=new Map();ok.forEach(c=>T.set(c.type||'Others',(T.get(c.type||'Others')||0)+(Number(c.amt)||0)));
+  const n=f=>A.filter(f).length,w=n(c=>c.status==='Pending'),a=n(c=>c.status==='Approved'&&!paid(c)),p=n(c=>c.status==='Approved'&&paid(c)),r=n(c=>c.status==='Rejected');
+  return `<details class="mon" data-m="${esc(m)}"${was.has(m)||m===NEWM||first&&i===0&&w?' open':''}><summary><b>${esc(fmM(m))}</b><span class="amt">${esc(RM(s(ok)))}</span><span class="ty">${[...T].map(([t,v])=>`<span>${esc(t)}<i>${esc(RM(v))}</i></span>`).join('')}</span><span class="see"></span><span class="st">${w?`<span class="pill w">${w} waiting</span> `:''}${a?`<span class="pill g">${a} approved</span> `:''}${p?`<span class="pill g">${p} paid</span> `:''}${r?`<span class="pill r">${r} rejected</span>`:''}</span></summary><ul class="list">${A.map(row).join('')}</ul></details>`}).join(''):'<p class="mute" style="margin:0">No claims yet.</p>';
  $('#app').hidden=false;$('#bad').hidden=true}
 async function shrink(file){if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size<700e3)return file;try{const u=URL.createObjectURL(file);const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});const k=Math.min(1,2000/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.82));return b?new File([b],(file.name||'receipt').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file}catch(e){return file}}
 async function pickDoc(file){if(!file)return;if(file.type==='image/heic'||/\.heic$/i.test(file.name))return toast('This photo format (HEIC) cannot be sent. Please use “Take photo”, or choose a JPG or PDF.');
@@ -113,12 +131,12 @@ fadd.addEventListener('change',async e=>{const f=e.target.files&&e.target.files[
  toast('Sending…');try{await sendDoc(ADDTO,file);toast('Receipt added ✓')}catch(x){toast('Could not send the receipt: '+msg(x))}load()});
 $('#f').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,amt=Math.round((Number(f.amt.value)||0)*100)/100;$('#ferr').textContent='';
  if(!f.date.value)return $('#ferr').textContent='Enter the receipt date.';if(!(amt>0))return $('#ferr').textContent='Enter the amount.';
- if(D.lock&&f.date.value<=D.lock)return $('#ferr').textContent='That month is closed in the books (up to '+fmD(D.lock)+'). Use a later date or ask your employer.';
- if(!DOC&&!confirm('Send without a receipt? Your employer may need it to approve.'))return;
+ if(D.lock&&f.date.value<=D.lock)return $('#ferr').textContent='That month is closed in the books (up to '+fmD(D.lock)+'). Use a later date or ask '+boss()+'.';
+ if(!DOC&&!confirm('Send without a receipt? '+Boss()+' may need it to approve.'))return;
  $('#go').disabled=true;const {data:nid,error}=await sb.rpc('gl_staff_claim_apply',{k:key,cdate:f.date.value,ctype:f.type.value,descr:f.desc.value.trim(),amt});
  if(error){$('#go').disabled=false;return $('#ferr').textContent=msg(error)}
- let dmsg='';if(DOC&&nid){try{await sendDoc(nid,DOC)}catch(x){dmsg=' But the receipt could not be sent ('+msg(x)+') — press “Add receipt” on the claim below to try again.'}}
- $('#go').disabled=false;DOC=null;$('#docname').textContent='';const keepT=f.type.value;f.reset();f.type.value=keepT;f.date.value=D.today;toast('Sent ✓ Your employer will approve it.'+dmsg);if(dmsg)$('#ferr').textContent=dmsg.trim();load()});
+ NEWM=f.date.value.slice(0,7);let dmsg='';if(DOC&&nid){try{await sendDoc(nid,DOC)}catch(x){dmsg=' But the receipt could not be sent ('+msg(x)+') — press “Add receipt” on the claim below to try again.'}}
+ $('#go').disabled=false;DOC=null;$('#docname').textContent='';const keepT=f.type.value;f.reset();f.type.value=keepT;f.date.value=D.today;toast('Sent ✓ '+Boss()+' will approve it.'+dmsg);if(dmsg)$('#ferr').textContent=dmsg.trim();load()});
 $('#mine').addEventListener('click',async e=>{const ad=e.target.closest('[data-add]');if(ad){ADDTO=ad.dataset.add;fadd.click();return}const b=e.target.closest('[data-x]');if(!b)return;if(!confirm('Withdraw this claim?'))return;
  b.disabled=true;const {error}=await sb.rpc('gl_staff_claim_cancel',{k:key,cid:b.dataset.x});if(error){b.disabled=false;return toast(msg(error))}toast('Withdrawn');load()});
 window.addEventListener('hashchange',()=>location.reload());
