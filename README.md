@@ -16,6 +16,7 @@ A web app for running a Malaysian company's books: sales and purchase invoices, 
 | `stmtmatch.js`, `stmtpdf.js` | Supplier Statement Match: matching the lines with our bills, and reading the supplier's PDF, scan or photo |
 | `sql/` | Database setup, run in Supabase (see below) |
 | `tests/` | Automatic checks for `calc.js`, `einvoice.js` and the MyInvois function |
+| `pdfcjk.js`, `fonts/` | Chinese in every PDF: the font is fetched only when a PDF has Chinese in it. `tools/pdf_fonts.py` makes the font files (Noto Sans SC, `fonts/OFL.txt`) |
 | `supabase.js`, `jspdf*.js`, `pdf-lib.min.js`, `qrcode.js` | Library files |
 
 ## Database setup
