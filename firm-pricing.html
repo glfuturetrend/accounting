@@ -317,7 +317,7 @@ footer b{color:#fff;font-weight:600}
 <script>
 (function(){
  var BANDS=[[10,59],[20,49],[30,39],[50,29],[100,19],[150,15],[200,12],[300,10]],YR=0.2,WL_FROM=151;
- // White label promotion: free for 151+ companies until the end of 28 Feb 2027 (Malaysia time), for the first 5 firms. When the 5 seats are taken, set PROMO_END to a past date here, FIRMWLTO in index.html and data-promo-until in accounting-firms.html. After that it is an add-on for every package.
+ // White label promotion: free for 151+ companies until the end of 28 Feb 2027 (Malaysia time), for the first 5 firms. When the 5 seats are taken, set PROMO_END to a past date here, FIRMWLTO in index.html and the white-label data-promo-until in tools/site_build.js (then run node tools/site_build.js). After that it is an add-on for every package.
  var PROMO_END=Date.UTC(2027,1,28,16,0,0),now=Date.now(),promo=now<PROMO_END;
  var pay='m',n=30;
  var $=function(id){return document.getElementById(id)};
