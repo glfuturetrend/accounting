@@ -84,10 +84,12 @@ APB.xlsx = function (reps, pack) {
 };
 
 /* --- PDF (jsPDF + autoTable) --- */
-// PDF standard fonts cover Latin-1 only: swap the few symbols they cannot draw
-const pdfTxt = v => String(v ?? '').replace(/✓/g, '(OK)').replace(/[·•]/g, '-').replace(/[–—]/g, '-').replace(/→/g, '>').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, '');
+// PDF standard fonts cover Latin-1 only: swap the few symbols they cannot draw. env.cjk (pdfcjk.js) brings a font for Chinese.
+const pdfSym = v => String(v ?? '').replace(/✓/g, '(OK)').replace(/[·•]/g, '-').replace(/[–—]/g, '-').replace(/→/g, '>').replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
+const pdfStd = v => pdfSym(v).replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, '');
 APB.pdf = function (rep, pack, env) {
   const d = new env.jsPDF({ unit: 'mm', format: 'a4', orientation: rep.land ? 'landscape' : 'portrait', compress: true });
+  const pdfTxt = env.cjk ? pdfSym : pdfStd; if (env.cjk) env.cjk.wrap(d, env.cjkBad);
   const W = d.internal.pageSize.getWidth(), H = d.internal.pageSize.getHeight();
   // Same letterhead as the other documents: logo and company, a line in the logo's colour, then the report name.
   // Long names wrap in their own space and push the rest of the page down (TOP = where the table starts).
