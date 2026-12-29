@@ -161,8 +161,8 @@ a{color:inherit}.lk{background:none;border:0;padding:0;cursor:pointer;text-align
 <style>
 .top{background:#141517;color:#f2f3f4;padding:14px max(3vw,14px);display:grid;gap:12px}
 .row1{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-@media(max-width:600px){#bname{display:none}.row1>.brand{order:1}.row1>.ctl:has(#co){order:2;flex:1 1 0;min-width:0}.row1>.ctl:has(#co) select{width:100%}.row1>#who{order:3;margin-left:0}.row1>.ctl:has(#from){order:4;width:100%}.row1>#st{order:5}#st[data-ok="1"]{display:none}}
-.brand{font-weight:700;font-size:18px;letter-spacing:-.01em;display:flex;gap:8px;align-items:center}
+@media(max-width:600px){#bname:not(.ownb){display:none}#bname.ownb{font-size:15px;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row1>.brand{order:1}.row1>.ctl:has(#co){order:2;flex:1 1 0;min-width:0}.row1>.ctl:has(#co) select{width:100%}.row1>#who{order:3;margin-left:0}.row1>.ctl:has(#from){order:4;width:100%}.row1>#st{order:5}#st[data-ok="1"]{display:none}}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.01em;display:flex;gap:8px;align-items:center}.brand img{object-fit:contain}
 .brand i{width:12px;height:12px;border-radius:50%;background:var(--acc);display:inline-block}
 .top select,.top input{background:#22252a;border-color:#3a3e45;color:#f2f3f4;min-height:40px}
 .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ctl label{font-size:13px;color:#a9aeb6;display:flex;gap:6px;align-items:center}
@@ -5691,9 +5691,13 @@ const myFirm=()=>FIRMS.find(f=>f.id===FIRMSEL)||FIRMS.find(f=>FSTAFF.some(x=>x.f
 const fStaff=f=>!!(f&&FSTAFF.some(s=>s.firm_id===f.id&&s.email.toLowerCase()===myEmail()));
 const fRole=f=>{const x=f&&FSTAFF.find(s=>s.firm_id===f.id&&s.email.toLowerCase()===myEmail());return x?x.role:(ADMIN?'owner':'')};
 const FROLES=[['owner','Owner'],['accountant','Accountant'],['clerk','Clerk']],fRoleName=r=>(FROLES.find(x=>x[0]===r)||[,r])[1];
-// Firm's own brand (white label): replaces the OMNIME name and logo in the header for the firm's staff.
-function firmBrand(){const f=!ADMIN&&FIRMS.find(x=>FSTAFF.some(s=>s.firm_id===x.id&&s.email.toLowerCase()===myEmail()));const own=f&&f.mode==='own'&&f.brand_name;const bn=$('#bname'),im=$('#top .brand img');if(!bn)return;
- bn.textContent=own?f.brand_name:'OMNIME ACCOUNTING';if(im){im.src=own&&f.brand_logo?f.brand_logo:'gl-icon.png?v=2';im.alt=own?f.brand_name+' logo':'OMNIME Technologies logo'}document.title=own?f.brand_name:document.title}
+// White label: the firm's own name and logo replace OMNIME at the top of the portal and in the tab name, for the firm's
+// staff and for its clients' log-ins (theirs come from gl_co_brand). Any other company shows its own name beside the OMNIME logo.
+const topBrand=()=>{if(BOSS())return null;let b=coFirm();if(!b){const f=FIRMS.find(fStaff);if(f)b={own:f.mode==='own'&&!!f.brand_name,bn:f.brand_name||f.name,logo:f.brand_logo||''}}return b&&b.own?b:null};
+function firmBrand(){const bn=$('#bname'),im=$('#top .brand img');if(!bn)return;const b=topBrand();
+ bn.textContent=BOSS()?'OMNIME ACCOUNTING':b?b.bn:co;bn.classList.toggle('ownb',!!b);
+ if(im){const u=b?b.logo:'gl-icon.png?v=2';im.style.display=u?'block':'none';if(u&&im.getAttribute('src')!==u)im.src=u;im.alt=b?b.bn+' logo':'OMNIME Technologies logo'}
+ document.title=(view==='dashboard'?'':vName(view)+' · ')+(BOSS()?'OMNIME ACCOUNTING':co+' · '+(b?b.bn:'OMNIME ACCOUNTING'))}
 let FIRMDET=false;// admin: show one firm's staff page instead of the list of firms
 V.firm=()=>{if(ADMIN&&!FIRMS.some(fStaff)&&!FIRMDET)return head('Accounting Firms','',false)+firmsAdmin();
  const f=myFirm();
@@ -5708,7 +5712,7 @@ V.firm=()=>{if(ADMIN&&!FIRMS.some(fStaff)&&!FIRMDET)return head('Accounting Firm
  ${r==='owner'||r==='accountant'?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:end"><label class="f" style="flex:1;min-width:220px"><span>Add a client company (full registered name)</span><input id="fcnew" placeholder="e.g. ABC TRADING SDN BHD"></label><button class="btn p" data-a="firmaddc">Add client</button></div>`:''}</div>
  <div class="card"><h3 style="margin-top:0">Staff</h3><div class="tw"><table><thead><tr><th>Email</th><th>Role</th><th></th></tr></thead><tbody>${st.map(x=>`<tr><td>${esc(x.email)}</td><td>${r==='owner'?`<select data-a="firmrole" data-e="${esc(x.email)}">${FROLES.map(([k,l])=>`<option value="${k}" ${x.role===k?'selected':''}>${l}</option>`).join('')}</select>`:fRoleName(x.role)}</td><td class="n">${r==='owner'&&x.email.toLowerCase()!==myEmail()?`<button class="btn" data-a="firmrm" data-e="${esc(x.email)}">Remove</button>`:''}</td></tr>`).join('')}</tbody></table></div>
  ${r==='owner'?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:end"><label class="f" style="flex:1;min-width:220px"><span>Add staff (their log-in email)</span><input id="fsnew" type="email" placeholder="name@firm.my"></label><label class="f"><span>Role</span><select id="fsrole">${FROLES.map(([k,l])=>`<option value="${k}" ${k==='accountant'?'selected':''}>${l}</option>`).join('')}</select></label><button class="btn p" data-a="firmadds">Add staff</button></div><p class="note">Owner and Accountant can open and key in every client; Clerk keys in sales and purchases only. New staff sign up with this email on the log-in screen.</p>`:''}</div>
- <div class="card"><h3 style="margin-top:0">Brand</h3><p>${f.mode==='own'?`Your own brand: <b>${esc(f.brand_name||'(name not set)')}</b> — shown to your staff instead of OMNIME.`:'OMNIME brand.'} To change it, chat with OMNIME on WhatsApp.</p></div>
+ <div class="card"><h3 style="margin-top:0">Brand</h3><p>${f.mode==='own'?`Your own brand: <b>${esc(f.brand_name||'(name not set)')}</b> — your staff and your clients see it at the top of the portal and on their PDFs, instead of OMNIME.`:'OMNIME brand.'} To change it, chat with OMNIME on WhatsApp.</p></div>
  <div class="card"><h3 style="margin-top:0">Packages</h3><div class="tw" style="max-width:600px"><table><thead><tr><th>Package</th><th class="n">RM / month</th><th class="n">RM / year (paid yearly, ${FIRMYR*100}% off)</th><th class="n">Works out per company / month</th><th>White label</th></tr></thead><tbody>${FPKG.map(x=>`<tr${pk&&x.n===pk.n?' style="font-weight:700"':''}><td>Up to ${x.n} companies</td><td class="n">${fm(x.mo)}</td><td class="n">${fm(x.mo*12*(1-FIRMYR))}</td><td class="n">${fm(x.rate)}</td><td>${fWlFree(x.n)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 28 Feb 2027</span>`:`RM ${fm(FIRMWLRM)} one-time setup`}</td></tr>`).join('')}<tr><td>Above ${FPKG[FPKG.length-1].n} companies</td><td class="n">Quote</td><td></td><td></td><td>${fWlFree(99999)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 28 Feb 2027</span>`:`RM ${fm(FIRMWLRM)} one-time setup`}</td></tr></tbody></table></div><p class="note">Your firm buys a package, not single companies. When the package is full, move up to the next one. Pay for a year in advance and get ${FIRMYR*100}% off. White label (your firm's own name and logo) is an add-on at RM ${fm(FIRMWLRM)} one-time setup${today()<=FIRMWLTO?` — free for ${FIRMWL} companies and above until 28 Feb 2027 (5 firms only, first come, first served)`:''}.</p></div>`+(ADMIN?firmNewCard():'')};
 /* ---------- Firm deadlines calendar: every client's deadlines in one month view (firm staff only) ---------- */
 let FCAL=null;
@@ -5888,8 +5892,7 @@ function render(){SCNC=null;
  document.body.classList.toggle('ro',!canKey());document.body.classList.toggle('clerk',isClerk());document.body.classList.toggle('sus',SUSP);document.body.classList.toggle('nopdf',!perm('pdf'));document.body.classList.toggle('nowa',!perm('wa'));document.body.classList.toggle('nomail',!perm('mail'));tierApply();
  $('#co').innerHTML=pickCos().map(c=>`<option ${c===co?'selected':''}>${esc(c)}</option>`).join('');
  brTop();
- $('#from').value=from;$('#to').value=to;try{const pm0=((COMP.find(x=>x.name===co)||{}).perms)||{},fid=pm0.firm||pm0.firmown;if(fid&&!FIRMS.some(x=>x.id===fid))coBrandLoad(co);firmLogo()}catch(e){}
- $('#bname').textContent=BOSS()?'OMNIME ACCOUNTING':co;
+ $('#from').value=from;$('#to').value=to;try{const pm0=((COMP.find(x=>x.name===co)||{}).perms)||{},fid=pm0.firm||pm0.firmown;if(fid&&!FIRMS.some(x=>x.id===fid)){const c=co;coBrandLoad(c).then(()=>{if(c===co)firmBrand()})}firmLogo()}catch(e){}
  const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)&&okV(h)?h:'dashboard';if(view!=='firm')FIRMDET=false;
  const al=alerts().length;
  const navA=v=>v[0]==='-'?'<div class="sep"></div>':`<a href="#${v[0]}" class="${v[0]===(NAVAL[view]||view)?'on':''}">${v[1]}${locked(v[0])?' 🔒':BOSS()&&notInPlan(v[0])?` <small class="pill" title="Not in ${esc(planName(co))} — the client sees a lock">${cap1(planNeed(v[0]))}+</small>`:''}${v[0]==='dashboard'&&al&&!isClerk()?`<b>${al}</b>`:''}${v[0]==='leave'&&PEND&&PEND.length?`<b title="Leave waiting for approval, all companies">${PEND.length}</b>`:''}</a>`;
@@ -5898,7 +5901,7 @@ function render(){SCNC=null;
  $('#nav').innerHTML=`<input id="navq" type="search" placeholder="🔍 Find a page…" aria-label="Find a page" autocomplete="off" value="${esc(NAVQ)}">`+(BOSS()||FIRMS.some(fStaff)?grp(NAVG[0]):'')+navA(['dashboard','🏠 Dashboard'])+NAVG.slice(1).map(grp).join('')+'<div class="navnone" hidden>No page found</div>';
  navFilter();if(nq){const q=$('#navq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
  navFit(ny);
- document.title=(view==='dashboard'?'':vName(view)+' · ')+(BOSS()?'OMNIME ACCOUNTING':co+' · OMNIME ACCOUNTING');
+ firmBrand();
  document.body.classList.remove('navopen');$('#navbtn').innerHTML=`<span>☰ Menu</span><b>${esc(vName(view))}</b>`;
  $('#dl-cust').innerHTML=[...new Set([...L('cust').map(c=>c.name),...L('sale').map(s=>s.cust)])].filter(Boolean).sort(AZ).map(n=>`<option value="${esc(n)}">`).join('');
  $('#dl-unit').innerHTML=UNITS().map(n=>`<option value="${esc(n)}">`).join('');
