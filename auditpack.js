@@ -89,17 +89,21 @@ const pdfTxt = v => String(v ?? '').replace(/✓/g, '(OK)').replace(/[·•]/g, 
 APB.pdf = function (rep, pack, env) {
   const d = new env.jsPDF({ unit: 'mm', format: 'a4', orientation: rep.land ? 'landscape' : 'portrait', compress: true });
   const W = d.internal.pageSize.getWidth(), H = d.internal.pageSize.getHeight();
-  // The company name wraps beside the report name; the lines it adds push the rest of the page down.
-  d.setFont('helvetica', 'bold'); d.setFontSize(13); const titleW = d.getTextWidth(pdfTxt(rep.title));
-  d.setFont('helvetica', 'normal'); d.setFontSize(8.5); const subW = d.getTextWidth(pdfTxt(rep.sub || ''));
-  d.setFont('helvetica', 'bold'); d.setFontSize(12); const one = d.getTextWidth(pdfTxt(pack.co)) <= W - 34 - titleW, coL = one ? [pdfTxt(pack.co)] : d.splitTextToSize(pdfTxt(pack.co), Math.max(60, W - 34 - Math.max(titleW, subW))), X = (coL.length - 1) * 4.8;
+  // Same letterhead as the other documents: logo and company, a line in the logo's colour, then the report name.
+  // Long names wrap in their own space and push the rest of the page down (TOP = where the table starts).
+  const ink = [20, 21, 23], ac = env.accent || ink, F = (b, s, c) => { d.setFont('helvetica', b ? 'bold' : 'normal'); d.setFontSize(s); d.setTextColor(...c); };
+  let lw = 0, lh = 0; if (env.cologo && /^data:image\/(png|jpe?g);base64,/.test(env.cologo)) { try { const p = d.getImageProperties(env.cologo); lh = 14; lw = lh * p.width / p.height; if (lw > 34) { lw = 34; lh = lw * p.height / p.width; } } catch (e) { lw = lh = 0; } }
+  const x0 = 14 + (lw ? lw + 5 : 0), ids = [pack.reg ? 'Reg. No. ' + pack.reg : '', pack.tin ? 'TIN ' + pack.tin : ''].filter(Boolean).join('   -   ');
+  F(1, 12.5, ink); const coL = d.splitTextToSize(pdfTxt(pack.co), W - 14 - x0); F(0, 8.5, ink); const idL = ids ? d.splitTextToSize(pdfTxt(ids), W - 14 - x0) : [];
+  const th = coL.length * 5.2 + idL.length * 4, hb = Math.max(lh, th), LINE = 9 + hb + 3;
+  F(1, 14, ink); const tiL = d.splitTextToSize(pdfTxt(rep.title), W - 28), tiW = d.getTextWidth(tiL[0]); F(0, 9, ink); const sub = pdfTxt(rep.sub || ''), side = tiL.length === 1 && tiW + 8 + d.getTextWidth(sub) <= W - 28, suL = sub && !side ? d.splitTextToSize(sub, W - 28) : [], TOP = LINE + 8 + (tiL.length - 1) * 6 + suL.length * 4.5 + 4;
   const head = () => {
-    d.setFont('helvetica', 'bold'); d.setFontSize(12); d.setTextColor(20); coL.forEach((l, i) => d.text(l, 14, 13 + i * 4.8));
-    d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(90);
-    d.text([pack.reg ? 'Reg. No. ' + pack.reg : '', pack.tin ? 'TIN ' + pack.tin : ''].filter(Boolean).join('   ') || ' ', 14, 18 + X);
-    d.setFont('helvetica', 'bold'); d.setFontSize(13); d.setTextColor(20); d.text(pdfTxt(rep.title), W - 14, 13, { align: 'right' });
-    d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(90); d.text(pdfTxt(rep.sub || ''), W - 14, 18, { align: 'right' });
-    d.setDrawColor(124, 58, 237); d.setLineWidth(0.6); d.line(14, 21 + X, W - 14, 21 + X); d.setTextColor(0);
+    if (lw) try { d.addImage(env.cologo, /png/.test(env.cologo.slice(0, 15)) ? 'PNG' : 'JPEG', 14, 9 + (hb - lh) / 2, lw, lh); } catch (e) { }
+    let y = 9 + (hb - th) / 2 + 4; F(1, 12.5, ink); coL.forEach((l, i) => d.text(l, x0, y + i * 5.2)); F(0, 8.5, [95, 99, 108]); idL.forEach((l, i) => d.text(l, x0, y + coL.length * 5.2 - 0.6 + i * 4));
+    d.setDrawColor(...ac); d.setLineWidth(0.8); d.line(14, LINE, W - 14, LINE);
+    y = LINE + 8; F(1, 14, ink); tiL.forEach((l, i) => d.text(l, 14, y + i * 6)); F(0, 9, [95, 99, 108]);
+    if (side) { if (sub) d.text(sub, W - 14, y, { align: 'right' }); } else suL.forEach((l, i) => d.text(l, 14, y + (tiL.length - 1) * 6 + (i + 1) * 4.5));
+    d.setTextColor(0);
   };
   const cols = rep.cols, num = cols.map(c => !!c.n);
   const body = rep.rows.map(r => cols.map(c => { const v = r[c.k]; return c.n ? (v === '' || v === null || v === undefined ? '' : fmN(v)) : c.d ? dmy(v) : pdfTxt(v); }));
@@ -107,19 +111,19 @@ APB.pdf = function (rep, pack, env) {
   const foot = rep.tot && rep.rows.length ? [cols.map((c, i) => i === 0 ? 'Total' : rep.tot.includes(c.k) ? fmN(rep.rows.reduce((t, x) => t + (Number(x[c.k]) || 0), 0)) : '')] : undefined;
   const colStyles = {}; cols.forEach((c, i) => { colStyles[i] = { halign: c.n ? 'right' : 'left' }; if (c.w) colStyles[i].cellWidth = c.w; });
   d.autoTable({
-    startY: 26 + X, head: [cols.map(c => pdfTxt(c.h))], body: body.length ? body : [[{ content: rep.empty || 'Nothing recorded in this period.', colSpan: cols.length, styles: { halign: 'center', textColor: 120 } }]], foot,
+    startY: TOP, head: [cols.map(c => pdfTxt(c.h))], body: body.length ? body : [[{ content: rep.empty || 'Nothing recorded in this period.', colSpan: cols.length, styles: { halign: 'center', textColor: 120 } }]], foot,
     theme: 'grid', styles: { fontSize: rep.small ? 7 : 8, cellPadding: 1.5, lineColor: [215, 217, 222], overflow: 'linebreak' },
-    headStyles: { fillColor: [20, 21, 23], textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: [237, 233, 254], textColor: 20, fontStyle: 'bold' },
-    columnStyles: colStyles, margin: { left: 14, right: 14, top: 26 + X, bottom: 20 }, showFoot: 'lastPage',
+    headStyles: { fillColor: [20, 21, 23], textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: [236, 238, 242], textColor: 20, fontStyle: 'bold' },
+    columnStyles: colStyles, margin: { left: 14, right: 14, top: TOP, bottom: 20 }, showFoot: 'lastPage',
     didParseCell: h => {
       if (h.section === 'head' || h.section === 'foot') { if (num[h.column.index]) h.cell.styles.halign = 'right'; return; }
-      const s = style[h.row.index]; if (s === 'h') { h.cell.styles.fontStyle = 'bold'; h.cell.styles.fillColor = [244, 245, 246]; } if (s === 't') { h.cell.styles.fontStyle = 'bold'; h.cell.styles.fillColor = [237, 233, 254]; }
+      const s = style[h.row.index]; if (s === 'h') { h.cell.styles.fontStyle = 'bold'; h.cell.styles.fillColor = [244, 245, 246]; } if (s === 't') { h.cell.styles.fontStyle = 'bold'; h.cell.styles.fillColor = [236, 238, 242]; }
     },
     didDrawPage: head,
   });
   let y = d.lastAutoTable.finalY + 6;
   d.setFontSize(8); d.setTextColor(90);
-  for (const n of rep.notes || []) { const ls = d.splitTextToSize(pdfTxt(n), W - 28); if (y + ls.length * 3.6 > H - 22) { d.addPage(); head(); y = 28 + X; } d.text(ls, 14, y); y += ls.length * 3.6 + 1.5; }
+  for (const n of rep.notes || []) { const ls = d.splitTextToSize(pdfTxt(n), W - 28); if (y + ls.length * 3.6 > H - 22) { d.addPage(); head(); y = TOP + 2; } d.text(ls, 14, y); y += ls.length * 3.6 + 1.5; }
   const n = d.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     d.setPage(i);

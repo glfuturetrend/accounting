@@ -2102,7 +2102,7 @@ async function meRun(ym){if(onTrial())return toast(TRIAL_NODL);if(SUSP)return to
  try{say('Collecting the figures…');const pack=await apCollect({from:f,to:t,withDocs:false});pack.label='Month end '+ym;
   const want=['Profit and Loss','Balance Sheet','Customer Aging','Supplier Aging'],reps=want.map(w=>pack.reports.find(r=>r.title===w)).filter(Boolean);
   say('Making the PDF…');const PL=await loadPdfLib(),out=await PL.PDFDocument.create();
-  for(const rep of reps){const src=await PL.PDFDocument.load(APB.pdf(rep,pack,{jsPDF:window.jspdf.jsPDF,logo:brandOn()&&!pdfOwn()?LOGO:null,nobrand:!brandOn(),brand:pdfOwn()?coFirm().bn:coFirm()&&coFirm().name?coFirm().name+' - powered by OMNIME TECH SDN BHD':''}));(await out.copyPages(src,src.getPageIndices())).forEach(pg=>out.addPage(pg))}
+  for(const rep of reps){const src=await PL.PDFDocument.load(APB.pdf(rep,pack,{jsPDF:window.jspdf.jsPDF,cologo:setsP().logo,accent:await logoCol(setsP().logo),logo:brandOn()&&!pdfOwn()?LOGO:null,nobrand:!brandOn(),brand:pdfOwn()?coFirm().bn:coFirm()&&coFirm().name?coFirm().name+' - powered by OMNIME TECH SDN BHD':''}));(await out.copyPages(src,src.getPageIndices())).forEach(pg=>out.addPage(pg))}
   await saveFile(fn(co)+' Month end '+ym+'.pdf',new Blob([await out.save()],{type:'application/pdf'}));
   try{await sb.from('gl_exports').insert({co,kind:'month_end',period_from:f,period_to:t,records:reps.reduce((n,r)=>n+r.rows.length,0),files:1,sha256:''})}catch(_){}
   if(relock){const v=Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid()),lockdt:t,mend:Object.assign({},MEND(),{[ym]:{at:today(),by:myEmail()}})});await put(v,{quiet:true,monthEnd:true});toast(mn+' closed · locked up to '+fmD(t))}
@@ -3942,7 +3942,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  try{say('Collecting the figures…');await new Promise(r=>setTimeout(r,30));
   const withDocs=!!($('#apdocs')||{}).checked;
   const pack=await apCollect({from,to,withDocs,onDoc:async(n,t)=>say('Adding supporting documents '+n+' / '+t+'…')});
-  const res=await APB.build(pack,{jsPDF:window.jspdf.jsPDF,logo:brandOn()&&!pdfOwn()?LOGO:null,nobrand:!brandOn(),brand:pdfOwn()?coFirm().bn:coFirm()&&coFirm().name?coFirm().name+' - powered by OMNIME TECH SDN BHD':''},async(m,i,n)=>{say(m+' ('+(i+1)+' of '+n+')');await new Promise(r=>setTimeout(r,0))});
+  const res=await APB.build(pack,{jsPDF:window.jspdf.jsPDF,cologo:setsP().logo,accent:await logoCol(setsP().logo),logo:brandOn()&&!pdfOwn()?LOGO:null,nobrand:!brandOn(),brand:pdfOwn()?coFirm().bn:coFirm()&&coFirm().name?coFirm().name+' - powered by OMNIME TECH SDN BHD':''},async(m,i,n)=>{say(m+' ('+(i+1)+' of '+n+')');await new Promise(r=>setTimeout(r,0))});
   const nrec=pack.reports.reduce((t,r)=>t+r.rows.length,0);
   {const list=[];res.files.forEach((f,i)=>{const m=/^(PDF|Excel)\/(\d\d) (.*)\.(pdf|xlsx)$/.exec(f.name);if(!m)return;let r=list.find(x=>x.n===m[2]);if(!r){r={n:m[2],t:m[3],p:-1,x:-1};list.push(r)}if(m[1]==='PDF')r.p=i;else r.x=i});list.sort((a,b)=>a.n.localeCompare(b.n));AP_LAST={co,files:res.files,list,msg:''}}
   try{await sb.from('gl_exports').insert({co,kind:'audit_pack',period_from:from,period_to:to,records:nrec,files:res.files.length,sha256:res.manHash})}catch(_){}
@@ -6795,7 +6795,7 @@ let INSTALLP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();
 addEventListener('appinstalled',()=>{INSTALLP=null;const b=document.getElementById('installbtn');if(b)b.hidden=true;try{toast('OMNIME is installed — open it from your home screen')}catch(e){}});
 document.addEventListener('click',async e=>{if(e.target&&e.target.id==='installbtn'&&INSTALLP){INSTALLP.prompt();try{await INSTALLP.userChoice}catch(_){}INSTALLP=null;e.target.hidden=true}});
 </script>
-<script src="auditpack.js?v=6"></script>
+<script src="auditpack.js?v=7"></script>
 <script defer src="jspdf.umd.min.js"></script>
 <script defer src="jspdf.plugin.autotable.min.js"></script>
 </body></html>
