@@ -27,7 +27,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-top:10px}
 input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%;color:var(--ink);font-size:16px}
 textarea{min-height:80px}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row.one{grid-template-columns:1fr}.row label{align-content:end}
 .btn{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff;width:100%;margin-top:14px}
 .btn.s{min-height:34px;padding:4px 12px;font-size:14px}
@@ -65,7 +65,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
    </div>
   </div>
   <form class="card" id="f"><h2>New claim</h2>
-   <div class="row"><label>Receipt date<input name="date" type="date" required></label><label>Amount (RM)<input name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00"></label></div>
+   <div class="row"><label>Receipt date<input name="date" type="date" required></label><label>Currency<select name="fc" id="fcur"></select></label></div>
+   <div class="row" id="arow"><label><span id="amtl">Amount (RM)</span><input name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00"></label><label id="rml" hidden>Amount in RM<input name="rm" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00"></label></div>
+   <div class="small mute" id="fxn" aria-live="polite" style="margin-top:6px" hidden></div>
    <label>Claim type<select name="type" id="ctype"></select></label>
    <label>Description<textarea name="desc" maxlength="500" placeholder="e.g. Petrol to customer site, parking at hospital"></textarea></label>
    <div style="margin-top:10px"><span class="small"><b>Receipt</b> (photo or PDF)</span>
@@ -97,6 +99,9 @@ if(!C.supabaseUrl||!window.supabase)return bad('The page could not load. Please 
 if(key.length<32)return bad('Please open the full link that was sent to you.');
 const sb=supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false}});
 const DEFT=['Medical','Dental','Optical','Safety shoes','Accommodation','Travel / mileage','Parking & toll','Meals','Phone & internet','Materials & supplies','Entertainment','Others'];
+// The same currencies as on the invoices (FXCURS in index.html); 42-claim-currency.sql checks them again.
+const CUR=['USD','SGD','CNY','EUR','GBP','AUD','HKD','JPY','THB','IDR','INR','KRW','TWD','PHP','VND','AED','SAR','CHF','CAD','NZD','BND','PKR','MMK','KHR','EGP','NPR','BDT'];
+const curN=c=>{try{return c+' – '+new Intl.DisplayNames(['en'],{type:'currency'}).of(c)}catch(e){return c}},n2=v=>(Number(v)||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2}),r2=v=>Math.round((Number(v)||0)*100+1e-7)/100,fxR=r=>String(+(Number(r)||0).toPrecision(6));
 let D=null,DOC=null,NEWM='';const boss=()=>D&&D.dir?'the office':'your employer',Boss=()=>D&&D.dir?'The office':'Your employer';
 async function load(){
  const {data,error}=await sb.rpc('gl_staff_claim',{k:key});
@@ -110,11 +115,23 @@ async function load(){
  const M=new Map();L.forEach(c=>{const m=String(c.date||'').slice(0,7);if(!M.has(m))M.set(m,[]);M.get(m).push(c)});
  const was=new Set([...document.querySelectorAll('#mine .mon[open]')].map(d=>d.dataset.m)),first=!document.querySelector('#mine .mon');
  const row=c=>{const st=c.status==='Approved'?(paid(c)?'<span class="pill g">Paid</span>':'<span class="pill g">Approved</span>'):c.status==='Rejected'?'<span class="pill r">Rejected</span>':'<span class="pill w">Waiting</span>';
-  return `<li><div><b>${esc(c.type)}</b> · ${esc(RM(c.amt))}<br><span class="small mute">${esc(fmD(c.date))}${c.desc?' · '+esc(c.desc):''}${c.doc?'<br>📎 '+esc(c.doc):''}${c.paidIn?'<br>Paid with '+esc(c.paidIn)+' salary':c.paidDate?'<br>Paid on '+esc(fmD(c.paidDate)):''}</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${st}${c.status==='Pending'&&/ link$/.test(c.via||'')?`<button type="button" class="btn s" data-add="${esc(c.id)}">${c.doc?'Change receipt':'Add receipt'}</button><button type="button" class="btn s" data-x="${esc(c.id)}">Withdraw</button>`:''}</div></li>`};
+  return `<li><div><b>${esc(c.type)}</b> · ${esc(RM(c.amt))}<br><span class="small mute">${c.fc?esc(c.fc+' '+n2(c.fa)+' at '+fxR(c.fr))+'<br>':''}${esc(fmD(c.date))}${c.desc?' · '+esc(c.desc):''}${c.doc?'<br>📎 '+esc(c.doc):''}${c.paidIn?'<br>Paid with '+esc(c.paidIn)+' salary':c.paidDate?'<br>Paid on '+esc(fmD(c.paidDate)):''}</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${st}${c.status==='Pending'&&/ link$/.test(c.via||'')?`<button type="button" class="btn s" data-add="${esc(c.id)}">${c.doc?'Change receipt':'Add receipt'}</button><button type="button" class="btn s" data-x="${esc(c.id)}">Withdraw</button>`:''}</div></li>`};
  $('#mine').innerHTML=L.length?[...M.keys()].sort().reverse().map((m,i)=>{const A=M.get(m),ok=A.filter(c=>c.status!=='Rejected'),T=new Map();ok.forEach(c=>T.set(c.type||'Others',(T.get(c.type||'Others')||0)+(Number(c.amt)||0)));
   const n=f=>A.filter(f).length,w=n(c=>c.status==='Pending'),a=n(c=>c.status==='Approved'&&!paid(c)),p=n(c=>c.status==='Approved'&&paid(c)),r=n(c=>c.status==='Rejected');
   return `<details class="mon" data-m="${esc(m)}"${was.has(m)||m===NEWM||first&&i===0&&w?' open':''}><summary><b>${esc(fmM(m))}</b><span class="amt">${esc(RM(s(ok)))}</span><span class="ty">${[...T].map(([t,v])=>`<span>${esc(t)}<i>${esc(RM(v))}</i></span>`).join('')}</span><span class="see"></span><span class="st">${w?`<span class="pill w">${w} waiting</span> `:''}${a?`<span class="pill g">${a} approved</span> `:''}${p?`<span class="pill g">${p} paid</span> `:''}${r?`<span class="pill r">${r} rejected</span>`:''}</span></summary><ul class="list">${A.map(row).join('')}</ul></details>`}).join(''):'<p class="mute" style="margin:0">No claims yet.</p>';
- $('#app').hidden=false;$('#bad').hidden=true}
+ fxShow();$('#app').hidden=false;$('#bad').hidden=true}
+/* Receipt in a foreign currency: the RM amount is worked out with the Bank Negara rate of the receipt date. It can be typed over (a card is charged at the bank's own rate). */
+const FXR={};let FXN=0,FXO=false;
+$('#fcur').innerHTML='<option value="">RM – Malaysian Ringgit</option>'+CUR.map(c=>`<option value="${c}">${esc(curN(c))}</option>`).join('');
+const FXP={},rate=(cur,date)=>{const k=cur+date;return FXP[k]||(FXP[k]=rate0(cur,date).finally(()=>{delete FXP[k]}))};
+async function rate0(cur,date){const k=cur+date;if(FXR[k])return FXR[k];try{const {data,error}=await sb.functions.invoke('fxrate',{body:{cur,date}});if(!error&&data&&Number(data.rate)>0)return FXR[k]={rate:Number(data.rate),date:data.date||date}}catch(e){}return null}
+async function fxShow(){const f=$('#f'),cur=f.fc.value,n=++FXN,note=$('#fxn');$('#amtl').textContent='Amount ('+(cur||'RM')+')';$('#rml').hidden=!cur;$('#arow').classList.toggle('one',!cur);note.hidden=!cur;if(!cur){f.rm.value='';FXO=false;return}
+ const d=f.date.value||(D&&D.today),known=FXR[cur+d];if(!known)note.textContent='Getting the Bank Negara rate…';const x=known||await rate(cur,d);if(n!==FXN)return;
+ const a=r2(f.amt.value);if(!FXO)f.rm.value=x&&a>0?r2(a*x.rate).toFixed(2):'';
+ note.textContent=(x?`Bank Negara: 1 ${cur} = RM ${fxR(x.rate)} on ${fmD(x.date)}. If your card was charged a different RM amount, type that amount.`:'Could not get the exchange rate. Type the RM amount you paid.')+(x&&FXO&&a>0?` At the Bank Negara rate it is ${RM(a*x.rate)}.`:'')}
+$('#f').addEventListener('input',e=>{const n=e.target.name;if(n==='rm')FXO=true;if(n==='fc')FXO=false;if(n==='rm'||n==='fc'||(n==='amt'||n==='date')&&$('#f').fc.value)fxShow()});
+// An emptied RM box is filled in again only when it is left, so that another amount can be typed in peace.
+$('#f').rm.addEventListener('blur',e=>{if(!(Number(e.target.value)>0)){FXO=false;fxShow()}});
 async function shrink(file){if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size<700e3)return file;try{const u=URL.createObjectURL(file);const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});const k=Math.min(1,2000/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.82));return b?new File([b],(file.name||'receipt').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file}catch(e){return file}}
 async function pickDoc(file){if(!file)return;if(file.type==='image/heic'||/\.heic$/i.test(file.name))return toast('This photo format (HEIC) cannot be sent. Please use “Take photo”, or choose a JPG or PDF.');
  if(!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type))return toast('Please choose a photo (JPG / PNG) or a PDF');file=await shrink(file);if(file.size>10*1024*1024)return toast('The file is larger than 10 MB');
@@ -129,14 +146,17 @@ async function sendDoc(cid,file){const ext=file.type==='application/pdf'?'pdf':f
 let ADDTO=null;const fadd=document.createElement('input');fadd.type='file';fadd.accept='image/*,application/pdf';fadd.hidden=true;document.body.append(fadd);
 fadd.addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!ADDTO)return;DOC=null;await pickDoc(f);const file=DOC;DOC=null;$('#docname').textContent='';if(!file)return;
  toast('Sending…');try{await sendDoc(ADDTO,file);toast('Receipt added ✓')}catch(x){toast('Could not send the receipt: '+msg(x))}load()});
-$('#f').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,amt=Math.round((Number(f.amt.value)||0)*100)/100;$('#ferr').textContent='';
- if(!f.date.value)return $('#ferr').textContent='Enter the receipt date.';if(!(amt>0))return $('#ferr').textContent='Enter the amount.';
+$('#f').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,amt=r2(f.amt.value),cur=f.fc.value;$('#ferr').textContent='';
+ if(!f.date.value)return $('#ferr').textContent='Enter the receipt date.';if(!(amt>0))return $('#ferr').textContent='Enter the amount.';if(cur&&!(r2(f.rm.value)>0))FXO=false;
+ if(cur&&!FXO){const k=()=>[f.fc.value,f.date.value,f.amt.value].join(),k0=k();$('#go').disabled=true;const b=await rate(cur,f.date.value);$('#go').disabled=false;if(FXO||k()!==k0)return $('#ferr').textContent='The claim was changed. Check the amounts and press Send again.';f.rm.value=b?r2(amt*b.rate).toFixed(2):''}
+ const rm=r2(f.rm.value);if(cur&&!(rm>0))return $('#ferr').textContent='Enter the amount in RM.';
+ const x=cur&&FXR[cur+f.date.value],fr=!cur?0:x&&r2(amt*x.rate)===rm?x.rate:+(rm/amt).toPrecision(10);
  if(D.lock&&f.date.value<=D.lock)return $('#ferr').textContent='That month is closed in the books (up to '+fmD(D.lock)+'). Use a later date or ask '+boss()+'.';
  if(!DOC&&!confirm('Send without a receipt? '+Boss()+' may need it to approve.'))return;
- $('#go').disabled=true;const {data:nid,error}=await sb.rpc('gl_staff_claim_apply',{k:key,cdate:f.date.value,ctype:f.type.value,descr:f.desc.value.trim(),amt});
+ $('#go').disabled=true;const {data:nid,error}=await (cur?sb.rpc('gl_staff_claim_send',{k:key,cdate:f.date.value,ctype:f.type.value,descr:f.desc.value.trim(),amt:rm,fc:cur,fa:amt,fr}):sb.rpc('gl_staff_claim_apply',{k:key,cdate:f.date.value,ctype:f.type.value,descr:f.desc.value.trim(),amt}));
  if(error){$('#go').disabled=false;return $('#ferr').textContent=msg(error)}
  NEWM=f.date.value.slice(0,7);let dmsg='';if(DOC&&nid){try{await sendDoc(nid,DOC)}catch(x){dmsg=' But the receipt could not be sent ('+msg(x)+') — press “Add receipt” on the claim below to try again.'}}
- $('#go').disabled=false;DOC=null;$('#docname').textContent='';const keepT=f.type.value;f.reset();f.type.value=keepT;f.date.value=D.today;toast('Sent ✓ '+Boss()+' will approve it.'+dmsg);if(dmsg)$('#ferr').textContent=dmsg.trim();load()});
+ $('#go').disabled=false;DOC=null;$('#docname').textContent='';const keepT=f.type.value;f.reset();f.type.value=keepT;f.fc.value=cur;f.date.value=D.today;FXO=false;fxShow();toast('Sent ✓ '+Boss()+' will approve it.'+dmsg);if(dmsg)$('#ferr').textContent=dmsg.trim();load()});
 $('#mine').addEventListener('click',async e=>{const ad=e.target.closest('[data-add]');if(ad){ADDTO=ad.dataset.add;fadd.click();return}const b=e.target.closest('[data-x]');if(!b)return;if(!confirm('Withdraw this claim?'))return;
  b.disabled=true;const {error}=await sb.rpc('gl_staff_claim_cancel',{k:key,cid:b.dataset.x});if(error){b.disabled=false;return toast(msg(error))}toast('Withdrawn');load()});
 window.addEventListener('hashchange',()=>location.reload());
