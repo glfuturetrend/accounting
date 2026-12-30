@@ -102,6 +102,8 @@ Nothing goes below the Employment Act minimum (annual 8 / 12 / 16, medical 14 / 
 
 On **Staff claims**, the **Claim policy** box at the top lists the company's claim types. Each type can have a limit: none, per claim, per night (enter the nights on the claim), per staff per month or per staff per year (approved claims of the same staff and type count towards it). Add your own types (e.g. Petrol) or remove ones you don't use; claims already keyed in keep their type. A claim over its limit shows **over** in the list and the form, and asks before it is approved. Until a company saves its policy the usual 12 types apply with no limits (FACADE: accommodation RM 150 per night).
 
+A claim can be in a **foreign currency**: choose the currency and key in the amount on the receipt. The Bank Negara rate of the receipt date is filled in (Edge Function `fxrate`) and the RM amount is worked out; if the card was charged another RM amount, type that. The claim keeps `fc`, `fa` and `fr`; `amt` is always RM and is what the books, limits, payroll and payments use. The claim links (`claim.html`) have the same boxes; run `sql/42-claim-currency.sql` for them.
+
 ## Unpaid leave and payroll
 
 Approved **unpaid leave** flows into payroll automatically:
