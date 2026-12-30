@@ -167,28 +167,105 @@
    *   injury only (employer); no EIS and no SKBBK.
    * o.erR: employer EPF % the company pays by choice; used only when higher than the 12% / 13% by law.
    * o.bonus: bonus paid this month. EPF is charged on salary + bonus (the employer's 13% / 12%
-   *   rate is decided by the salary without the bonus); SOCSO and EIS are not charged on a bonus. */
+   *   rate is decided by the salary without the bonus); SOCSO and EIS are not charged on a bonus.
+   * o.ex / o.sx: named pay items that are EPF / SOCSO + EIS wages (see payItems); less when pay was cut. */
   function statutory(gross, cat, month, skOpt, o) {
     o = o || {};
     let epfE = 0, epfR = 0, socE = 0, socR = 0, eisE = 0, eisR = 0, skE = 0;
-    const sw = gross + Math.max(0, num(o.ot));          // SOCSO / EIS wages
-    const b = socBand(sw), eb = epfBand(gross + Math.max(0, num(o.bonus)));
+    const ew = gross + num(o.ex), sw = gross + Math.max(0, num(o.ot)) + num(o.sx); // EPF wages, SOCSO / EIS wages
+    const b = socBand(sw), eb = epfBand(ew + Math.max(0, num(o.bonus)));
+    // o.v: payslips made since the named pay items (Dec 2026) also follow: foreign workers' 2% EPF on the actual wage (from Oct 2025), their Invalidity Scheme (from July 2024)
+    // and LINDUNG 24 Jam (from June 2026, compulsory for them); permanent residents aged 60+; no EIS under 18; no EPF on RM 10 or less. Older payslips stay as they were paid.
+    const v = num(o.v), mon = String(month || ''), PR = cat === 'Permanent resident', PRes = v && PR; if (PR) cat = 'Local';
+    const eeR = num(o.eeR) / 100, erR = v ? num(o.erR) / 100 : 0; // a higher rate chosen by the person or the company
     if (cat === 'Local' && o.senior) {
-      epfR = Math.ceil(r2(eb * 0.04));
+      epfR = Math.ceil(r2(eb * Math.max(PRes ? ew <= 5000 ? 0.065 : 0.06 : 0.04, erR))); epfE = Math.ceil(r2(eb * Math.max(PRes ? 0.055 : 0, eeR)));
       if (b >= 0) socR = r2(SOC_ER[b] - SOC_EE[b]);
     } else if (cat === 'Local') {
-      epfE = Math.ceil(r2(eb * 0.11)); epfR = Math.ceil(r2(eb * Math.max(gross <= 5000 ? 0.13 : 0.12, num(o.erR) / 100)));
+      epfE = Math.ceil(r2(eb * Math.max(0.11, num(o.eeR) / 100))); epfR = Math.ceil(r2(eb * Math.max(ew <= 5000 ? 0.13 : 0.12, num(o.erR) / 100)));
       if (b >= 0) {
         socR = SOC_ER[b]; socE = SOC_EE[b];
         const rt = skRate(String(month || ''));
         if (rt && skOpt !== 'Opted out') skE = rt === 0.0075 ? SOC_SK[b] : r2(Math.round(Math.min(sw, 6000) * rt * 20) / 20);
       }
-      eisE = eisR = eisAmt(sw);
+      if (!(v && o.young)) eisE = eisR = eisAmt(sw);
     } else if (cat === 'Foreign') {
-      epfE = Math.ceil(r2(eb * 0.02)); epfR = epfE; if (b >= 0) socR = r2(SOC_ER[b] - SOC_EE[b]);
+      const fb = v && mon >= '2025-10' ? Math.max(0, ew + Math.max(0, num(o.bonus))) : eb; epfE = Math.ceil(r2(fb * Math.max(0.02, eeR))); epfR = Math.ceil(r2(fb * Math.max(0.02, erR))); if (b >= 0) socR = r2(SOC_ER[b] - SOC_EE[b]);
+      if (v && b >= 0 && !o.senior && mon >= '2024-07') { socR = SOC_ER[b]; socE = SOC_EE[b]; const rt = skRate(mon); if (rt) skE = rt === 0.0075 ? SOC_SK[b] : r2(Math.round(Math.min(sw, 6000) * rt * 20) / 20) }
     }
+    if (v && ew + Math.max(0, num(o.bonus)) <= 10) epfE = epfR = 0;
     socE = r2(socE + skE);
     return { epfE, epfR, socE, socR, eisE, eisR, skE };
+  }
+
+  /* ---------- named pay items ----------
+   * A payslip keeps its extra pay in adds: [{ k, n, a, e, s, h, p }] and its deductions in deds: [{ k, n, a }].
+   * e / s / h: 1 = counts as wages for EPF / SOCSO + EIS / HRD levy. p: 'n' normal pay for PCB, 'b' paid once in a while (PCB of a bonus), '' no PCB.
+   * The treatment is kept on the payslip, so a payslip never changes when this list does.
+   * g: 'add' extra pay, 'cut' pay taken off before EPF and tax, 'nc' a benefit that is not paid in cash (PCB only), 'ded' taken from the net pay.
+   * lim: free of tax up to this much a year; the rest is taxed. to: who gets the deduction ('co' = the company keeps it). */
+  const PAY_ITEMS = [
+    // fix: the same every month, so it is cut by days when somebody joins or leaves in the month. ea: its place on Form EA. q: a hint for the user.
+    { k: 'ALLOW', sec: 'Fixed allowances', n: 'Fixed allowance', g: 'add', fix: 1, e: 1, s: 1, h: 1, p: 'n' },
+    { k: 'MEAL', sec: 'Fixed allowances', n: 'Meal allowance', g: 'add', fix: 1, e: 1, s: 1, h: 1, p: '', q: 'Tax-free when every staff member gets it at the same rate. If not, tick PCB (tax).' },
+    { k: 'PARK', sec: 'Fixed allowances', n: 'Parking allowance', g: 'add', fix: 1, e: 1, s: 1, h: 0, p: '', q: 'Tax-free when every staff member gets it on the same basis. If not, tick PCB (tax).' },
+    { k: 'PHONE', sec: 'Fixed allowances', n: 'Phone allowance', g: 'add', fix: 1, e: 1, s: 1, h: 1, p: 'n', q: 'If it only pays the phone or internet bill in the name of the staff member or the company (one line each), it is tax-free: untick PCB (tax).' },
+    { k: 'HOUSE', sec: 'Fixed allowances', n: 'Housing allowance', g: 'add', fix: 1, e: 1, s: 1, h: 1, p: 'n' },
+    { k: 'SHIFT', sec: 'Fixed allowances', n: 'Shift allowance', g: 'add', fix: 1, e: 1, s: 1, h: 1, p: 'n' },
+    { k: 'COLA', sec: 'Fixed allowances', n: 'Cost of living allowance', g: 'add', fix: 1, e: 1, s: 1, h: 1, p: 'n' },
+    { k: 'TRAV', sec: 'Fixed allowances', n: 'Travel / petrol allowance', g: 'add', fix: 1, e: 0, s: 0, h: 0, p: '', lim: 6000, q: 'For travel, petrol or toll for work. Tax-free up to RM 6,000 a year; PCB is worked out on the part above that by itself. A trip allowance for drivers is pay: use “Trip allowance”.' },
+    { k: 'CHILD', sec: 'Fixed allowances', n: 'Child care allowance', g: 'add', fix: 1, e: 1, s: 1, h: 0, p: '', lim: 3000, q: 'Tax-free up to RM 3,000 a year; PCB is worked out on the part above that by itself.' },
+    { k: 'COMM', sec: 'Commission and other pay', n: 'Commission (every month)', g: 'add', e: 1, s: 1, h: 0, p: 'n', ea: 'b' },
+    { k: 'COM1', sec: 'Commission and other pay', n: 'Commission (not every month)', g: 'add', e: 1, s: 1, h: 0, p: 'b', ea: 'b' },
+    { k: 'INC', sec: 'Commission and other pay', n: 'Incentive (sales, attendance)', g: 'add', e: 1, s: 1, h: 0, p: 'n' },
+    { k: 'TRIP', sec: 'Commission and other pay', n: 'Trip allowance', g: 'add', e: 1, s: 1, h: 0, p: 'n' },
+    { k: 'SVC', sec: 'Commission and other pay', n: 'Service charge', g: 'add', e: 0, s: 1, h: 0, p: 'n', ea: 'a' },
+    { k: 'DFEE', sec: 'Commission and other pay', n: 'Director’s fee', g: 'add', e: 0, s: 0, h: 0, p: 'b', ea: 'b', q: 'For a fee approved by the company. A director’s monthly salary goes in Basic salary, with EPF.' },
+    { k: 'ARR', sec: 'Commission and other pay', n: 'Arrears of salary', g: 'add', e: 1, s: 1, h: 0, p: 'b', ea: 'a', q: 'For salary of an earlier month of this year. For an earlier year it goes in part B2 of Form EA.' },
+    { k: 'LEAVE', sec: 'When somebody leaves', n: 'Leave not taken, paid out', g: 'add', e: 1, s: 1, h: 0, p: 'b', ea: 'a' },
+    { k: 'NOTICE', sec: 'When somebody leaves', n: 'Pay instead of notice', g: 'add', e: 0, s: 0, h: 0, p: 'b', ea: 'a' },
+    { k: 'GRAT', sec: 'When somebody leaves', n: 'Gratuity', g: 'add', e: 0, s: 0, h: 0, p: 'b', ea: 'f', q: 'Part or all of it can be tax-free (for example at retirement). Ask your tax agent before you untick PCB (tax).' },
+    { k: 'COMP', sec: 'When somebody leaves', n: 'Compensation for loss of job', g: 'add', e: 0, s: 0, h: 0, p: 'b', ea: 'l', q: 'A part for each full year of service can be tax-free. Ask your tax agent before you untick PCB (tax).' },
+    { k: 'OWN', sec: 'Your own', n: 'Other pay, every month', g: 'add', own: 1, fix: 1, e: 1, s: 1, h: 1, p: 'n' },
+    { k: 'OWN1', sec: 'Your own', n: 'Other pay, once in a while', g: 'add', own: 1, e: 1, s: 1, h: 0, p: 'b' },
+    { k: 'LATE', sec: 'Cut from pay', n: 'Late / absence', g: 'cut', e: 1, s: 1, h: 1, p: 'n', q: 'Taken off before EPF, SOCSO, EIS and PCB are worked out. Key in the amount without a minus.' },
+    { k: 'BIK', sec: 'Not paid in cash', n: 'Benefit in kind (car, driver …)', g: 'nc', e: 0, s: 0, h: 0, p: 'n', ea: 'k', q: 'Key in the value for one month by LHDN’s rules. It is not paid out; only PCB counts it.' },
+    { k: 'VOLA', sec: 'Not paid in cash', n: 'House given by the company', g: 'nc', e: 0, s: 0, h: 0, p: 'n', ea: 'h', q: 'Key in the value for one month by LHDN’s rules. It is not paid out; only PCB counts it.' },
+    { k: 'CP38', sec: 'Paid to somebody else', n: 'CP38 (LHDN order)', g: 'ded', to: 'cp38', q: 'Old tax that LHDN orders you to deduct. It is paid to LHDN together with PCB, on its own line.' },
+    { k: 'PTPTN', sec: 'Paid to somebody else', n: 'PTPTN', g: 'ded', to: 'ptptn' },
+    { k: 'ZAKAT', sec: 'Paid to somebody else', n: 'Zakat', g: 'ded', to: 'zakat', q: 'It lowers PCB by the same amount.' },
+    { k: 'TH', sec: 'Paid to somebody else', n: 'Tabung Haji', g: 'ded', to: 'other' },
+    { k: 'ASB', sec: 'Paid to somebody else', n: 'ASB / ASNB', g: 'ded', to: 'other' },
+    { k: 'UNION', sec: 'Paid to somebody else', n: 'Union fee', g: 'ded', to: 'other' },
+    { k: 'INS', sec: 'Paid to somebody else', n: 'Insurance', g: 'ded', to: 'other' },
+    { k: 'DOTH', sec: 'Paid to somebody else', n: 'Other, paid to somebody else', g: 'ded', own: 1, to: 'other' },
+    { k: 'HOSTEL', sec: 'Kept by the company', n: 'Hostel / food', g: 'ded', to: 'co', q: 'Needs the written request of the staff member, and the Labour Department’s permission.' },
+    { k: 'DCO', sec: 'Kept by the company', n: 'Other, kept by the company', g: 'ded', own: 1, to: 'co', q: 'The law allows only some deductions, mostly with the written request of the staff member. For a loan or advance use “Loan / advance taken back”.' },
+  ];
+  const payItem = k => PAY_ITEMS.find(x => x.k === k);
+  function payItems(adds, deds) {
+    const o = { t: 0, e: 0, eb: 0, s: 0, h: 0, pn: 0, pb: 0, nc: 0, cut: 0, ex: 0, d: 0, kept: 0, to: {} };
+    (adds || []).forEach(i => {
+      const g = (payItem(i.k) || {}).g, a = r2(g === 'cut' ? -Math.abs(num(i.a)) : num(i.a)); if (!a) return;
+      if (g === 'nc') { o.nc = r2(o.nc + a); if (i.p) o.pn = r2(o.pn + a); return; }
+      o.t = r2(o.t + a); if (g === 'cut') o.cut = r2(o.cut - a);
+      if (i.e) { o.e = r2(o.e + a); if (i.p === 'b') o.eb = r2(o.eb + a); }
+      if (i.s) o.s = r2(o.s + a); if (i.h) o.h = r2(o.h + a);
+      if (i.p === 'b') o.pb = r2(o.pb + a); else if (i.p) o.pn = r2(o.pn + a); else o.ex = r2(o.ex + a);
+    });
+    (deds || []).forEach(i => {
+      const a = r2(num(i.a)), to = (payItem(i.k) || {}).to || 'other'; if (!a) return;
+      o.d = r2(o.d + a); if (to === 'co') o.kept = r2(o.kept + a); else o.to[to] = r2((o.to[to] || 0) + a);
+    });
+    return o;
+  }
+  /* Days on the payroll in a month for somebody who joined or left in it (Employment Act s.18A: calendar days). null = the whole month. */
+  function partMonth(month, join, resign) {
+    const m = String(month || ''); if (!/^\d{4}-\d{2}$/.test(m)) return null;
+    const n = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate(), day = d => String(d || '').slice(0, 7) === m ? +String(d).slice(8, 10) : 0;
+    if (resign && join && String(resign) < String(join)) resign = '';
+    const f = day(join) || 1, t = day(resign) || n; if (f === 1 && t === n) return null;
+    return { d: t - f + 1, n, f, t };
   }
 
   /* ---------- leave: Employment Act 1955 minimums (as amended 2023) ----------
@@ -206,7 +283,8 @@
    * D: individual relief 9,000 (12,000 from 2027); S: spouse relief 4,000 (category 2 only);
    * Q×C: 2,000 per child; Z: zakat paid this year before this month; X: PCB paid earlier this year.
    * Category 1 = single, 2 = married and spouse not working, 3 = married and spouse working.
-   * Bonuses: see pcbBonus(). Not covered: disability reliefs, TP1 claims.
+   * Bonuses: see pcbBonus(). Reliefs for a disability and those claimed with Form TP1 come in as o.relief;
+   * a child aged 18+ in a diploma or degree course, or a disabled child, counts as 4 children.
    * Non-residents pay a flat 30%. Results are an estimate: check against LHDN's e-PCB calculator. */
   const pcbD = ya => ya >= 2027 ? 12000 : 9000, PCB_S = 4000, PCB_Q = 2000, PCB_EPF_CAP = 4000;
   // [P from, P to, M, R, B for categories 1 & 3, B for category 2]; a row applies when M < P <= P to
@@ -226,7 +304,9 @@
   const pcbTbl = ya => PCB_TBL[ya >= 2027 ? 2027 : ya >= 2023 ? 2023 : 2020];
   const PCB_CATS = ['Single', 'Married — spouse not working', 'Married — spouse working'];
   const pcbCat = s => s === PCB_CATS[1] ? 2 : s === PCB_CATS[2] ? 3 : 1;
-  const up5sen = x => Math.ceil(r2(x) * 20 - 1e-9) / 20;
+  const up5sen = x => Math.ceil(r2(x) * 20 - 1e-9) / 20 || 0, cut2 = x => (x < 0 ? -1 : 1) * Math.floor(Math.abs(x) * 100 + 1e-6) / 100; // LHDN: keep two decimals, drop the rest; then up to the next 5 sen
+  // The month's PCB after zakat. Under RM 10 before zakat nothing is deducted; what is left after zakat is deducted even when it is under RM 10.
+  const pcbNet = (raw, zakat, old) => { if (old) { const v = raw - zakat; return { pcb: v < 10 ? 0 : up5sen(v), left: 0 } } const g = raw < 10 ? 0 : raw; return { pcb: up5sen(Math.max(0, g - zakat)), left: Math.max(0, r2(zakat - g)) } };
 
   /* PCB for a month that also pays a bonus (LHDN "additional remuneration", computerised method):
    *   P(with bonus) = [Σ(Y−K) + (Y1−K1) + (Y2−K2)×n + (Yt−Kt)] − reliefs
@@ -234,9 +314,10 @@
    * Yt: bonus, Kt: EPF on the bonus (within the RM4,000 yearly cap). The month's PCB = normal PCB + PCB on bonus.
    * o: as pcb() plus bonus and bonusEpf (o.gross / o.epf stay the normal pay and its EPF). */
   function pcbBonus(o) {
+    const cut = o.old ? x => x : cut2;
     const base = pcb(o), Yt = Math.max(0, num(o.bonus));
     if (!Yt) return Object.assign({}, base, { normal: base.pcb, onBonus: 0 });
-    if (base.nonResident) { const b = up5sen(Yt * 0.30); return Object.assign({}, base, { normal: base.pcb, onBonus: b, pcb: r2(base.pcb + b) }); }
+    if (base.nonResident) { const b = o.old ? up5sen(Yt * 0.30) : pcbNet(cut2(Yt * 0.30), base.zkLeft).pcb; return Object.assign({}, base, { normal: base.pcb, onBonus: b, pcb: r2(base.pcb + b) }); }
     const month = String(o.month || ''), mo = Math.min(12, Math.max(1, parseInt(month.slice(5, 7), 10) || 1)), n = 12 - mo;
     const cat = pcbCat(o.status), kids = Math.max(0, Math.round(num(o.kids))), y1 = Math.max(0, num(o.gross));
     const Y = num(o.prevGross), K = Math.min(num(o.prevEpf), PCB_EPF_CAP);
@@ -244,37 +325,38 @@
     const K2 = n > 0 ? Math.min(num(o.epf), Math.max(0, (PCB_EPF_CAP - K - K1) / n)) : 0;
     const Kt = Math.min(num(o.bonusEpf), Math.max(0, PCB_EPF_CAP - K - K1 - K2 * n));
     const ya = parseInt(month.slice(0, 4), 10) || new Date().getFullYear();
-    const relief = pcbD(ya) + (cat === 2 ? PCB_S : 0) + PCB_Q * kids;
+    const relief = pcbD(ya) + (cat === 2 ? PCB_S : 0) + PCB_Q * kids + Math.max(0, num(o.relief));
     const P = r2((Y - K) + (y1 - K1) + (y1 - K2) * n + (Yt - Kt) - relief);
     const row = pcbTbl(ya).find(r => P > r[2] && P <= r[1]);
-    const T = row ? (P - row[2]) * row[3] + (cat === 2 ? row[5] : row[4]) : 0;
+    const T = row ? cut((P - row[2]) * row[3]) + (cat === 2 ? row[5] : row[4]) : 0;
     const cs = T - (num(o.prevZakat) + num(o.prevPcb) + Math.max(0, num(base.raw)) * (n + 1));
-    const onBonus = cs > 0 ? up5sen(cs) : 0;
+    const onBonus = o.old ? cs > 0 ? up5sen(cs) : 0 : pcbNet(cut2(cs), num(base.zkLeft)).pcb;
     return Object.assign({}, base, { normal: base.pcb, onBonus, pcb: r2(base.pcb + onBonus), Pb: P });
   }
 
   /* o: { month:'YYYY-MM', gross (this month's taxable pay), epf (this month's employee EPF),
-   *      prevGross, prevEpf, prevPcb, prevZakat, zakat (this month), status, kids, resident } */
+   *      prevGross, prevEpf, prevPcb, prevZakat, zakat (this month), status, kids, resident,
+   *      relief: other reliefs of the year the employee gave with Form TP1,
+   *      old: 1 for payslips made before the named pay items: their rounding and zakat rule stay as they were } */
   function pcb(o) {
     const month = String(o.month || ''), mo = Math.min(12, Math.max(1, parseInt(month.slice(5, 7), 10) || 1));
     const y1 = Math.max(0, num(o.gross)), zakat = num(o.zakat);
     if (o.resident === false || o.resident === 'Non-resident') {
-      const v = r2(y1 * 0.30); return { pcb: Math.max(0, up5sen(v - zakat)), raw: v, P: null, n: 12 - mo, nonResident: true };
+      const v = o.old ? r2(y1 * 0.30) : cut2(y1 * 0.30), q = o.old ? { pcb: Math.max(0, up5sen(v - zakat)), left: 0 } : pcbNet(v, zakat); return { pcb: q.pcb, zkLeft: q.left, raw: v, P: null, n: 12 - mo, nonResident: true };
     }
     const n = 12 - mo, cat = pcbCat(o.status), kids = Math.max(0, Math.round(num(o.kids)));
     const Y = num(o.prevGross), K = Math.min(num(o.prevEpf), PCB_EPF_CAP);
     const K1 = Math.min(num(o.epf), Math.max(0, PCB_EPF_CAP - K));
     const K2 = n > 0 ? Math.min(num(o.epf), Math.max(0, (PCB_EPF_CAP - K - K1) / n)) : 0;
     const ya = parseInt(month.slice(0, 4), 10) || new Date().getFullYear();
-    const relief = pcbD(ya) + (cat === 2 ? PCB_S : 0) + PCB_Q * kids;
+    const relief = pcbD(ya) + (cat === 2 ? PCB_S : 0) + PCB_Q * kids + Math.max(0, num(o.relief));
     const P = r2((Y - K) + (y1 - K1) + (y1 - K2) * n - relief);
     const row = pcbTbl(ya).find(r => P > r[2] && P <= r[1]);
-    if (!row) return { pcb: 0, raw: 0, P, n, cat };
+    if (!row) return { pcb: 0, zkLeft: Math.max(0, zakat), raw: 0, P, n, cat };
     const [, , M, R, B1, B2] = row, B = cat === 2 ? B2 : B1;
-    const raw = r2(((P - M) * R + B - (num(o.prevZakat) + num(o.prevPcb))) / (n + 1));
-    let v = raw - zakat;
-    v = v < 10 ? 0 : up5sen(v); // LHDN: no deduction when the month's PCB is below RM10
-    return { pcb: Math.max(0, v), raw, P, n, cat, M, R, B };
+    const Z = num(o.prevZakat) + num(o.prevPcb), raw = o.old ? r2(((P - M) * R + B - Z) / (n + 1)) : cut2((cut2((P - M) * R) + B - Z) / (n + 1));
+    const q = pcbNet(raw, zakat, o.old);
+    return { pcb: q.pcb, zkLeft: q.left, raw, P, n, cat, M, R, B };
   }
 
   /* ---------- document numbers ----------
@@ -496,7 +578,7 @@
     return { rows, total, int: intT, eir: i * 1200, flat: intT / P / (n / 12) * 100 };
   }
 
-  const api = { loanIns, loanPlan, num, r2, TAX_TABLES, taxTables, bands, RELIEF_YA, RELIEF_CAPS, RELIEF_GROUPS, reliefList, reliefs, personalTax, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, LEAVE_MIN, serviceIdx,
+  const api = { loanIns, loanPlan, num, r2, TAX_TABLES, taxTables, bands, RELIEF_YA, RELIEF_CAPS, RELIEF_GROUPS, reliefList, reliefs, personalTax, SOC_HI, SOC_ER, SOC_EE, SOC_SK, socBand, eisAmt, epfBand, skRate, statutory, RULES_FROM, isSenior, nricDob, pcbBonus, PAY_ITEMS, payItem, payItems, partMonth, LEAVE_MIN, serviceIdx,
     PCB_CATS, pcb, nextDocNo, docStyle, nextStyleNo, monthLast, recDate, isLocked, lockedPays, TIERS, CALDAY_LEAVE, tierIdx, leaveDays, leaveBal, annualLeft, cfOf, CF_BASE, cfMaxOf,
     SZ_MAT, sizeOne, sizePrice, sizeRate, szRate, sizeText, sizeDesc, sizeBase, sizeNote, sizeRead };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.GLCalc = api;

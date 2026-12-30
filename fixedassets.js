@@ -3,6 +3,8 @@
  *
  * Policy (common for Malaysian SMEs): a full month's depreciation in the month the asset is put in use,
  * none in the month it is sold or written off; nothing below the residual value.
+ * Some companies charge a whole year in the year of purchase: dep0 is then the first day of that financial year. The months before
+ * the asset was in use are charged together with its first month, and every later month is the same.
  *
  * An asset: {id, name, cat, date (in use from), cost, life (years), residual, src, dispDate, proceeds, dispMethod}
  *   src: 'bank' | 'cash' — paid directly when bought
@@ -23,8 +25,8 @@
     if (!a || !a.date || !d || d < a.date) return 0;
     let end = d;
     if (a.dispDate && d >= a.dispDate) end = dayBefore(String(a.dispDate).slice(0, 8) + '01'); // last day of the month before disposal
-    const m = Math.max(0, mi(end) - mi(a.date) + 1);
-    return Math.min(Math.max(0, cost - num(a.residual)), m * monthly(a, cost));
+    const m = Math.max(0, mi(end) - mi(a.dep0 && a.dep0 < a.date ? a.dep0 : a.date) + 1);
+    return r2(Math.min(Math.max(0, cost - num(a.residual)), m * monthly(a, cost))); // to the sen, so the balance sheet always balances
   }
 
   /* Effect of the register on the accounts, as at date `a` (cumulative) — and depreciation / gains in a period.

@@ -70,3 +70,13 @@ test('depreciation schedule: every line adds across and the charges add up to pr
   assert.equal(FA.schedule(L[1], c, '2026-04-01', '2026-12-31').inBooks, false);
   assert.equal(FA.schedule(L[5], c, '2026-01-01', '2026-06-30').inBooks, false);
 });
+
+test('full first year: 2,580 over 5 years bought in August 2024 is 516 a year and 43 a month', () => {
+  const a = { src: 'open', date: '2024-08-02', cost: 2580, life: 5, residual: 0, dep0: '2024-01-01' }, c = ctx();
+  assert.equal(FA.accDep(a, '2024-07-31', 2580), 0); assert.equal(r(FA.accDep(a, '2024-12-31', 2580)), 516); assert.equal(r(FA.accDep(a, '2025-12-31', 2580)), 1032);
+  assert.equal(FA.period([a], c, '2026-01-01', '2026-01-31').dep, 43); assert.equal(FA.period([a], c, '2026-12-01', '2026-12-31').dep, 43); assert.equal(FA.period([a], c, '2026-01-01', '2026-12-31').dep, 516);
+  assert.equal(FA.effect([a], c, '2026-12-31').nbv, -516); assert.equal(FA.row(a, c, '2026-12-30', '2026-01-01').nbv, 1032);
+  assert.equal(r(FA.accDep(a, '2028-12-31', 2580)), 2580); assert.equal(r(FA.accDep(a, '2028-11-30', 2580)), 2537);
+  // bought this year: the months before are charged with the first month
+  const b = { src: 'bank', date: '2026-08-02', cost: 2580, life: 5, dep0: '2026-01-01' }; assert.equal(FA.period([b], c, '2026-08-01', '2026-08-31').dep, 344); assert.equal(FA.period([b], c, '2026-01-01', '2026-12-31').dep, 516);
+});

@@ -521,3 +521,42 @@ test('personal tax: donations, rebates and zakat', () => {
   assert.equal(t.tax, 3790); // 71,000: 3,700 + 190, less 100
   assert.equal(C.personalTax(2026, -500, C.reliefs(2026, { don: 50 }, -500)).tax, 0);
 });
+
+// ---------- named pay items (Dec 2026) ----------
+test('pay items: every type is complete and used once', () => {
+  const K = C.PAY_ITEMS.map(x => x.k); assert.equal(new Set(K).size, K.length);
+  C.PAY_ITEMS.forEach(x => { assert.ok(x.n && x.sec && ['add', 'cut', 'nc', 'ded'].includes(x.g), x.k); if (x.g === 'ded') assert.ok(x.to, x.k); else assert.ok(['n', 'b', ''].includes(x.p), x.k); });
+});
+test('pay items: EPF, SOCSO and PCB wages follow the ticks', () => {
+  const it = (k, a) => { const t = C.payItem(k); return { k, n: t.n, a, e: t.e, s: t.s, h: t.h, p: t.p }; };
+  const o = C.payItems([it('TRAV', 300), it('ALLOW', 200), it('SVC', 50), it('COM1', 1000), it('LATE', 80), it('BIK', 400)], [{ k: 'CP38', a: 100 }, { k: 'PTPTN', a: 150 }, { k: 'DCO', n: 'Canteen', a: 20 }]);
+  assert.equal(o.t, 1470); // cash: 300 + 200 + 50 + 1000 - 80
+  assert.equal(o.e, 1120); assert.equal(o.eb, 1000); // allowance + commission - late; travel and service charge have no EPF
+  assert.equal(o.s, 1170); assert.equal(o.pn, 570); assert.equal(o.pb, 1000); // benefit in kind counts for PCB only
+  assert.equal(o.nc, 400); assert.equal(o.cut, 80); assert.equal(o.d, 270); assert.equal(o.kept, 20); assert.deepEqual(o.to, { cp38: 100, ptptn: 150 });
+});
+test('pay items: nothing on the payslip gives nothing', () => { const o = C.payItems(); assert.equal(o.t + o.e + o.s + o.pn + o.pb + o.d, 0); });
+test('joining or leaving in the month: calendar days', () => {
+  assert.deepEqual(C.partMonth('2027-01', '2027-01-12', ''), { d: 20, n: 31, f: 12, t: 31 });
+  assert.deepEqual(C.partMonth('2027-02', '', '2027-02-10'), { d: 10, n: 28, f: 1, t: 10 });
+  assert.equal(C.partMonth('2027-01', '2027-01-01', ''), null); assert.equal(C.partMonth('2027-01', '2020-05-05', '2027-01-31'), null); assert.equal(C.partMonth('2027-01', '2020-05-05', '2028-01-15'), null);
+});
+test('foreign worker, new payslips: EPF on the actual wage, SOCSO with invalidity and LINDUNG 24 Jam, no EIS', () => {
+  const s = C.statutory(1741, 'Foreign', '2027-01', 'Opted out', { v: 1 }); assert.equal(s.epfE, 35); assert.equal(s.epfR, 35); assert.equal(s.eisE, 0);
+  const t = C.statutory(1700, 'Foreign', '2026-12', '', { v: 1 }); assert.equal(t.socR, 28.85); assert.equal(t.skE, 12.35); assert.equal(t.socE, 20.6);
+  const old = C.statutory(1700, 'Foreign', '2026-12'); assert.equal(old.socE, 0); assert.equal(old.socR, 20.6); // payslips made before stay as they were
+  assert.equal(C.statutory(1700, 'Foreign', '2026-12', '', { v: 1, senior: true }).socE, 0);
+});
+test('permanent resident aged 60+: EPF 5.5% and 6.5% / 6%', () => {
+  const s = C.statutory(3000, 'Permanent resident', '2027-01', '', { v: 1, senior: true }); assert.equal(s.epfE, 165); assert.equal(s.epfR, 195); assert.equal(s.eisE, 0);
+  assert.equal(C.statutory(6000, 'Permanent resident', '2027-01', '', { v: 1, senior: true }).epfR, 360);
+  assert.deepEqual(C.statutory(3000, 'Permanent resident', '2027-01', '', { v: 1 }), C.statutory(3000, 'Local', '2027-01', '', { v: 1 }));
+});
+test('PCB: zakat above the PCB of the month lowers the PCB of the bonus; RM 10 rule looks at PCB before zakat', () => {
+  const b = { month: '2027-01', gross: 4195, epf: 462, status: 'Single', kids: 0 }, a = C.pcb(b); assert.ok(a.pcb >= 10);
+  assert.equal(C.pcb({ ...b, zakat: 8 }).pcb, Math.round((a.pcb - 8) * 100) / 100); assert.ok(C.pcb({ ...b, zakat: 8 }).pcb > 0);
+  const n = C.pcbBonus({ ...b, bonus: 3000, bonusEpf: 330 }), z = C.pcbBonus({ ...b, bonus: 3000, bonusEpf: 330, zakat: a.pcb + 5 });
+  assert.equal(z.normal, 0); assert.ok(Math.abs(z.pcb - (n.onBonus - 5)) < 0.06); // within LHDN's 5 sen rounding
+});
+test('PCB: reliefs of Form TP1 lower it', () => { const b = { month: '2027-01', gross: 8000, epf: 880, status: 'Single', kids: 0 }; assert.ok(C.pcb({ ...b, relief: 7000 }).pcb < C.pcb(b).pcb); });
+test('staff may pay a higher EPF rate, never a lower one', () => { assert.equal(C.statutory(3000, 'Local', '2027-01', '', { eeR: 15 }).epfE, 450); assert.equal(C.statutory(3000, 'Local', '2027-01', '', { eeR: 5 }).epfE, 330); });
