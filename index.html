@@ -5,7 +5,7 @@
 <meta name="description" content="One platform for accounting, LHDN e-Invoice, payroll, HR, inventory and bank reconciliation, for Malaysian companies and accounting firms. Plans from RM 39 a month.">
 <link rel="canonical" href="https://omnime.com.my/"><meta property="og:type" content="website"><meta property="og:site_name" content="OMNIME"><meta property="og:title" content="OMNIME: accounting, e-Invoice, payroll and HR for Malaysian businesses"><meta property="og:description" content="One platform for accounting, LHDN e-Invoice, payroll, HR, inventory and bank reconciliation, for Malaysian companies and accounting firms. Plans from RM 39 a month."><meta property="og:url" content="https://omnime.com.my/"><meta property="og:image" content="https://omnime.com.my/img/site/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://omnime.com.my/#org","name":"OMNIME","legalName":"OMNIME TECH SDN BHD","url":"https://omnime.com.my/","logo":"https://omnime.com.my/icon-512.png","email":"admin@omnime.com.my","telephone":"+60103568678","areaServed":"MY"},{"@type":"SoftwareApplication","name":"OMNIME","applicationCategory":"BusinessApplication","operatingSystem":"Web browser","url":"https://omnime.com.my/","publisher":{"@id":"https://omnime.com.my/#org"},"description":"Accounting, LHDN e-Invoice, payroll, HR, inventory and bank reconciliation for Malaysian companies and accounting firms.","offers":[{"@type":"Offer","name":"Bronze","price":"39","priceCurrency":"MYR","url":"https://omnime.com.my/pricing.html"},{"@type":"Offer","name":"Silver","price":"99","priceCurrency":"MYR","url":"https://omnime.com.my/pricing.html"},{"@type":"Offer","name":"Gold","price":"189","priceCurrency":"MYR","url":"https://omnime.com.my/pricing.html"},{"@type":"Offer","name":"Platinum","price":"399","priceCurrency":"MYR","url":"https://omnime.com.my/pricing.html"},{"@type":"Offer","name":"Diamond","price":"777","priceCurrency":"MYR","url":"https://omnime.com.my/pricing.html"}]}]}</script>
-<link rel="stylesheet" href="site.css?v=20261229a">
+<link rel="stylesheet" href="site.css?v=20270102pop">
 <!--sitehead:end-->
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#141517"><link rel="icon" type="image/png" href="gl-icon.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OMNIME">
@@ -427,7 +427,7 @@ body.ro [data-a=ppnew],body.ro [data-a=mkscn],body.ro [data-a=ppuse],body.ro [da
 </div><div class="o-legal"><span>© <span data-year>2026</span> OMNIME TECH SDN BHD</span><span>The screens on this website are from the OMNIME portal, showing sample companies.</span></div></div></div>
 </div>
 <script>if(window.OMPUB)document.getElementById('site').hidden=false</script>
-<script src="site.js?v=20261229a"></script>
+<script src="site.js?v=20270102pop"></script>
 <!--site:end-->
 <div class="authw" id="auth" hidden>
  <aside class="abrand">
@@ -449,7 +449,7 @@ body.ro [data-a=ppnew],body.ro [data-a=mkscn],body.ro [data-a=ppuse],body.ro [da
   <button class="btn p ago" type="submit" id="ago"><span class="spin" aria-hidden="true"></span><span id="agot">Sign in</span></button>
   <p class="aswitch" id="alinks"></p>
   <div class="adiv"></div>
-  <p class="afoot">🔒 Secure sign-in · © 2026 <b>OMNIME TECH SDN BHD</b></p>
+  <p class="afoot">🔒 Secure sign-in · © <b>OMNIME TECH SDN BHD</b></p>
  </form></div>
 </div>
 <div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true"><form id="mf" autocomplete="off"></form></div></div>
@@ -597,7 +597,8 @@ const clean=o=>JSON.parse(JSON.stringify(o||{}));
 // A–Z for name lists (ignores upper/lower case)
 const AZ=(a,b)=>String(a).localeCompare(String(b),'en',{sensitivity:'base',numeric:true});
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const toast=(m)=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3800)};
+const toast=(m)=>{const op=document.querySelector('dialog.o-pop[open]');if(op){op.addEventListener('close',()=>toast(m),{once:true});return} // the offers are on top: say it once they are closed
+ const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3800)};
 
 let R=[],mode='loading',co=ls.get('acc.co',''),view='dashboard',Q={},F=null,sample=null,sampleImg=false,dl=null;
 let from=new Date().getFullYear()+'-01-01',to=today();
@@ -608,6 +609,8 @@ const sb=(window.supabase&&CFG.supabaseUrl&&CFG.supabaseAnonKey&&!/YOUR-/.test(C
 let FIRMS=[],FSTAFF=[],FCLI=[],FIRMSEL='',TRIALS=[],ME=null,chan=null,COMP=[],ACC=[],SUS=[],DEMOS=[],ADMIN=false,DEMO=false,inApp=false,SUSP=false;
 // BOSS = sees the admin screens: real admins, and demo accounts (inside their own sandbox; the database limits what they reach).
 const BOSS=()=>ADMIN||DEMO;let META_OK=false;
+// The offers pop-up (see offerTry).
+let OFFS=0;const offOpen=()=>!!document.querySelector('dialog.o-pop[open]'),offHide=()=>{const d=document.querySelector('dialog.o-pop');if(d)d.close()};
 function setStatus(m){const e=$('#st');e.textContent=m||'';e.dataset.ok=m==='Saved to cloud'?'1':''}
 const toRow=r=>{const d=clean(r);const id=d.id;delete d.id;return {id,co:d.co,t:d.t,data:d}};
 const fromRow=x=>Object.assign({},x.data||{},{id:x.id,co:x.co,t:x.t});
@@ -821,11 +824,11 @@ async function cnUnrefund(n){if(!n||n.t!=='cn'||n.settle!=='Refund paid to the c
 
 /* ---------- sign in ---------- */
 let AM='in';
-function setAM(m){AM=m;const f=$('#af');$('#atitle').textContent={in:'Sign in',up:'Create account',reset:'Reset password',newpw:'Choose a new password'}[m];
+function setAM(m){AM=m;const f=$('#af');$('#atitle').textContent={in:'Sign in',up:'Create your password',reset:'Reset password',newpw:'Choose a new password'}[m];
  $('#agot').textContent={in:'Sign in',up:'Create account',reset:'Send reset link',newpw:'Save new password'}[m];$('#aforgot').hidden=m!=='in';
- $('#alinks').innerHTML=m==='in'?'':'<button type="button" class="lk" data-am="in">← Back to sign in</button>';
+ $('#alinks').innerHTML=m==='in'?'First time here? <button type="button" class="lk" data-am="up">Create your password</button>':'<button type="button" class="lk" data-am="in">← Back to sign in</button>';
  $('#aem').hidden=m==='newpw';$('#apw').hidden=m==='reset';f.elements.pw.autocomplete=m==='in'?'current-password':'new-password';
- msg({in:'Welcome back. Sign in to your company’s books.',up:'Set up your login in under a minute. Once you’ve registered, we’ll link your account to your company.',reset:'We’ll email you a link to choose a new password.',newpw:'Enter a new password of at least 8 characters.'}[m])}
+ msg({in:'Welcome back. Sign in to your company’s books.',up:'Use the email that was added to your company. We’ll email you a link to confirm it, then you can sign in.',reset:'We’ll email you a link to choose a new password.',newpw:'Enter a new password of at least 8 characters.'}[m])}
 function msg(t,err){const e=$('#amsg');e.textContent=t;e.classList.toggle('err',!!err)}
 let SITE_LOGIN=false;const siteWantsLogin=()=>SITE_LOGIN||/access_token|type=|error=/.test(location.hash)||/[?&]login\b/.test(location.search)||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||!/^(omnime\.com\.my|www\.omnime\.com\.my)$/.test(location.hostname);
 document.querySelectorAll('[data-promo-until]').forEach(e=>{if(today()>e.dataset.promoUntil){if(e.dataset.after)e.textContent=e.dataset.after;else e.remove()}});
@@ -833,8 +836,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(k==='login'){SITE_LOGIN=true;showAuth();scrollTo(0,0);setTimeout(()=>{const x=$('#aemail');x&&x.focus()},50)}
  else if(k==='home'){SITE_LOGIN=false;if(/^(omnime\.com\.my|www\.omnime\.com\.my)$/.test(location.hostname)){showAuth();scrollTo(0,0)}else location.href='https://omnime.com.my/'}
  else if(k==='top')scrollTo({top:0,behavior:'smooth'});else{const t=$('#s-'+k);t&&t.scrollIntoView({behavior:'smooth'})}});
-function showAuth(){window.bootHide&&bootHide();inApp=false;const lg=siteWantsLogin();$('#auth').hidden=!lg;$('#site').hidden=lg;$('#top').hidden=true;$('#app').hidden=true;if(chan){sb.removeChannel(chan);chan=null}}
-async function enter(user){ME=user;if(inApp)return;inApp=true;$('#auth').hidden=true;$('#site').hidden=true;$('#top').hidden=false;$('#app').hidden=false;
+function showAuth(){window.bootHide&&bootHide();inApp=false;OFFS=0;offHide();const lg=siteWantsLogin();$('#auth').hidden=!lg;$('#site').hidden=lg;$('#top').hidden=true;$('#app').hidden=true;if(chan){sb.removeChannel(chan);chan=null}}
+async function enter(user){ME=user;if(inApp)return;inApp=true;offHide();$('#auth').hidden=true;$('#site').hidden=true;$('#top').hidden=false;$('#app').hidden=false;
  $('#who').innerHTML='';const sp=document.createElement('span');sp.textContent=user.email;const b=document.createElement('button');b.className='btn s';b.textContent='Sign out';b.dataset.a='signout';$('#who').append(sp,b);
  window.bootShow&&bootShow();
  try{await loadAll();window.bootHide&&bootHide();live();setTimeout(remTick,3000);setTimeout(pendTick,1500);flushQueue().then(()=>{if(co&&getQ().length===0)render()})}catch(e){window.bootHide&&bootHide();setStatus((isNet(e)?'Offline — could not load data. ':'Could not load data: ')+(e.message||e))}}
@@ -940,7 +943,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a="uplk"]'
 const FORM_VIEW={fa:'fa',jv:'jv',pay:'payroll',bonus:'bonus',leave:'leave',claim:'claims'};
 function tierApply(){const p=planOf(co),t=TIER[p],b=document.body;Object.keys(TIER).forEach(k=>b.classList.toggle('tier-'+k,k===p));b.style.setProperty('--acc',t?t.acc:'light-dark(#7C3AED,#8B5CF6)');b.style.setProperty('--tierhi',t?t.hi:'#7C3AED');const top=$('#top');if(top)top.style.background=t?t.top:'';
  let bd=$('#tierb');if(!bd){bd=document.createElement('span');bd.id='tierb';const bn=$('#bname');bn&&bn.after(bd)}bd.innerHTML=t?`${tierBadge(p,16)} <b>${esc(planName(co).toUpperCase())}</b>`:'';bd.hidden=!t;
- if(t&&!BOSS()&&!SUSP&&META_OK){const k='gl.tierhi.'+co;if(ls.get(k)!==today()){ls.set(k,today());tierHello(p);return}}if(META_OK&&!SUSP)setTimeout(todoHello,400)}
+ if(META_OK&&!SUSP&&!OFFS){OFFS=1;clearTimeout(offerTry.t);offerTry.t=setTimeout(offerTry,4000)}
+ if(t&&!BOSS()&&!SUSP&&META_OK){const k='gl.tierhi.'+co;if(ls.get(k)!==today()&&!offOpen()){ls.set(k,today());tierHello(p);return}}if(META_OK&&!SUSP)setTimeout(todoHello,400)}
+// The offers we have now (the list is in site.js), as a pop-up after the greeting and the to-do list: once a week, and only to people an offer is for.
+// The admin sees them all; the people who run an accounting firm see the firm offer unless the firm has white label already; an Enterprise's accountant sees the website design.
+// A clerk, a viewer and the log-ins of an accounting firm's clients never do. OFFS: 0 not tried for this company, 1 waiting, 2 finished for this visit.
+function offerMine(){if(!window.OMOFFER)return [];const pm=((COMP.find(x=>x.name===co)||{}).perms)||{},A=OMOFFER.list();if(ADMIN)return A;
+ const mine=FIRMS.filter(fStaff),wl=fMgr()&&mine.length>0&&!mine.some(f=>f.mode==='own'),ofFirm=pm.firm||pm.firmown||mine.length||FCLI.some(x=>x.company===co);
+ const ent=!ofFirm&&myRole(co)==='editor'&&!/^(SDN BHD|Partnership)$/.test(sets().ctype||(/(SDN\.? BHD\.?|PLT)$/i.test(co)?'SDN BHD':''));return A.filter(o=>o.who==='firm'?wl:ent)}
+function offerTry(){clearTimeout(offerTry.t);if(OFFS!==1||!inApp||!co)return;const ae=document.activeElement;
+ // Never over a box, a message that is still on the screen, or somebody typing: look again a little later.
+ if(F||!$('#modal').hidden||document.querySelector('dialog[open]')||!$('#toast').hidden||(ae&&ae.matches('input,textarea,select,[contenteditable]'))){offerTry.t=setTimeout(offerTry,1500);return}
+ const m=ls.get('om.offer.portal',{})||{},no=m.no||[];if(m.d&&today()<addD(m.d,7)){OFFS=2;return}
+ const A=offerMine().filter(o=>!no.includes(o.id));if(!A.length){OFFS=0;return}
+ todoHello();if(F){offerTry.t=setTimeout(offerTry,1500);return}OFFS=2;
+ if(OMOFFER.show(A,ids=>{const q=ls.get('om.offer.portal',{})||{};ls.set('om.offer.portal',Object.assign({},q,{no:[...new Set([...(q.no||[]),...ids])]}))}))ls.set('om.offer.portal',Object.assign({},m,{d:today()}))}
 function tierHello(p){const t=TIER[p];if(!t||F)return;const h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';F={t:'confirm',fn:null};
  $('#mf').innerHTML=`<div class="tierhello tier-${p}">${'<span class="vray"></span>'+[[8,12],[22,70],[40,18],[62,82],[78,30],[90,60],[15,45],[55,50],[85,10],[30,88]].slice(0,p==='vip'||p==='diamond'?10:6).map(([x,y],i)=>`<span class="vsp" style="left:${x}%;top:${y}%;animation-delay:${(i*0.27).toFixed(2)}s"></span>`).join('')}<div class="medal">${tierBadge(p,p==='vip'?104:92)}</div><p class="tl">${esc(planName(co).toUpperCase())} MEMBER</p><h3>${g}, ${esc(co)}!</h3><p class="mute">${esc(t.msg)}</p><ul>${t.perks.map(x=>`<li>✓ ${esc(x)}</li>`).join('')}</ul><button type="button" class="btn p" data-a="todonext">Let’s go</button>${p==='bronze'?`<p class="note">Have staff? <a href="${upLink()}" target="_blank" rel="noopener">Silver adds payroll, leave and e-Invoice</a>.</p>`:''}</div>`;$('#modal').hidden=false}
 // Companies run by an accounting firm (its clients and its own company) can always download PDFs and send by WhatsApp / email.
@@ -1705,7 +1722,7 @@ async function saveForm(){if(!szCheck()||HIDW)return;{const w=hidFresh(),f0=F;if
   const rp=repParse(repSel),rec={t:'rpt',co,src:t,tpl:rptTpl(Object.assign(clean(x),ptN?{amt:amtA}:{})),name:rptNm(x),every:rp.every,day,next:rptStep(d0,rp.every,day),on:'Yes'};
   if(rp.vary){rec.vary='Changes each time';try{await put(rec,{quiet:true});toast('Saved — you will be reminded on '+dmy(rec.next)+' to key in the next amount')}catch(e){toast('Saved, but the repeat could not be set up: '+(e.message||e))}return}
   rec.auto=1;try{const id2=await put(rec,{quiet:true});await rptRun([id2],true,rptStep(d0,'Every year',day))}catch(e){toast('Saved, but the repeats could not be created: '+(e.message||e))}}}
-function closeM(){$('#modal').hidden=true;F=null}
+function closeM(){$('#modal').hidden=true;F=null;if(OFFS===1){clearTimeout(offerTry.t);offerTry.t=setTimeout(offerTry,600)}}
 function confirmBox(msg,fn){F={t:'confirm',fn};$('#mf').innerHTML=`<h3>${esc(msg)}</h3><div class="mb"><button type="button" class="btn" data-a="close">Cancel</button><button type="button" class="btn p" data-a="yes">Yes, continue</button></div>`;$('#modal').hidden=false}
 // Payment numbers: PV-YY-NNNN for payments to suppliers (same series as expense vouchers), OR-YY-NNNN for receipts from customers.
 function payNo(k,d){const ex=k==='PV'?hidNos('PV','exp'):hidNos('OR');if(k==='PV')L('exp').forEach(e=>ex.push(e.no,e.pv));L(k==='PV'?'pur':'sale').forEach(x=>(x.pays||[]).forEach(q=>ex.push(q.no)));return GLCalc.nextDocNo(ex,k,d||today())}
@@ -5655,7 +5672,7 @@ function tierBadge(p,sz){if(!TIER[p])return '';const id='tb'+(++TBN),v=p==='vip'
  if(v)g+=`<g transform="translate(20,-8) scale(.6)"><path d="M30 64 L27 38 L40 50 L50 32 L60 50 L73 38 L70 64 Z" fill="url(#${id}r)" stroke="#3b1d5e" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="54" r="4" fill="#ff4d6d" stroke="#fff"/><circle cx="38" cy="58" r="3" fill="#3ddc97" stroke="#fff" stroke-width=".8"/><circle cx="62" cy="58" r="3" fill="#4fc3f7" stroke="#fff" stroke-width=".8"/></g>`;
  return g+'</svg>'}
 /* ---------- After log-in: things to do today ---------- */
-function todoHello(force){if(!force&&(F||!$('#modal').hidden))return;const k='gl.todo.'+co;if(!force&&ls.get(k)===today())return;let A=[];try{A=alerts()}catch(e){return}
+function todoHello(force){if(!force&&(F||!$('#modal').hidden||offOpen()))return;const k='gl.todo.'+co;if(!force&&ls.get(k)===today())return;let A=[];try{A=alerts()}catch(e){return}
  ls.set(k,today());if(!A.length){if(force)closeM();return}const red=A.filter(x=>x[0]==='r'),oth=A.filter(x=>x[0]!=='r'),L0=[...red,...oth],sh=L0.slice(0,8);F={t:'confirm',fn:null};
  const h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
  const tp=TIER[planOf(co)]?planOf(co):'none';$('#mf').innerHTML=`<div class="todohello tier-${tp}"><span class="vray"></span><div class="todohd">${tp!=='none'?tierBadge(tp,44):'<span style="font-size:34px">📋</span>'}<div><p class="tl">TODAY</p><h3>Things to do</h3></div></div><p class="mute">${g}${co?', '+esc(co):''} — ${L0.length} item${L0.length===1?'':'s'} need${L0.length===1?'s':''} your attention${red.length?`, <b class="r">${red.length} urgent</b>`:''}.</p>
@@ -5663,7 +5680,7 @@ function todoHello(force){if(!force&&(F||!$('#modal').hidden))return;const k='gl
  ${L0.length>sh.length?`<p class="mute">+ ${L0.length-sh.length} more on the Dashboard.</p>`:''}<div class="mb"><button type="button" class="btn" data-a="todoopen" data-v="dashboard" data-q="">See all on the Dashboard</button><button type="button" class="btn p" data-a="close">OK, got it</button></div></div>`;$('#modal').hidden=false}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="todonext"],[data-a="todoopen"]');if(!b)return;e.preventDefault();e.stopPropagation();
  if(b.dataset.a==='todonext'){closeM();setTimeout(()=>todoHello(),250);return}
- closeM();const v=b.dataset.v;Q[v]=b.dataset.q||'';if(location.hash.slice(1)===v)render();else location.hash='#'+v},true);
+ OFFS=2;closeM();const v=b.dataset.v;Q[v]=b.dataset.q||'';if(location.hash.slice(1)===v)render();else location.hash='#'+v},true);
 /* ---------- One-click payment reminders ---------- */
 const REMLOG=()=>Object.assign({},sets().remlog||{},MYB()===null?{}:ls.get('gl.rem.'+co,{}));
 async function remLog(n){if(MYB()!==null){ls.set('gl.rem.'+co,Object.assign({},ls.get('gl.rem.'+co,{}),{[n]:today()}));return}const lg=Object.assign({},REMLOG(),{[n]:today()});try{await put(Object.assign({},sets(),{t:'set',co,id:sets().id||('set-'+uid()),remlog:lg}),{quiet:true})}catch(e){}}
@@ -5949,7 +5966,7 @@ V.firm=()=>{if(ADMIN&&!FIRMS.some(fStaff)&&!FIRMDET)return head('Accounting Firm
  <div class="card"><h3 style="margin-top:0">Clients</h3>${n?`<div class="tw"><table><thead><tr><th>Company</th><th>Plan</th><th>Added</th><th></th></tr></thead><tbody>${cl.map(c=>`<tr><td>${esc(c.company)}</td><td><span class="pill">💎 Diamond</span></td><td>${fmD(String(c.added_at||'').slice(0,10))}</td><td class="n"><div class="rowa" style="justify-content:flex-end">${fStaff(f)&&(r==='owner'||r==='accountant')?`<button class="btn" data-a="firmacc" data-c="${esc(c.company)}">Log-ins</button>`:''}${fStaff(f)?`<button class="btn" data-a="firmopen" data-c="${esc(c.company)}">Open</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">No clients yet.</p>'}
  ${r==='owner'||r==='accountant'?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:end"><label class="f" style="flex:1;min-width:220px"><span>Add a client company (full registered name)</span><input id="fcnew" placeholder="e.g. ABC TRADING SDN BHD"></label><button class="btn p" data-a="firmaddc">Add client</button></div>`:''}</div>
  <div class="card"><h3 style="margin-top:0">Staff</h3><div class="tw"><table><thead><tr><th>Email</th><th>Role</th><th></th></tr></thead><tbody>${st.map(x=>`<tr><td>${esc(x.email)}</td><td>${r==='owner'?`<select data-a="firmrole" data-e="${esc(x.email)}">${FROLES.map(([k,l])=>`<option value="${k}" ${x.role===k?'selected':''}>${l}</option>`).join('')}</select>`:fRoleName(x.role)}</td><td class="n">${r==='owner'&&x.email.toLowerCase()!==myEmail()?`<button class="btn" data-a="firmrm" data-e="${esc(x.email)}">Remove</button>`:''}</td></tr>`).join('')}</tbody></table></div>
- ${r==='owner'?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:end"><label class="f" style="flex:1;min-width:220px"><span>Add staff (their log-in email)</span><input id="fsnew" type="email" placeholder="name@firm.my"></label><label class="f"><span>Role</span><select id="fsrole">${FROLES.map(([k,l])=>`<option value="${k}" ${k==='accountant'?'selected':''}>${l}</option>`).join('')}</select></label><button class="btn p" data-a="firmadds">Add staff</button></div><p class="note">Owner and Accountant can open and key in every client; Clerk keys in sales and purchases only. New staff sign up with this email on the log-in screen.</p>`:''}</div>
+ ${r==='owner'?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:end"><label class="f" style="flex:1;min-width:220px"><span>Add staff (their log-in email)</span><input id="fsnew" type="email" placeholder="name@firm.my"></label><label class="f"><span>Role</span><select id="fsrole">${FROLES.map(([k,l])=>`<option value="${k}" ${k==='accountant'?'selected':''}>${l}</option>`).join('')}</select></label><button class="btn p" data-a="firmadds">Add staff</button></div><p class="note">Owner and Accountant can open and key in every client; Clerk keys in sales and purchases only. The first time, new staff press “Create your password” on the sign-in page and use this email.</p>`:''}</div>
  <div class="card"><h3 style="margin-top:0">Brand</h3><p>${f.mode==='own'?`Your own brand: <b>${esc(f.brand_name||'(name not set)')}</b> — your staff and your clients see it at the top of the portal and on their PDFs, instead of OMNIME.`:'OMNIME brand.'} To change it, chat with OMNIME on WhatsApp.</p></div>
  <div class="card"><h3 style="margin-top:0">Packages</h3><div class="tw" style="max-width:600px"><table><thead><tr><th>Package</th><th class="n">RM / month</th><th class="n">RM / year (paid yearly, ${FIRMYR*100}% off)</th><th class="n">Works out per company / month</th><th>White label</th></tr></thead><tbody>${FPKG.map(x=>`<tr${pk&&x.n===pk.n?' style="font-weight:700"':''}><td>Up to ${x.n} companies</td><td class="n">${fm(x.mo)}</td><td class="n">${fm(x.mo*12*(1-FIRMYR))}</td><td class="n">${fm(x.rate)}</td><td>${fWlFree(x.n)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 28 Feb 2027</span>`:`RM ${fm(FIRMWLRM)} one-time setup`}</td></tr>`).join('')}<tr><td>Above ${FPKG[FPKG.length-1].n} companies</td><td class="n">Quote</td><td></td><td></td><td>${fWlFree(99999)?`<s class="mute">RM ${fm(FIRMWLRM)}</s> <span class="pill">Free until 28 Feb 2027</span>`:`RM ${fm(FIRMWLRM)} one-time setup`}</td></tr></tbody></table></div><p class="note">Your firm buys a package, not single companies. When the package is full, move up to the next one. Pay for a year in advance and get ${FIRMYR*100}% off. White label (your firm's own name and logo) is an add-on at RM ${fm(FIRMWLRM)} one-time setup${today()<=FIRMWLTO?` — free for ${FIRMWL} companies and above until 28 Feb 2027 (5 firms only, first come, first served)`:''}.</p></div>`+(ADMIN?firmNewCard():'')};
 /* ---------- Firm deadlines calendar: every client's deadlines in one month view (firm staff only) ---------- */
@@ -6056,7 +6073,7 @@ async function firmAccBox(c){const f=myFirm();if(!f)return;const {data,error}=aw
  $('#mf').innerHTML=`<h3>Log-ins for ${esc(c)}</h3><p class="mute">Give your client’s own people access to this company. Your firm staff already have access and are not counted.</p><p id="faccn"><b>${usrUse('diamond',rows)}</b></p>`
  +(rows.length?`<div class="tw"><table><thead><tr><th>Email</th><th>Access</th>${rows.some(x=>brAccSel(c,x.branch,''))?'<th>Branch</th>':''}<th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.email)}</td><td><select data-a="firmaccrole" data-c="${esc(c)}" data-e="${esc(x.email)}" aria-label="Access">${ROLES.map(([k,n])=>`<option value="${k}" ${x.role===k?'selected':''}>${n}</option>`).join('')}</select></td>${(z=>z?`<td>${z}</td>`:'')(brAccSel(c,x.branch,`data-a="firmaccbr" data-c="${esc(c)}" data-e="${esc(x.email)}"`))}<td class="n"><button type="button" class="btn s" data-a="firmaccrm" data-c="${esc(c)}" data-e="${esc(x.email)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">No client log-ins yet.</p>')
  +`<div class="rowa" style="justify-content:flex-start;flex-wrap:wrap;margin-top:10px"><input id="fae" type="email" placeholder="customer@email.com" style="width:230px" aria-label="Email"><select id="far" style="width:130px" aria-label="Access">${ROLES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><button type="button" class="btn p" data-a="firmaccadd" data-c="${esc(c)}">Add log-in</button></div>
- <p class="note"><b>Accountant</b> = full access to this company · <b>Clerk</b> = keys in sales, quotations, delivery orders, purchase invoices, petty cash, customers and suppliers only · <b>Viewer</b> = can only look. They sign up with this email on the log-in screen.</p>${brsOf(c).length?BRACCN:''}
+ <p class="note"><b>Accountant</b> = full access to this company · <b>Clerk</b> = keys in sales, quotations, delivery orders, purchase invoices, petty cash, customers and suppliers only · <b>Viewer</b> = can only look. The first time, they press “Create your password” on the sign-in page and use this email.</p>${brsOf(c).length?BRACCN:''}
  <div class="mb"><button type="button" class="btn" data-a="close">Close</button></div>`;$('#modal').hidden=false}
 // OMNIME admin: create a firm and its owner.
 const firmNewCard=()=>`<div class="card"><h3 style="margin-top:0">🔒 New accounting firm (OMNIME admin)</h3><div class="fg"><label class="f"><span>Short code (letters, no spaces)</span><input id="fnid" placeholder="tanpartners"></label><label class="f"><span>Firm name</span><input id="fnname" placeholder="Tan &amp; Partners PLT"></label><label class="f"><span>Owner's log-in email</span><input id="fnown" type="email"></label><label class="f"><span>Brand</span><select id="fnmode"><option value="omnime">OMNIME brand</option><option value="own">Firm's own brand (white label)</option></select></label><label class="f"><span>Own brand name (white label)</span><input id="fnbn"></label><label class="f"><span>Own logo address (white label, optional)</span><input id="fnbl" placeholder="https://…"></label><label class="f"><span>Package (companies they can open)</span><select id="fnmax">${fPkgOpts(10)}<option value="">No package — no limit</option></select></label><label class="f"><span>Paid from</span><input id="fnpf" type="date"></label><label class="f"><span>Months paid</span><input id="fnpm" type="number" min="0" step="1"></label></div><button class="btn p" data-a="firmnew" style="margin-top:10px">Create firm</button></div>`;
@@ -7040,7 +7057,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='admsave')await admSave();
  else if(a==='apptsw'){const c=COMP[+b.dataset.i];if(!c)return;const {error}=await sb.from('companies').update({appt:!c.appt}).eq('name',c.name);if(error)return toast(/appt/.test(error.message)?'Run the appointments switch SQL in Supabase first':'Could not change: '+error.message);c.appt=!c.appt;toast('Appointments '+(c.appt?'turned on':'turned off')+' for '+c.name);render()}
  else if(a==='delco'){const c=COMP[+b.dataset.i];if(c)confirmBox(`Delete ${c.name} and ALL its records? This cannot be undone.`,async()=>{const {error}=await sb.from('companies').delete().eq('name',c.name);if(error)return toast('Could not delete: '+error.message);R=R.filter(x=>x.co!==c.name);toast('Company deleted');await refreshMeta()})}
- else if(a==='addacc'){const i=b.dataset.i,c=COMP[+i],em=($('#ae'+i).value||'').trim().toLowerCase();if(!c||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Enter a valid email');{const pl=planOf(c.name),rl=$('#ar'+i).value,oth=ACC.filter(x=>x.company===c.name&&String(x.email).toLowerCase()!==em);if(usrFull(pl,rl,oth)&&!confirm(`${planName(c.name)} includes ${usrTxt(pl)}.\n${c.name} already has ${usrUse(pl,oth)}.\n\nAdd this ${roleName(rl).toLowerCase()} anyway?`))return}const {error}=await sb.from('company_access').upsert(Object.assign({email:em,company:c.name,role:$('#ar'+i).value},$('#ab'+i)&&$('#ab'+i).value!=='*'?{branch:$('#ab'+i).value}:{}));if(error)return toast('Could not add: '+roleErr(error));toast(em+' can now sign in to '+c.name);await refreshMeta();if(view==='admin'&&ADMI!=null&&$('#modal').hidden===false)admBox(ADMI)}
+ else if(a==='addacc'){const i=b.dataset.i,c=COMP[+i],em=($('#ae'+i).value||'').trim().toLowerCase();if(!c||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Enter a valid email');{const pl=planOf(c.name),rl=$('#ar'+i).value,oth=ACC.filter(x=>x.company===c.name&&String(x.email).toLowerCase()!==em);if(usrFull(pl,rl,oth)&&!confirm(`${planName(c.name)} includes ${usrTxt(pl)}.\n${c.name} already has ${usrUse(pl,oth)}.\n\nAdd this ${roleName(rl).toLowerCase()} anyway?`))return}const {error}=await sb.from('company_access').upsert(Object.assign({email:em,company:c.name,role:$('#ar'+i).value},$('#ab'+i)&&$('#ab'+i).value!=='*'?{branch:$('#ab'+i).value}:{}));if(error)return toast('Could not add: '+roleErr(error));toast(em+' added to '+c.name+'. First time? They press “Create your password” on the sign-in page.');await refreshMeta();if(view==='admin'&&ADMI!=null&&$('#modal').hidden===false)admBox(ADMI)}
  else if(a==='delacc'){const em=b.dataset.e,c=b.dataset.c;confirmBox(`Remove ${em}'s access to ${c}?`,async()=>{const {error}=await sb.from('company_access').delete().eq('email',em).eq('company',c);if(error)return toast('Could not remove: '+error.message);await refreshMeta();if(view==='admin'&&ADMI!=null)admBox(ADMI)})}
  else if(a==='exportall')exportAll();
  else if(a==='backup'&&onTrial())toast(TRIAL_NODL);
@@ -7055,7 +7072,7 @@ $('#mf').addEventListener('change',e=>{if(F&&F.t==='recv'&&e.target.name==='pm')
 $('#mf').addEventListener('input',e=>{if(F&&F.t==='mpay'){if(e.target.name==='mpt'){F.typed=1;mpAlloc()}else if(e.target.name==='mpa')mpTick(e.target)}});
 $('#mf').addEventListener('change',e=>{if(F&&DEF[F.t]&&e.target.tagName==='SELECT')fx(false,e.target.name)});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden&&!$('#cjkw').open)closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden&&!$('#cjkw').open&&!offOpen())closeM()});
 $('#main').addEventListener('input',e=>{if(e.target.id==='q'){Q[view]=e.target.value;render()}});
 $('#co').addEventListener('change',e=>{co=e.target.value;ls.set('acc.co',co);Q={};if(LOADED.has(co))live();render()});
 $('#brsel').addEventListener('change',e=>{brPick(e.target.value)});

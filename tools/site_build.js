@@ -5,7 +5,7 @@
 // Prices, plans and features are written once, below. Only list what the portal can really do.
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..');
 const PV = process.argv.includes('--preview') ? process.argv[process.argv.indexOf('--preview') + 1] : '';
-const URL0 = 'https://omnime.com.my/', V = '20261229a', LIVE = PV ? URL0 : '';
+const URL0 = 'https://omnime.com.my/', V = '20270102pop', LIVE = PV ? URL0 : '';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const wa = t => 'https://wa.me/60103568678?text=' + encodeURIComponent(t);
 const WA = wa("Hi OMNIME, I'd like to know more about OMNIME.");

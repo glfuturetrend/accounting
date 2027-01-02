@@ -224,7 +224,7 @@ footer b{color:#fff;font-weight:600}
    <h2>The more clients you bring, the less each one costs.</h2>
    <p class="sub">You buy a package, not single companies. Each bar is the price per company in that package. Tap a package to see it in the calculator.</p>
    <ol class="ladder" id="ladder"></ol>
-   <p class="fine">Prices in Malaysian ringgit (RM), as of December 2026. Yearly price is 12 months less 20%, paid in advance. When your package is full, move up to the next one. White label (your own name and logo) is an add-on at RM 8,000 one-time setup<span id="wlNote">, free for 151 companies and above until 28 February 2027 (5 firms only, first come, first served)</span>.</p>
+   <p class="fine">Prices in Malaysian ringgit (RM). Yearly price is 12 months less 20%, paid in advance. When your package is full, move up to the next one. White label (your own name and logo) is an add-on at RM 8,000 one-time setup<span id="wlNote">, free for 151 companies and above until 28 February 2027 (5 firms only, first come, first served)</span>.</p>
   </div>
  </section>
 
@@ -312,12 +312,12 @@ footer b{color:#fff;font-weight:600}
   <div class="acts"><a class="btn p" href="https://wa.me/60103568678?text=Hi%20OMNIME%2C%20I%27d%20like%20to%20set%20up%20a%20package%20for%20my%20clients" target="_blank" rel="noopener">WhatsApp us</a><a class="btn o" href="https://omnime.com.my/preview-firm.html">See the demo</a><a class="btn o" href="mailto:admin@omnime.com.my?subject=OMNIME%20package%20for%20my%20clients">Email us</a></div>
  </div>
 </div>
-<footer><div class="w"><span>© 2026 <b>OMNIME TECH SDN BHD</b></span><a href="https://omnime.com.my/" style="text-decoration:none">omnime.com.my</a></div></footer>
+<footer><div class="w"><span>© <b>OMNIME TECH SDN BHD</b></span><a href="https://omnime.com.my/" style="text-decoration:none">omnime.com.my</a></div></footer>
 
 <script>
 (function(){
  var BANDS=[[10,59],[20,49],[30,39],[50,29],[100,19],[150,15],[200,12],[300,10]],YR=0.2,WL_FROM=151;
- // White label promotion: free for 151+ companies until the end of 28 Feb 2027 (Malaysia time), for the first 5 firms. When the 5 seats are taken, set PROMO_END to a past date here, FIRMWLTO in index.html and the white-label data-promo-until in tools/site_build.js (then run node tools/site_build.js). After that it is an add-on for every package.
+ // White label promotion: free for 151+ companies until the end of 28 Feb 2027 (Malaysia time), for the first 5 firms. When the 5 seats are taken, set PROMO_END to a past date here, FIRMWLTO in index.html, the offer "wl" in site.js (pop-up) and the white-label data-promo-until in tools/site_build.js (then run node tools/site_build.js). After that it is an add-on for every package.
  var PROMO_END=Date.UTC(2027,1,28,16,0,0),now=Date.now(),promo=now<PROMO_END;
  var pay='m',n=30;
  var $=function(id){return document.getElementById(id)};
