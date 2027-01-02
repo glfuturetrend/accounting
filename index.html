@@ -836,7 +836,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(k==='login'){SITE_LOGIN=true;showAuth();scrollTo(0,0);setTimeout(()=>{const x=$('#aemail');x&&x.focus()},50)}
  else if(k==='home'){SITE_LOGIN=false;if(/^(omnime\.com\.my|www\.omnime\.com\.my)$/.test(location.hostname)){showAuth();scrollTo(0,0)}else location.href='https://omnime.com.my/'}
  else if(k==='top')scrollTo({top:0,behavior:'smooth'});else{const t=$('#s-'+k);t&&t.scrollIntoView({behavior:'smooth'})}});
-function showAuth(){window.bootHide&&bootHide();inApp=false;OFFS=0;offHide();const lg=siteWantsLogin();$('#auth').hidden=!lg;$('#site').hidden=lg;$('#top').hidden=true;$('#app').hidden=true;if(chan){sb.removeChannel(chan);chan=null}}
+function showAuth(){window.bootHide&&bootHide();const was=inApp;inApp=false;OFFS=0;const lg=siteWantsLogin();if(was||lg)offHide();$('#auth').hidden=!lg;$('#site').hidden=lg;$('#top').hidden=true;$('#app').hidden=true;if(chan){sb.removeChannel(chan);chan=null}}
 async function enter(user){ME=user;if(inApp)return;inApp=true;offHide();$('#auth').hidden=true;$('#site').hidden=true;$('#top').hidden=false;$('#app').hidden=false;
  $('#who').innerHTML='';const sp=document.createElement('span');sp.textContent=user.email;const b=document.createElement('button');b.className='btn s';b.textContent='Sign out';b.dataset.a='signout';$('#who').append(sp,b);
  window.bootShow&&bootShow();
